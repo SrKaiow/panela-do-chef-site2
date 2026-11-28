@@ -1,5 +1,7 @@
 "use client";
 
+import { guardarMeuPedido } from "@/lib/meusPedidos";
+
 import { useCallback, useEffect, useState } from "react";
 import { DETALHE_SO_ACAI, extrasPagos, emPence, formatar, precoLinha, resumirEscolhas, soAcai, TAXA_SO_ACAI, type Cardapio, type Item, type LinhaCarrinho } from "@/lib/cardapio";
 import type { AjustesPublicos } from "@/lib/ajustes";
@@ -609,6 +611,7 @@ function FolhaCarrinho({
       if (!r.ok) throw new Error(dados.erro || "Não foi possível enviar o pedido.");
       // No cartão, o carrinho só é limpo depois que o pagamento é confirmado.
       if (pagamento === "dinheiro") { try { localStorage.removeItem(CHAVE_STORAGE); } catch {} }
+      guardarMeuPedido(dados);
       window.location.href = dados.redirecionar;
     } catch (err) {
       setErro(err instanceof Error ? err.message : "Não foi possível enviar o pedido. Tente de novo.");

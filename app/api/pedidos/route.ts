@@ -138,7 +138,7 @@ export async function POST(req: Request) {
     const origem = siteUrl(req);
     if (pagamento === "dinheiro") {
       await avisarLojaNovoPedido(numero, origem);
-      return NextResponse.json({ numero, redirecionar: `/pedido/${token}` });
+      return NextResponse.json({ numero, token, redirecionar: `/pedido/${token}` });
     }
 
     // Pagamento online pela Square (mesma conta da maquininha): cai direto no painel da Square.
@@ -156,7 +156,7 @@ export async function POST(req: Request) {
       });
       await salvarPagamentoSquare(numero, sq.orderId, sq.url);
       // Paga no próprio site (Apple Pay / Google Pay); o link da Square fica de reserva para outro cartão.
-      return NextResponse.json({ numero, redirecionar: `/pedido/${token}` });
+      return NextResponse.json({ numero, token, redirecionar: `/pedido/${token}` });
     }
 
     // Foto de cada item na página da Stripe (precisa de endereço completo).
@@ -209,7 +209,7 @@ export async function POST(req: Request) {
       cancel_url: `${origem}/pedido/${token}?cancelado=1`,
     });
     await salvarSessaoStripe(numero, sessao.id);
-    return NextResponse.json({ numero, redirecionar: sessao.url });
+    return NextResponse.json({ numero, token, redirecionar: sessao.url });
   } catch (e) {
     const msg = mensagemSegura(e, "Não deu para concluir o pedido agora. Tente de novo em instantes ou fale com a gente no WhatsApp.");
     console.error("[pedidos]", e);

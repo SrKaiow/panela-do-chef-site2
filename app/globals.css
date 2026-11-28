@@ -1135,3 +1135,13 @@ body:has(.folha) .pessoas-online { display: none; }
 .so-acai-botoes .secundario { width: 100%; font: inherit; font-weight: 700; padding: 12px; border-radius: 12px; border: 1.5px solid #c9a227; background: transparent; color: #2a1a05; cursor: pointer; }
 
 .grupo-dica { margin: -4px 0 8px; font-size: 0.82rem; color: var(--texto-2); }
+
+/* Pedido em andamento (topo da home) e localizar pedido */
+.pedido-andamento { position: sticky; top: 0; z-index: 30; display: grid; gap: 1px; background: #0b8a45; }
+.pedido-andamento a { display: flex; align-items: center; gap: 10px; padding: 11px 16px; color: #fff; text-decoration: none; font-size: 0.92rem; background: #0b8a45; }
+.pedido-andamento a:hover { background: #0a7a3d; }
+.pedido-andamento .pa-ver { margin-left: auto; font-weight: 800; white-space: nowrap; background: rgba(255,255,255,.18); padding: 4px 10px; border-radius: 999px; }
+.pa-ponto { flex: none; width: 9px; height: 9px; border-radius: 50%; background: #ffd814; animation: po-pulso 1.6s ease-out infinite; }
+.pedido-achado { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 14px 16px; border-radius: 14px; border: 1.5px solid var(--linha); color: inherit; text-decoration: none; }
+.pedido-achado:hover { border-color: var(--ouro); }
+.pedido-achado small { color: var(--texto-2); }

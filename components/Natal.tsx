@@ -1,5 +1,7 @@
 "use client";
 
+import { guardarMeuPedido } from "@/lib/meusPedidos";
+
 import { useEffect, useMemo, useState } from "react";
 import { formatar, precoUnitario, resumirEscolhas, type Cardapio, type Item, type LinhaCarrinho } from "@/lib/cardapio";
 import { FolhaItem, Fundo } from "./Loja";
@@ -387,6 +389,7 @@ function Finalizar({
       const d = await r.json();
       if (!r.ok) throw new Error(d.erro || "Não foi possível fechar a encomenda.");
       try { localStorage.removeItem(CHAVE); } catch { /* ok */ }
+      guardarMeuPedido(d);
       window.location.href = d.redirecionar;
     } catch (err) {
       setErro(err instanceof Error ? err.message : "Não foi possível fechar a encomenda.");

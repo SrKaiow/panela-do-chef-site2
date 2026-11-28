@@ -3,6 +3,7 @@ import BannerNatal from "@/components/BannerNatal";
 import { ehItemNatal, encomendaAberta } from "@/lib/natal";
 import ContarVisita from "@/components/ContarVisita";
 import PessoasOnline from "@/components/PessoasOnline";
+import PedidoAndamento from "@/components/PedidoAndamento";
 import { NaCozinha, SobreChef } from "@/components/Historia";
 import { getAjustes, getCardapio, provedorCartao } from "@/lib/dados";
 import { publicos, telefoneBonito, whatsappInternacional } from "@/lib/ajustes";
@@ -41,6 +42,7 @@ export default async function Home() {
     <>
       <ContarVisita />
       <PessoasOnline />
+      <PedidoAndamento />
       {encomendaAberta() && <BannerNatal />}
       <Loja cardapio={cardapioDoDia} loja={loja} estadoInicial={estado} horariosIniciais={horarios} pausado={ajustes.pausado} />
       <NaCozinha />
@@ -71,7 +73,7 @@ export default async function Home() {
           )}
           <span>Entregamos em {loja.regiao}</span>
           <span>
-            <a href="/privacidade">Privacidade</a> · <a href="#cardapio">Alergênicos</a>
+            <a href="/meu-pedido">📦 Localizar meu pedido</a> · <a href="/privacidade">Privacidade</a> · <a href="#cardapio">Alergênicos</a>
           </span>
           <span>© {new Date().getFullYear()} PANELA DO CHEF LTD · Empresa registrada na Inglaterra e País de Gales, nº 16939262</span>
         </div>
