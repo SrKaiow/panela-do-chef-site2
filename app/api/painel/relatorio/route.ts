@@ -1,3 +1,4 @@
+import { getAjustes } from "@/lib/dados";
 import { NextResponse } from "next/server";
 import { logado } from "@/lib/auth";
 import { apagarGasto, mudarCategoriaGasto, relatorioSemana, salvarGasto, segundaDe } from "@/lib/db";
@@ -9,7 +10,7 @@ const sair = () => NextResponse.json({ erro: "Entre de novo." }, { status: 401 }
 export async function GET(req: Request) {
   if (!(await logado("painel"))) return sair();
   const inicio = segundaDe(new URL(req.url).searchParams.get("semana"));
-  return NextResponse.json(await relatorioSemana(inicio));
+  return NextResponse.json({ ...(await relatorioSemana(inicio)), cozinha: (await getAjustes()).entrega.cozinha });
 }
 
 /** Gastos: lançar ou apagar. */
@@ -29,5 +30,5 @@ export async function POST(req: Request) {
     const categoria = String(b.categoria || "Outros").trim().slice(0, 40) || "Outros";
     await salvarGasto({ data, categoria, descricao: String(b.descricao || "").trim().slice(0, 120), valor });
   }
-  return NextResponse.json(await relatorioSemana(segundaDe(b.semana)));
+  return NextResponse.json({ ...(await relatorioSemana(segundaDe(b.semana))), cozinha: (await getAjustes()).entrega.cozinha });
 }

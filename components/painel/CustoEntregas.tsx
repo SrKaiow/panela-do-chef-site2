@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { Relatorio } from "@/lib/db";
-import { custoPorMilha, dieselPorMilha, milhasRodadas, VEICULO_PADRAO, type Veiculo } from "@/lib/veiculo";
+import { custoPorMilha, dieselPorMilha, milhasRodadas, montarSaidas, VEICULO_PADRAO, type Veiculo } from "@/lib/veiculo";
 
 /**
  * Consumo do carro: quanto cada entrega custa de diesel (e desgaste) e se a taxa cobrada compensa.
@@ -44,6 +44,20 @@ export default function CustoEntregas({ rel, avisar }: { rel: Relatorio; avisar:
     const custo = mi * porMilha;
     return { ...e, mi, diesel, custo, sobra: e.taxa - custo };
   });
+  // Conta real: por saída do carro (várias entregas na mesma viagem).
+  const saidas = montarSaidas(rel.entregas, rel.cozinha, v);
+  const miSaidas = saidas.reduce((s, x) => s + x.milhas, 0);
+  const dieselSaidas = miSaidas * dieselPorMilha(v);
+  const custoSaidas = miSaidas * porMilha;
+  const taxasTotal = rel.entregas.reduce((s, e) => s + e.taxa, 0);
+  const NOMES_DIA = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
+  const porDia = rel.dias.map((d, i) => {
+    const ss = saidas.filter((s) => s.data === d.data);
+    const peds = ss.reduce((n, s) => n + s.pedidos.length, 0);
+    const custo = ss.reduce((n, s) => n + s.milhas, 0) * porMilha;
+    const taxas = ss.reduce((n, s) => n + s.pedidos.reduce((t, p) => t + p.taxa, 0), 0);
+    return { dia: NOMES_DIA[i], saidas: ss.length, pedidos: peds, custo, taxas, vendas: d.total };
+  });
   const soma = (k: "mi" | "diesel" | "custo" | "taxa" | "sobra") => linhas.reduce((s, l) => s + l[k], 0);
   const dieselLancado = rel.gastos.filter((g) => /combust|diesel|gasolina|shell|bp|esso/i.test(g.categoria + " " + g.descricao)).reduce((s, g) => s + g.valor, 0);
   const faixas = FAIXAS.map((f, i) => {
@@ -77,6 +91,26 @@ export default function CustoEntregas({ rel, avisar }: { rel: Relatorio; avisar:
         </div>
       )}
 
+      <section className="sq-metricas" aria-label="Pedidos da semana">
+        <div className="sq-cartao"><span className="sq-rotulo">Pedidos</span><strong className="num">{rel.totais.pedidos}</strong><span className="sq-sub">🚗 {rel.entregas.length} entregas + 🏠 {rel.coletas} coletas</span></div>
+        <div className="sq-cartao"><span className="sq-rotulo">Saídas com o carro</span><strong className="num">{saidas.length}</strong><span className="sq-sub">média de {saidas.length ? (rel.entregas.length / saidas.length).toFixed(1) : "0"} pedidos por saída</span></div>
+        <div className="sq-cartao"><span className="sq-rotulo">Rodou nas entregas</span><strong className="num">≈ {miSaidas.toFixed(0)} mi</strong><span className="sq-sub">diesel ≈ <strong>{gbp(dieselSaidas)}</strong> + {gbp(custoSaidas - dieselSaidas)} de desgaste</span></div>
+        <div className={"sq-cartao rel-resultado " + (taxasTotal - custoSaidas >= 0 ? "pos" : "neg")}><span className="sq-rotulo">Sobra real das entregas</span><strong className="num">{gbp(taxasTotal - custoSaidas)}</strong><span className="sq-sub">taxas {gbp(taxasTotal)} − carro · {rel.entregas.length ? gbp(custoSaidas / rel.entregas.length) : "—"} por pedido</span></div>
+      </section>
+
+      <div className="sq-tabela-caixa">
+        <table className="sq-tabela">
+          <thead><tr><th>Dia</th><th className="direita">Saídas</th><th className="direita">Entregas</th><th className="direita">Custo do carro</th><th className="direita">Taxas</th><th className="direita">Vendas</th></tr></thead>
+          <tbody>
+            {porDia.map((d) => (
+              <tr key={d.dia}><td>{d.dia}</td><td className="direita num">{d.saidas || "—"}</td><td className="direita num">{d.pedidos || "—"}</td><td className="direita num">{d.saidas ? gbp(d.custo) : "—"}</td><td className="direita num">{d.saidas ? gbp(d.taxas) : "—"}</td><td className="direita num">{d.vendas ? gbp(d.vendas) : "—"}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="sq-sub" style={{ margin: 0 }}>Saída = cada vez que o carro sai: pedidos que saíram até 15 min um do outro contam como a mesma viagem (cozinha → clientes → cozinha).</p>
+
+      <strong style={{ marginTop: 6 }}>Se cada entrega fosse uma viagem sozinha (pior caso)</strong>
       <section className="sq-metricas" aria-label="Resumo do carro">
         <div className="sq-cartao"><span className="sq-rotulo">Entregas</span><strong className="num">{linhas.length}</strong><span className="sq-sub">≈ {soma("mi").toFixed(0)} milhas (ida e volta)</span></div>
         <div className="sq-cartao"><span className="sq-rotulo">Diesel das entregas</span><strong className="num rel-vermelho">{gbp(soma("diesel"))}</strong><span className="sq-sub">+ {gbp(soma("custo") - soma("diesel"))} de desgaste</span></div>

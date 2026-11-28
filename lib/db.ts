@@ -921,7 +921,11 @@ export type Relatorio = {
   gastos: Gasto[];
   recebidoContas: number;
   /** Entregas da semana (sem as retiradas), para a conta de combustível. milhas = linha reta da cozinha até o cliente. */
-  entregas: { numero: number; data: string; milhas: number; taxa: number }[];
+  entregas: { numero: number; data: string; milhas: number; taxa: number; lat: number | null; lng: number | null; saiuEm: string | null; entregueEm: string | null }[];
+  /** Pedidos de coleta (cliente busca na porta): não usam o carro. */
+  coletas: number;
+  /** Ponto de partida das entregas (preenchido pela rota do painel). */
+  cozinha?: { lat: number; lng: number };
   totais: { pedidos: number; vendas: number; cartao: number; dinheiro: number; naConta: number; taxas: number; gastos: number; entrou: number; resultado: number; ticketMedio: number };
 };
 
@@ -936,17 +940,23 @@ export async function relatorioSemana(inicio: string): Promise<Relatorio> {
   const de = new Date(d0.getTime() - 36 * 3600000).toISOString();
   const ate = new Date(d0.getTime() + 8 * 86400000).toISOString();
   const [ped, gas, naConta, rec] = await Promise.all([
-    exec("SELECT numero, criado_em, total, taxa, pagamento, status, distancia_m, retirada FROM pedidos WHERE criado_em >= ? AND criado_em < ? AND status NOT IN ('cancelado', 'aguardando_pagamento')", [de, ate]),
+    exec("SELECT numero, criado_em, total, taxa, pagamento, status, distancia_m, retirada, lat, lng, saiu_em, entregue_em FROM pedidos WHERE criado_em >= ? AND criado_em < ? AND status NOT IN ('cancelado', 'aguardando_pagamento')", [de, ate]),
     exec("SELECT * FROM gastos WHERE data >= ? AND data <= ? ORDER BY data, id", [inicio, fim]),
     pedidosNaConta(),
     exec("SELECT COALESCE(SUM(valor), 0) AS v FROM contas_lancamentos WHERE tipo = 'pagamento' AND data >= ? AND data <= ?", [inicio, fim]),
   ]);
   const dias: DiaRelatorio[] = datas.map((data) => ({ data, pedidos: 0, total: 0, cartao: 0, dinheiro: 0, naConta: 0, taxas: 0 }));
   const entregas: Relatorio["entregas"] = [];
+  let coletas = 0;
   for (const r of ped.rows) {
     const d = dias.find((x) => x.data === diaDeLondres(String(r.criado_em)));
     if (!d) continue;
-    if (!Number(r.retirada) && r.distancia_m != null) entregas.push({ numero: Number(r.numero), data: d.data, milhas: Math.round((Number(r.distancia_m) / 1609.344) * 100) / 100, taxa: Number(r.taxa) });
+    if (Number(r.retirada)) coletas++;
+    else if (r.distancia_m != null) entregas.push({
+      numero: Number(r.numero), data: d.data, milhas: Math.round((Number(r.distancia_m) / 1609.344) * 100) / 100, taxa: Number(r.taxa),
+      lat: r.lat == null ? null : Number(r.lat), lng: r.lng == null ? null : Number(r.lng),
+      saiuEm: (r.saiu_em as string) ?? null, entregueEm: (r.entregue_em as string) ?? null,
+    });
     const total = Number(r.total);
     d.pedidos++;
     d.total += total;
@@ -964,7 +974,7 @@ export async function relatorioSemana(inicio: string): Promise<Relatorio> {
   const entrou = soma("cartao") + soma("dinheiro") + recebidoContas;
   const pedidos = soma("pedidos");
   return {
-    inicio, fim, dias, gastos, recebidoContas, entregas: entregas.sort((a, b) => a.numero - b.numero),
+    inicio, fim, dias, gastos, recebidoContas, entregas: entregas.sort((a, b) => a.numero - b.numero), coletas,
     totais: { pedidos, vendas, cartao: soma("cartao"), dinheiro: soma("dinheiro"), naConta: soma("naConta"), taxas: soma("taxas"), gastos: totalGastos, entrou, resultado: entrou - totalGastos, ticketMedio: pedidos ? Math.round(vendas / pedidos) : 0 },
   };
 }
