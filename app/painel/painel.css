@@ -558,3 +558,39 @@ a.btn.principal-p { color: #fff; justify-content: center; }
 .transf-btn { display: block; text-align: center; text-decoration: none; background: #1e3f9e; color: #fff; border-color: #1e3f9e; font-weight: 800; padding-block: 13px; }
 .transf-btn.enviado { background: transparent; color: #9db4ff; border-color: #3a5bc7; font-weight: 700; }
 .pag.dinheiro strong + span { display: block; }
+
+/* Editar / adicionar itens do pedido */
+.btn-editar { border-color: #0b8a45 !important; color: #0b8a45 !important; font-weight: 800; }
+.ok-msg { margin: 0 0 12px; padding: 12px 14px; border-radius: 12px; background: #e5f6ea; color: #17663a; font-weight: 700; cursor: pointer; }
+.ei-fundo { position: fixed; inset: 0; z-index: 200; background: rgba(0,0,0,.55); display: grid; place-items: center; padding: 16px; }
+.ei-caixa { width: min(760px, 100%); max-height: calc(100dvh - 32px); overflow: auto; background: #fff; color: #1c1c1c; border-radius: 20px; display: grid; gap: 4px; box-shadow: 0 30px 80px rgba(0,0,0,.4); }
+.ei-cab { position: sticky; top: 0; z-index: 2; background: #fff; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 18px 20px 12px; border-bottom: 1px solid #eee; }
+.ei-cab h2 { margin: 0; font-size: 1.25rem; }
+.ei-sub { color: #777; font-size: .85rem; }
+.ei-x { width: 38px; height: 38px; border-radius: 50%; border: 1px solid #ddd; background: #fff; font-size: 1.4rem; cursor: pointer; }
+.ei-aviso { margin: 8px 20px 0; padding: 10px 12px; border-radius: 12px; background: #eef3ff; color: #1e3f9e; font-size: .9rem; }
+.ei-bloco { padding: 10px 20px; display: grid; gap: 8px; }
+.ei-bloco h3 { margin: 0; font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; color: #0b8a45; }
+.ei-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.ei-lista li { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid #eee; border-radius: 12px; }
+.ei-lista li small { display: block; color: #777; font-size: .8rem; margin-top: 2px; }
+.ei-lista li.tirado { opacity: .5; text-decoration: line-through; background: #fff3f3; }
+.ei-lista li.novo { background: #effaf2; border-color: #b9e3c6; }
+.ei-preco { font-weight: 800; white-space: nowrap; }
+.ei-mini { padding: 6px 10px; border-radius: 8px; border: 1px solid #ddd; background: #fff; font: inherit; font-size: .8rem; cursor: pointer; }
+.ei-busca { width: 100%; padding: 12px 14px; border-radius: 12px; border: 1.5px solid #ddd; font: inherit; font-size: 1rem; }
+.ei-busca:focus { outline: none; border-color: #0b8a45; }
+.ei-cardapio { display: grid; gap: 12px; max-height: 42vh; overflow: auto; padding-right: 2px; }
+.ei-cardapio h4 { margin: 4px 0 6px; font-size: .85rem; color: #555; }
+.ei-itens { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 8px; }
+.ei-item { display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; border: 1px solid #e5e5e5; background: #fafafa; text-align: left; font: inherit; font-size: .88rem; cursor: pointer; }
+.ei-item:hover { border-color: #0b8a45; background: #f3fbf6; }
+.ei-item img { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; }
+.ei-item:not(:has(img)) { grid-template-columns: 1fr auto; }
+.ei-item em { color: #b4231b; font-style: normal; font-size: .75rem; }
+.ei-rodape { position: sticky; bottom: 0; background: #fff; border-top: 1px solid #eee; padding: 12px 20px 16px; display: grid; gap: 10px; }
+.ei-totais { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: .95rem; }
+.ei-novo { color: #0b8a45; font-size: 1.15rem; }
+.ei-botoes { display: flex; justify-content: flex-end; gap: 8px; }
+.ei-erro { margin: 0; color: #b4231b; font-weight: 700; }
+.ei-folha { position: fixed; inset: 0; z-index: 210; }

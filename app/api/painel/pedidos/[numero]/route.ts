@@ -1,7 +1,9 @@
 import { siteUrl } from "@/lib/site";
 import { NextResponse } from "next/server";
 import { logado } from "@/lib/auth";
-import { STATUS, mudarStatus, marcarPago, marcarAviso, type Status, pedirImpressao, fretePedido } from "@/lib/db";
+import { STATUS, mudarStatus, marcarPago, marcarAviso, type Status, pedirImpressao, fretePedido, editarItensPedido } from "@/lib/db";
+import { getCardapio } from "@/lib/dados";
+import { validarCarrinho } from "@/lib/cardapio";
 import { aoMudarStatus } from "@/lib/avisos";
 
 export const dynamic = "force-dynamic";
@@ -13,6 +15,25 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ numero: strin
   if (!Number.isInteger(numero)) return NextResponse.json({ erro: "Pedido inválido." }, { status: 400 });
 
   const b = await req.json();
+  // Editar itens: { editarItens: { adicionar: LinhaCarrinho[], remover: number[] } } (preços calculados aqui, pelo cardápio).
+  if (b.editarItens) {
+    try {
+      const adic = Array.isArray(b.editarItens.adicionar) ? b.editarItens.adicionar : [];
+      const remover = (Array.isArray(b.editarItens.remover) ? b.editarItens.remover : []).map(Number).filter((n: number) => Number.isInteger(n) && n >= 0);
+      // No painel pode pôr item marcado como esgotado no site (você pode ter na cozinha).
+      const c = await getCardapio();
+      const livre = {
+        ...c,
+        itens: c.itens.map((i) => ({ ...i, disponivel: true })),
+        adicionais: Object.fromEntries(Object.entries(c.adicionais).map(([k, g]) => [k, { ...g, opcoes: g.opcoes.map((o) => ({ ...o, esgotado: false })) }])),
+      };
+      const linhas = adic.length ? validarCarrinho(livre, adic).linhas : [];
+      const r = await editarItensPedido(numero, linhas, remover);
+      return NextResponse.json({ ok: true, ...r });
+    } catch (e) {
+      return NextResponse.json({ erro: e instanceof Error ? e.message : "Não consegui editar o pedido." }, { status: 400 });
+    }
+  }
   if (b.frete === "tirar" || b.frete === "devolver") {
     try {
       await fretePedido(numero, b.frete === "tirar");

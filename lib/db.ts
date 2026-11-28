@@ -434,6 +434,54 @@ export async function fretePedido(numero: number, tirar: boolean) {
   }
 }
 
+/**
+ * Edita os itens de um pedido em aberto (pedido por telefone depois de fechar no site).
+ * - Dinheiro / na conta: soma ou tira itens do próprio pedido e recalcula o total.
+ * - Já pago no cartão: o que for adicionado vira um pedido complementar "a pagar na entrega", ligado a este.
+ * Devolve o pedido mexido (ou o complemento criado).
+ */
+export async function editarItensPedido(numero: number, adicionar: LinhaPedido[], remover: number[]) {
+  const p = await buscarPorNumero(numero);
+  if (!p) throw new Error("Pedido não encontrado.");
+  if (p.status === "entregue" || p.status === "cancelado") throw new Error("Esse pedido já foi finalizado. Faça um pedido novo.");
+  if (p.status === "aguardando_pagamento") throw new Error("Esse pedido ainda está esperando o pagamento no cartão: o link tem o valor fixo. Cancele e faça de novo, ou espere pagar.");
+  const somaAdic = adicionar.reduce((s, l) => s + l.total, 0);
+  const resumo = adicionar.map((l) => `${l.qtd}× ${l.nome}`).join(", ");
+
+  if (p.pagamento === "cartao" && p.pago) {
+    if (remover.length) throw new Error("Esse pedido já foi pago no cartão: para tirar item, faça um reembolso parcial na Square.");
+    if (!adicionar.length) throw new Error("Nada para adicionar.");
+    const c = await criarPedido({
+      nome: p.nome, telefone: p.telefone, endereco: p.endereco, postcode: p.postcode,
+      observacao: `➕ COMPLEMENTO DO PEDIDO #${p.numero} · entregar junto · cobrar em dinheiro`,
+      itens: adicionar, subtotal: somaAdic, taxa: 0, total: somaAdic, pagamento: "dinheiro", trocoPara: null, pago: false,
+      status: p.status === "novo" ? "novo" : "confirmado", lat: p.lat, lng: p.lng, agendadoPara: p.agendadoPara, distanciaM: p.distanciaM, retirada: p.retirada,
+    });
+    await exec("UPDATE pedidos SET observacao = CASE WHEN observacao IS NULL OR observacao = '' THEN ? ELSE observacao || ' · ' || ? END WHERE numero = ?",
+      [`➕ Tem complemento: pedido #${c.numero} (${resumo})`, `➕ Tem complemento: pedido #${c.numero} (${resumo})`, numero]);
+    return { complemento: c.numero, total: somaAdic };
+  }
+
+  const tirados = p.itens.filter((_, i) => remover.includes(i));
+  const itens = [...p.itens.filter((_, i) => !remover.includes(i)), ...adicionar];
+  if (!itens.length) throw new Error("O pedido não pode ficar sem nenhum item. Se for o caso, cancele o pedido.");
+  const subtotal = itens.reduce((s, l) => s + l.total, 0);
+  const total = subtotal + p.taxa;
+  const delta = total - p.total;
+  const partes = [adicionar.length ? `+ ${resumo}` : "", tirados.length ? `− ${tirados.map((l) => `${l.qtd}× ${l.nome}`).join(", ")}` : ""].filter(Boolean).join(" · ");
+  const nota = `✏️ Editado no painel: ${partes}`;
+  // Troco antigo não serve mais se o total passou do valor que o cliente ia dar.
+  const troco = p.trocoPara != null && p.trocoPara < total ? null : p.trocoPara;
+  await exec(
+    `UPDATE pedidos SET itens = ?, subtotal = ?, total = ?, troco_para = ?,
+       observacao = CASE WHEN observacao IS NULL OR observacao = '' THEN ? ELSE observacao || ' · ' || ? END
+     WHERE numero = ?`,
+    [JSON.stringify(itens), subtotal, total, troco, nota, nota, numero],
+  );
+  if (delta) await exec("UPDATE contas_lancamentos SET valor = valor + ? WHERE pedido = ? AND tipo = 'compra'", [delta, numero]).catch(() => {});
+  return { numero, total, delta };
+}
+
 export async function marcarPago(numero: number, pago: boolean) {
   await exec("UPDATE pedidos SET pago = ? WHERE numero = ?", [pago ? 1 : 0, numero]);
 }

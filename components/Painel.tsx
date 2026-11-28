@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Avaliacao, Pedido, Status } from "@/lib/db";
 import { rotuloAgendado } from "@/lib/horario";
 import EditarFoto from "./painel/EditarFoto";
+import EditarItens from "./painel/EditarItens";
 
 const NOMES: Record<Status, string> = {
   aguardando_pagamento: "Aguardando pagamento",
@@ -161,6 +162,8 @@ export default function Painel({ secao, onNovos }: { secao: "pedidos" | "avaliac
   useEffect(() => { carregarAvaliacoes(); const t = setInterval(carregarAvaliacoes, 60000); return () => clearInterval(t); }, [carregarAvaliacoes]);
 
   const [editandoFoto, setEditandoFoto] = useState<Avaliacao | null>(null);
+  const [editandoItens, setEditandoItens] = useState<Pedido | null>(null);
+  const [okMsg, setOkMsg] = useState("");
   async function salvarFotoEditada(a: Avaliacao, blob: Blob) {
     const fd = new FormData();
     fd.append("foto", blob, "avaliacao.jpg");
@@ -347,6 +350,14 @@ export default function Painel({ secao, onNovos }: { secao: "pedidos" | "avaliac
         </nav>}
 
         {erro && <p className="erro" role="alert">{erro}</p>}
+        {okMsg && <p className="ok-msg" role="status" onClick={() => setOkMsg("")}>✅ {okMsg}</p>}
+        {editandoItens && (
+          <EditarItens
+            pedido={editandoItens}
+            onFechar={() => setEditandoItens(null)}
+            onSalvo={(m) => { setEditandoItens(null); setOkMsg(m); carregar(); setTimeout(() => setOkMsg(""), 9000); }}
+          />
+        )}
         {aba === "avaliacoes" && (
           <div className="cartoes">
             {avaliacoes.length === 0 && <p className="vazio">Ainda não chegou nenhuma avaliação pelo site.</p>}
@@ -468,6 +479,9 @@ export default function Painel({ secao, onNovos }: { secao: "pedidos" | "avaliac
                   >
                     💳 Mandar link de pagamento
                   </a>
+                )}
+                {!["entregue", "cancelado", "aguardando_pagamento"].includes(p.status) && (
+                  <button className="btn btn-editar" onClick={() => setEditandoItens(p)} title="Adicionar ou tirar itens (cliente pediu mais alguma coisa)">✏️ Editar / adicionar itens</button>
                 )}
                 {p.status !== "cancelado" && (
                   <button className="btn" onClick={() => imprimir(p.numero)} title="Imprimir neste aparelho">🖨 Imprimir</button>
