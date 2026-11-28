@@ -1133,3 +1133,5 @@ body:has(.folha) .pessoas-online { display: none; }
 .so-acai .dica { color: #6b5418; }
 .so-acai-botoes { display: grid; gap: 8px; margin-top: 4px; }
 .so-acai-botoes .secundario { width: 100%; font: inherit; font-weight: 700; padding: 12px; border-radius: 12px; border: 1.5px solid #c9a227; background: transparent; color: #2a1a05; cursor: pointer; }
+
+.grupo-dica { margin: -4px 0 8px; font-size: 0.82rem; color: var(--texto-2); }

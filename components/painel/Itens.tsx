@@ -176,7 +176,7 @@ function EditorItem({ cardapio, item, salvar, voltar, avisar }: { cardapio: Card
     const max = g?.regras ? (g.regras.varios ? g.regras.max : 1) : Math.max(1, g?.opcoes.length ?? 1);
     mudar("escolhas", tem ? escolhas.filter((e) => e.grupo !== grupo) : [...escolhas, { grupo, min, max }]);
   }
-  function mudarEscolha(grupo: string, campo: keyof Omit<Escolha, "grupo">, valor: number) {
+  function mudarEscolha(grupo: string, campo: keyof Omit<Escolha, "grupo">, valor: number | undefined) {
     mudar("escolhas", escolhas.map((e) => (e.grupo === grupo ? { ...e, [campo]: valor } : e)));
   }
 
@@ -262,6 +262,8 @@ function EditorItem({ cardapio, item, salvar, voltar, avisar }: { cardapio: Card
                       <div className="sq-minmax">
                         <label>Mín. <input type="number" min={0} max={e.max} value={e.min} onChange={(ev) => mudarEscolha(id, "min", Math.max(0, +ev.target.value))} /></label>
                         <label>Máx. <input type="number" min={1} max={g.opcoes.length} value={e.max} onChange={(ev) => mudarEscolha(id, "max", Math.max(1, +ev.target.value))} /></label>
+                        <label title="Quantos saem de graça (vazio = todos)">Grátis <input type="number" min={0} max={e.max} value={e.gratis ?? ""} onChange={(ev) => mudarEscolha(id, "gratis", ev.target.value === "" ? undefined : Math.max(0, +ev.target.value))} /></label>
+                        <label title="£ cobrado por adicional além dos grátis">£ extra <input type="number" min={0} step={0.5} value={e.precoExtra ?? ""} onChange={(ev) => mudarEscolha(id, "precoExtra", ev.target.value === "" ? undefined : Math.max(0, +ev.target.value))} /></label>
                         <span className="sq-sub">{e.min > 0 ? "Obrigatório" : "Opcional"}</span>
                       </div>
                     )}

@@ -25,7 +25,21 @@ export type GrupoAdicional = {
   opcoes: Opcao[];
   regras?: RegrasGrupo;
 };
-export type Escolha = { grupo: string; min: number; max: number };
+export type Escolha = {
+  grupo: string; min: number; max: number;
+  /** Quantos adicionais (sem preço próprio) saem de graça; do próximo em diante cobra precoExtra cada. */
+  gratis?: number;
+  /** £ por adicional além dos grátis. */
+  precoExtra?: number;
+};
+
+/** Quantos adicionais (sem preço próprio) passaram do limite grátis neste grupo. */
+export function extrasPagos(cardapio: Cardapio, e: Escolha, escolhidos: string[]) {
+  if (e.gratis == null || !e.precoExtra) return 0;
+  const grupo = cardapio.adicionais[e.grupo];
+  const semPreco = escolhidos.filter((n) => !grupo?.opcoes.find((o) => o.nome === n)?.preco).length;
+  return Math.max(0, semPreco - e.gratis);
+}
 export type Item = {
   id: string;
   nome: string;
@@ -107,6 +121,7 @@ export function precoUnitario(cardapio: Cardapio, item: Item, selecoes: Record<s
       const op = grupo?.opcoes.find((o) => o.nome === nome);
       if (op?.preco) total += emPence(op.preco);
     }
+    total += extrasPagos(cardapio, e, selecoes[e.grupo] ?? []) * emPence(e.precoExtra ?? 0);
   }
   return total;
 }
@@ -157,6 +172,8 @@ export function validarCarrinho(cardapio: Cardapio, linhas: LinhaCarrinho[]): { 
       }
       selecoes[e.grupo] = escolhidos;
       if (escolhidos.length) detalhes.push(`${grupo.nome}: ${resumirEscolhas(escolhidos)}`);
+      const extras = extrasPagos(cardapio, e, escolhidos);
+      if (extras) detalhes.push(`${extras} adicional${extras > 1 ? "is" : ""} extra (+£${(extras * (e.precoExtra ?? 0)).toFixed(2)})`);
     }
 
     if (soAcai(item, selecoes)) detalhes.push(DETALHE_SO_ACAI);

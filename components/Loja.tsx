@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { DETALHE_SO_ACAI, emPence, formatar, precoLinha, resumirEscolhas, soAcai, TAXA_SO_ACAI, type Cardapio, type Item, type LinhaCarrinho } from "@/lib/cardapio";
+import { DETALHE_SO_ACAI, extrasPagos, emPence, formatar, precoLinha, resumirEscolhas, soAcai, TAXA_SO_ACAI, type Cardapio, type Item, type LinhaCarrinho } from "@/lib/cardapio";
 import type { AjustesPublicos } from "@/lib/ajustes";
 import { nomeAlergenico } from "@/lib/alergenicos";
 import { DESCONTO_KG_NO_KIT } from "@/lib/natal";
@@ -325,13 +325,18 @@ export function FolhaItem({ cardapio, item, onFechar, onAdicionar }: { cardapio:
         if (!grupo) return null;
         const escolhidos = selecoes[e.grupo] ?? [];
         const cheio = e.max > 1 && escolhidos.length >= e.max;
-        const regra = e.max === 1 ? (e.min ? "Escolha 1" : "Opcional, até 1") : `${escolhidos.length} de ${e.max}${e.min ? `, mínimo ${e.min}` : ""}`;
+        const comGratis = e.gratis != null && !!e.precoExtra;
+        const extras = extrasPagos(cardapio, e, escolhidos);
+        const regra = comGratis
+          ? `${Math.min(escolhidos.length, e.gratis!)} de ${e.gratis} grátis${extras ? ` · +${extras} extra (${formatar(emPence(extras * e.precoExtra!))})` : ""}`
+          : e.max === 1 ? (e.min ? "Escolha 1" : "Opcional, até 1") : `${escolhidos.length} de ${e.max}${e.min ? `, mínimo ${e.min}` : ""}`;
         return (
           <div className="grupo" key={e.grupo}>
             <div className="grupo-titulo">
               <h3>{grupo.nome}</h3>
               <span className={escolhidos.length >= e.min && e.min > 0 ? "ok" : ""}>{regra}</span>
             </div>
+            {comGratis && <p className="grupo-dica">{e.gratis} adicionais grátis · depois {formatar(emPence(e.precoExtra!))} cada (até {e.max})</p>}
             {grupo.regras?.repetir && e.max > 1 ? (
               <div className="opcoes-rep">
                 {grupo.opcoes.map((op) => {
