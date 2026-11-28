@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { Relatorio as Rel } from "@/lib/db";
+import CustoEntregas from "./CustoEntregas";
 
 /**
  * Relatório semanal (segunda a domingo): o que entrou dos pedidos, os gastos lançados e o resultado.
@@ -109,6 +110,8 @@ export default function Relatorio({ avisar }: { avisar: Aviso }) {
           Taxas de entrega incluídas: {gbp(t.taxas)}.
         </p>
       </section>
+
+      <CustoEntregas rel={rel} avisar={avisar} />
 
       <section className="sq-cartao">
         <strong>Lançar gasto</strong>
