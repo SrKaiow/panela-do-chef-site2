@@ -1125,3 +1125,11 @@ body:has(.folha) .pessoas-online { display: none; }
 .pagar-entrega { display: grid; gap: 6px; margin-top: 6px; padding-top: 12px; border-top: 1px dashed rgba(255,255,255,.18); }
 .pagar-entrega > span { text-align: center; color: var(--texto-2); font-size: 0.85rem; }
 .pagar-entrega button { width: 100%; font: inherit; font-weight: 800; cursor: pointer; }
+
+/* Açaí sem adicionais: aviso da taxinha */
+.so-acai { margin-top: 12px; display: grid; gap: 8px; padding: 16px; border-radius: 16px; background: #fff8d6; color: #2a1a05; border: 2px solid #ffd814; animation: natal-entra 0.25s ease-out; }
+.so-acai strong { font-size: 1.05rem; }
+.so-acai p { margin: 0; font-size: 0.92rem; line-height: 1.4; }
+.so-acai .dica { color: #6b5418; }
+.so-acai-botoes { display: grid; gap: 8px; margin-top: 4px; }
+.so-acai-botoes .secundario { width: 100%; font: inherit; font-weight: 700; padding: 12px; border-radius: 12px; border: 1.5px solid #c9a227; background: transparent; color: #2a1a05; cursor: pointer; }

@@ -111,6 +111,22 @@ export function precoUnitario(cardapio: Cardapio, item: Item, selecoes: Record<s
   return total;
 }
 
+/**
+ * Copo de açaí sem nenhum adicional leva mais açaí (a parte mais cara): cobra uma taxinha por copo.
+ * Vale para os itens que têm o grupo de toppings do açaí e vieram com tudo vazio.
+ */
+export const TAXA_SO_ACAI = 2;
+export const GRUPO_TOPPINGS_ACAI = "toppings-acai";
+export function soAcai(item: Item, selecoes: Record<string, string[]>) {
+  const esc = item.escolhas ?? [];
+  return esc.some((e) => e.grupo === GRUPO_TOPPINGS_ACAI) && esc.every((e) => !(selecoes[e.grupo]?.length));
+}
+/** Preço de uma unidade como vai no carrinho (com a taxinha do "só açaí"). */
+export function precoLinha(cardapio: Cardapio, item: Item, selecoes: Record<string, string[]>) {
+  return precoUnitario(cardapio, item, selecoes) + (soAcai(item, selecoes) ? emPence(TAXA_SO_ACAI) : 0);
+}
+export const DETALHE_SO_ACAI = `Só açaí, sem adicionais (+£${TAXA_SO_ACAI.toFixed(2)})`;
+
 /** Confere o carrinho contra o cardápio e calcula os valores no servidor. */
 export function validarCarrinho(cardapio: Cardapio, linhas: LinhaCarrinho[]): { linhas: LinhaPedido[]; subtotal: number } {
   if (!Array.isArray(linhas) || linhas.length === 0) throw new Error("Seu carrinho está vazio.");
@@ -143,7 +159,8 @@ export function validarCarrinho(cardapio: Cardapio, linhas: LinhaCarrinho[]): { 
       if (escolhidos.length) detalhes.push(`${grupo.nome}: ${resumirEscolhas(escolhidos)}`);
     }
 
-    const unitario = precoUnitario(cardapio, item, selecoes);
+    if (soAcai(item, selecoes)) detalhes.push(DETALHE_SO_ACAI);
+    const unitario = precoLinha(cardapio, item, selecoes);
     const obs = typeof l.obs === "string" ? l.obs.trim().slice(0, 150) : "";
     resultado.push({ itemId: item.id, nome: item.nome, qtd, unitario, total: unitario * qtd, detalhes, obs: obs || undefined });
   }

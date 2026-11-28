@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { emPence, formatar, precoUnitario, resumirEscolhas, type Cardapio, type Item, type LinhaCarrinho } from "@/lib/cardapio";
+import { DETALHE_SO_ACAI, emPence, formatar, precoLinha, resumirEscolhas, soAcai, TAXA_SO_ACAI, type Cardapio, type Item, type LinhaCarrinho } from "@/lib/cardapio";
 import type { AjustesPublicos } from "@/lib/ajustes";
 import { nomeAlergenico } from "@/lib/alergenicos";
 import { DESCONTO_KG_NO_KIT } from "@/lib/natal";
@@ -23,6 +23,7 @@ function detalhes(item: Item, selecoes: Record<string, string[]>) {
   return (item.escolhas ?? [])
     .map((e) => (selecoes[e.grupo]?.length ? resumirEscolhas(selecoes[e.grupo]) : ""))
     .filter(Boolean)
+    .concat(soAcai(item, selecoes) ? [DETALHE_SO_ACAI] : [])
     .join(" · ");
 }
 
@@ -74,7 +75,7 @@ export default function Loja({
   const qtdTotal = carrinho.reduce((s, l) => s + l.qtd, 0);
   const subtotal = carrinho.reduce((s, l) => {
     const item = itemPorId(l.itemId);
-    return item ? s + precoUnitario(cardapio, item, l.selecoes) * l.qtd : s;
+    return item ? s + precoLinha(cardapio, item, l.selecoes) * l.qtd : s;
   }, 0);
 
   function adicionar(l: LinhaCarrinho) {
@@ -267,7 +268,10 @@ export function FolhaItem({ cardapio, item, onFechar, onAdicionar }: { cardapio:
   const [obs, setObs] = useState("");
 
   const faltando = (item.escolhas ?? []).filter((e) => (selecoes[e.grupo]?.length ?? 0) < e.min);
-  const unit = precoUnitario(cardapio, item, selecoes);
+  const unit = precoLinha(cardapio, item, selecoes);
+  // Açaí sem nenhum adicional: pergunta antes de pôr no carrinho (leva mais açaí e custa um pouco mais).
+  const [perguntaSoAcai, setPerguntaSoAcai] = useState(false);
+  const semNada = soAcai(item, selecoes);
 
   // Grupos com "repetir": mais uma / menos uma da mesma opção.
   function somar(grupo: string, nome: string, max: number, delta: 1 | -1) {
@@ -411,12 +415,27 @@ export function FolhaItem({ cardapio, item, onFechar, onAdicionar }: { cardapio:
         <button
           className="principal"
           disabled={faltando.length > 0}
-          onClick={() => onAdicionar({ itemId: item.id, qtd, selecoes, obs: obs.trim() || undefined })}
+          onClick={() => (semNada && !perguntaSoAcai ? setPerguntaSoAcai(true) : onAdicionar({ itemId: item.id, qtd, selecoes, obs: obs.trim() || undefined }))}
         >
           <span>{faltando.length ? `Escolha: ${(cardapio.adicionais[faltando[0].grupo]?.nome ?? "uma opção").toLowerCase()}` : "Adicionar"}</span>
           <span className="preco">{formatar(unit * qtd)}</span>
         </button>
       </div>
+      {perguntaSoAcai && semNada && (
+        <div className="so-acai" role="alertdialog" aria-labelledby="so-acai-t">
+          <strong id="so-acai-t">Vai querer o açaí sem nenhum adicional? 🤔</strong>
+          <p>O copo só de açaí vai <b>mais cheio de açaí</b>, que é a parte mais nobre do copo. Por isso tem uma taxinha de <b>+£{TAXA_SO_ACAI.toFixed(2)}</b> por copo.</p>
+          <p className="dica">Dica: escolhendo pelo menos 1 adicional (leite Ninho, morango, Nutella...), não paga a taxinha e o copo fica ainda mais gostoso 😋</p>
+          <div className="so-acai-botoes">
+            <button type="button" className="principal" onClick={() => { setPerguntaSoAcai(false); document.querySelector(".folha .grupo")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>
+              <span>Escolher adicionais</span><span aria-hidden="true">✨</span>
+            </button>
+            <button type="button" className="secundario" onClick={() => onAdicionar({ itemId: item.id, qtd, selecoes, obs: obs.trim() || undefined })}>
+              Quero só açaí (+£{(TAXA_SO_ACAI * qtd).toFixed(2)})
+            </button>
+          </div>
+        </div>
+      )}
     </Fundo>
   );
 }
@@ -621,7 +640,7 @@ function FolhaCarrinho({
                     {l.obs && <div className="det">Obs.: {l.obs}</div>}
                   </div>
                   <div>
-                    <div className="preco" style={{ textAlign: "right", fontWeight: 700 }}>{formatar(precoUnitario(cardapio, item, l.selecoes) * l.qtd)}</div>
+                    <div className="preco" style={{ textAlign: "right", fontWeight: 700 }}>{formatar(precoLinha(cardapio, item, l.selecoes) * l.qtd)}</div>
                     <div className="acoes">
                       <button onClick={() => mudarQtd(l.chave, -1)} aria-label={`Tirar um ${item.nome}`}>−</button>
                       <span className="num">{l.qtd}</span>
@@ -872,7 +891,7 @@ function PedirDeNovo({ cardapio, carrinhoVazio, onAdicionar }: { cardapio: Carda
   if (!salvo || fechado || !carrinhoVazio) return null;
   const total = salvo.linhas.reduce((s, l) => {
     const item = cardapio.itens.find((i) => i.id === l.itemId)!;
-    return s + precoUnitario(cardapio, item, l.selecoes) * l.qtd;
+    return s + precoLinha(cardapio, item, l.selecoes) * l.qtd;
   }, 0);
   const resumo = salvo.linhas.map((l) => `${l.qtd}x ${cardapio.itens.find((i) => i.id === l.itemId)!.nome}`).join(", ");
   const nome = salvo.nome ? salvo.nome.charAt(0).toUpperCase() + salvo.nome.slice(1).toLowerCase() : "";
