@@ -1145,3 +1145,18 @@ body:has(.folha) .pessoas-online { display: none; }
 .pedido-achado { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 14px 16px; border-radius: 14px; border: 1.5px solid var(--linha); color: inherit; text-decoration: none; }
 .pedido-achado:hover { border-color: var(--ouro); }
 .pedido-achado small { color: var(--texto-2); }
+
+/* Cozinha fechando em 10 min */
+.aviso-fechando { position: fixed; z-index: 400; left: 50%; top: calc(10px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); width: min(560px, calc(100% - 20px)); display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 18px; background: #ffd814; color: #2a1206; box-shadow: 0 14px 34px rgba(0,0,0,.45); border: 2px solid #2a1206; animation: af-entra .4s ease-out; }
+.aviso-fechando.ultimos { background: #d62828; color: #fff; border-color: #fff; animation: af-entra .4s ease-out, af-pulsa 1s ease-in-out infinite; }
+.af-boneco { font-size: 2.2rem; line-height: 1; display: inline-block; animation: af-treme .5s ease-in-out infinite; transform-origin: 50% 80%; }
+.aviso-fechando.ultimos .af-boneco { animation-duration: .25s; }
+.af-texto { display: grid; line-height: 1.2; min-width: 0; }
+.af-texto strong { font-size: .98rem; }
+.af-texto small { font-size: .78rem; opacity: .8; }
+.af-relogio { margin-left: auto; font-family: var(--fonte-titulo); font-size: 2rem; line-height: 1; padding: 4px 10px; border-radius: 12px; background: #2a1206; color: #ffd814; letter-spacing: .02em; }
+.aviso-fechando.ultimos .af-relogio { background: #fff; color: #d62828; }
+@keyframes af-entra { from { opacity: 0; transform: translate(-50%, -14px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@keyframes af-treme { 0%, 100% { transform: rotate(-10deg) translateX(-1px); } 50% { transform: rotate(10deg) translateX(1px); } }
+@keyframes af-pulsa { 0%, 100% { box-shadow: 0 14px 34px rgba(0,0,0,.45), 0 0 0 0 rgba(214,40,40,.6); } 50% { box-shadow: 0 14px 34px rgba(0,0,0,.45), 0 0 0 10px rgba(214,40,40,0); } }
+@media (prefers-reduced-motion: reduce) { .af-boneco, .aviso-fechando.ultimos { animation: none; } }

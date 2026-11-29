@@ -1,6 +1,7 @@
 "use client";
 
 import { guardarMeuPedido } from "@/lib/meusPedidos";
+import AvisoFechando from "./AvisoFechando";
 
 import { useCallback, useEffect, useState } from "react";
 import { DETALHE_SO_ACAI, extrasPagos, emPence, formatar, precoLinha, resumirEscolhas, soAcai, TAXA_SO_ACAI, type Cardapio, type Item, type LinhaCarrinho } from "@/lib/cardapio";
@@ -177,6 +178,8 @@ export default function Loja({
           );
         })}
       </main>
+
+      <AvisoFechando aberto={estado.aberto} fechaAs={estado.fechaAs} />
 
       {!verCarrinho && !aberto && (
         <a className={"chef-fab" + (qtdTotal > 0 ? "" : " sem-carrinho")} href="#quanto-pedir" aria-label="Calcular quanto pedir">
