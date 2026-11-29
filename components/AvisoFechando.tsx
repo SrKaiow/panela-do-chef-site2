@@ -36,7 +36,7 @@ export default function AvisoFechando({ aberto, fechaAs }: { aberto: boolean; fe
   const ultimos = resta <= 180;
   return (
     <div className={"aviso-fechando" + (ultimos ? " ultimos" : "")} role="timer" aria-live="off" aria-label={`A cozinha fecha em ${mm} minutos e ${ss} segundos`}>
-      <span className="af-boneco" aria-hidden="true">{ultimos ? "😱" : "😰"}</span>
+      <img className="af-boneco" src="/fotos/chef-desesperado.jpg" alt="" aria-hidden="true" />
       <span className="af-texto">
         <strong>{ultimos ? "Últimos minutos! Finaliza rapidinho!" : "Corre! A cozinha está fechando!"}</strong>
         <small>Faça seu pedido antes do relógio zerar</small>

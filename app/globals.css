@@ -1160,3 +1160,6 @@ body:has(.folha) .pessoas-online { display: none; }
 @keyframes af-treme { 0%, 100% { transform: rotate(-10deg) translateX(-1px); } 50% { transform: rotate(10deg) translateX(1px); } }
 @keyframes af-pulsa { 0%, 100% { box-shadow: 0 14px 34px rgba(0,0,0,.45), 0 0 0 0 rgba(214,40,40,.6); } 50% { box-shadow: 0 14px 34px rgba(0,0,0,.45), 0 0 0 10px rgba(214,40,40,0); } }
 @media (prefers-reduced-motion: reduce) { .af-boneco, .aviso-fechando.ultimos { animation: none; } }
+
+img.af-boneco { width: 58px; height: 58px; flex: none; border-radius: 50%; object-fit: cover; border: 3px solid #2a1206; background: #2a1206; font-size: 0; }
+.aviso-fechando.ultimos img.af-boneco { border-color: #fff; }
