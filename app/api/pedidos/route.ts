@@ -26,7 +26,7 @@ export async function POST(req: Request) {
     // Campo-isca invisível: só robô preenche.
     if (b.site) throw new Error("Não foi possível enviar o pedido.");
 
-    // Ceia de Natal: encomenda à parte (só entrega, só cartão, data da ceia, grátis até 9 milhas).
+    // Ceia de Natal: encomenda à parte (só entrega, só cartão, data da ceia, grátis até 7 milhas).
     const natal = b.natal === true;
     const itensNatal = Array.isArray(b.itens) && b.itens.some((l: { itemId?: string }) => ehItemNatal(cardapio.itens.find((i) => i.id === l?.itemId)?.categoria ?? ""));
     if (natal !== itensNatal || (natal && b.itens.some((l: { itemId?: string }) => !ehItemNatal(cardapio.itens.find((i) => i.id === l?.itemId)?.categoria ?? "")))) {
@@ -95,7 +95,7 @@ export async function POST(req: Request) {
       if (!achou) throw new Error("Não encontramos esse postcode. Confira e tente de novo (ex.: KT17 1JW).");
       coords = achou;
       distanciaM = Math.round(distanciaMetros(ajustes.entrega.cozinha, coords));
-      if (distanciaM / 1609.344 > CEIA.raioMilhas) throw new Error(`Infelizmente o seu postcode ultrapassa o nosso raio de entrega da Ceia de Natal (${CEIA.raioMilhas} milhas). Fale com a loja pelo WhatsApp.`);
+      if (distanciaM / 1609.344 > CEIA.raioMilhas) throw new Error(`Infelizmente o seu endereço passa das milhas de entrega grátis fornecidas pela empresa. Fale com a loja pelo WhatsApp.`);
       taxa = 0;
     } else {
       const minimo = emPence(ajustes.entrega.pedidoMinimo);

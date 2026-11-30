@@ -9,7 +9,7 @@ import { DESCONTO_KG_NO_KIT as DESCONTO_KG } from "@/lib/natal";
 
 /**
  * Ceia de Natal: o cliente monta a ceia (kits, carnes recheadas, assados e porções),
- * escolhe o dia da entrega e paga no cartão. Só entrega, grátis até 9 milhas.
+ * escolhe o dia da entrega e paga no cartão. Só entrega, grátis até 7 milhas.
  * Carrinho separado do cardápio do dia (outra data de entrega).
  */
 type Linha = LinhaCarrinho & { chave: string };
@@ -137,7 +137,7 @@ export default function Natal({
           <p>Ceias completas, prontinhas para servir: kits, Chester, peru, pernil, carnes recheadas e porções. Você monta, paga no cartão e a gente entrega no dia.</p>
           <ul className="natal-selos">
             <li>🗓 Encomendas até <strong>{dataFim} às 22h</strong></li>
-            <li>🚚 Entrega <strong>grátis até {raioMilhas} milhas</strong></li>
+            <li>🚚 Entrega <strong>grátis</strong></li>
             <li>💳 Pagamento <strong>no cartão</strong></li>
           </ul>
           {aberta && restante && (
@@ -446,10 +446,10 @@ function Finalizar({
         <label className="campo">Telefone (WhatsApp)<input required type="tel" maxLength={30} value={telefone} onChange={(e) => setTelefone(e.target.value)} autoComplete="tel" /></label>
         <label className="campo">Endereço (número e rua)<input required maxLength={160} value={endereco} onChange={(e) => setEndereco(e.target.value)} autoComplete="street-address" /></label>
         <label className="campo">Postcode<input required maxLength={10} value={postcode} onChange={(e) => setPostcode(e.target.value.toUpperCase())} autoComplete="postal-code" placeholder="Ex.: KT17 1JW" /></label>
-        {cotacao?.ok && <p className="natal-ok">✅ Entregamos aí ({cotacao.milhas.toFixed(1)} milhas) · <strong>entrega grátis</strong></p>}
+        {cotacao?.ok && <p className="natal-ok">✅ Entregamos aí · <strong>entrega grátis</strong></p>}
         {fora && (
           <p className="erro">
-            Infelizmente o seu postcode ultrapassa o nosso raio de entrega da Ceia de Natal ({raioMilhas} milhas).{" "}
+            Infelizmente o seu endereço passa das milhas de entrega grátis fornecidas pela empresa.{" "}
             <a href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(`Oi! Quero encomendar a Ceia de Natal, mas meu postcode é ${postcode}.`)}`} target="_blank" rel="noreferrer">Fale com a loja no WhatsApp</a>.
           </p>
         )}

@@ -9,7 +9,7 @@ import { CEIA, ehItemNatal, encomendaAberta } from "@/lib/natal";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Ceia de Natal | Panela do Chef",
-  description: "Monte o seu kit natalino: kits completos, Chester, peru, pernil, carnes recheadas e porções. Entrega grátis até 9 milhas.",
+  description: "Monte o seu kit natalino: kits completos, Chester, peru, pernil, carnes recheadas e porções. Entrega grátis.",
 };
 
 export default async function PaginaNatal() {
