@@ -1,4 +1,5 @@
 "use client";
+import { quandoEn } from "@/lib/natalEn";
 
 import { conferirVersao } from "@/lib/versao";
 import { useEffect, useRef, useState } from "react";
@@ -18,7 +19,16 @@ const km = (m: number) => {
 const ORDEM: Status[] = ["novo", "confirmado", "preparando", "saiu", "entregue"];
 
 /** Mensagem grande do topo: o que está acontecendo agora com o pedido. */
-function manchete(ao: AoVivo): { titulo: string; texto: string } {
+function manchete(ao: AoVivo, en = false): { titulo: string; texto: string } {
+  const r = mancheteBase(ao);
+  if (!en) return r;
+  const ag = ao.agendadoPara ? quandoEn(ao.agendadoPara) : "";
+  if (ao.status === "novo" && r.titulo === "Pedido reservado!") return { titulo: "Order booked!", texto: `We'll keep it safe and the kitchen will prepare it for delivery on ${ag}.` };
+  if (ao.status === "confirmado" && /Reserva/.test(r.texto)) return { titulo: "Order accepted!", texto: `Booking confirmed for ${ag}.` };
+  if (ao.status === "saiu" && ao.saiuEm && !ao.naFila) return { titulo: "Out for delivery", texto: `Left the kitchen at ${hora(ao.saiuEm)}. Follow the car on the map.` };
+  return { titulo: EN[r.titulo] ?? r.titulo, texto: EN[r.texto] ?? r.texto };
+}
+function mancheteBase(ao: AoVivo): { titulo: string; texto: string } {
   if (ao.retirada) {
     const ag = ao.agendadoPara && new Date(ao.agendadoPara).getTime() > Date.now() + 30 * 60000;
     if (ao.status === "novo") return ag ? { titulo: "Pedido reservado!", texto: `A cozinha deixa pronto para você coletar ${rotuloAgendado(ao.agendadoPara!)}.` } : { titulo: "Pedido enviado para a cozinha", texto: "Aguardando o Chef aceitar. Leva só um instante." };
@@ -49,10 +59,13 @@ function manchete(ao: AoVivo): { titulo: string; texto: string } {
   }
 }
 
+const EN: Record<string, string> = {"Pedido reservado!": "Order booked!", "Pedido enviado para a cozinha": "Order sent to the kitchen", "Aguardando o Chef aceitar. Leva só um instante.": "Waiting for the Chef to accept. It only takes a moment.", "Pedido aceito!": "Order accepted!", "O Chef aceitou o seu pedido. Já já a cozinha começa.": "The Chef has accepted your order. The kitchen will start shortly.", "A cozinha começou o seu pedido agora": "The kitchen has started your order", "Tá na panela! Assim que ficar pronto, sai para entrega.": "It's cooking! As soon as it's ready, it goes out for delivery.", "Seu pedido está no carro": "Your order is in the car", "O entregador está fazendo uma entrega antes da sua. Quando ele vier até você, o carro aparece no mapa com o tempo de chegada.": "The driver is making one delivery before yours. When he heads to you, the car shows on the map with the arrival time.", "Saiu para entrega": "Out for delivery", "O entregador está a caminho.": "The driver is on the way.", "Pedido entregue": "Order delivered", "Bom apetite! Obrigado por pedir na Panela do Chef.": "Enjoy your meal! Thank you for ordering from Panela do Chef.", "Pedido enviado": "Order sent", "A cozinha começou": "Kitchen started", "Pronto para coletar": "Ready to collect", "Retirado": "Collected", "Entregue": "Delivered", "Seu pedido está chegando!": "Your order is arriving!", "Falta mais ou menos 1 minuto. Já pode ir até a porta!": "About 1 minute away. Head to the door!", "Ok, estou indo": "OK, on my way", "🔔 Alarme ligado": "🔔 Alert on", "Quer saber a hora de ir para a porta?": "Want to know when to go to the door?", "Ligue o alarme: quando o entregador estiver a 1 minuto, o celular toca e vibra sozinho.": "Turn on the alert: when the driver is 1 minute away, your phone rings and vibrates.", "🔔 Ligar alarme de chegada": "🔔 Turn on arrival alert", "Seu pedido está na porta em ~1 minuto!": "Your order will be at your door in ~1 minute!", "Pode ir até a porta.": "You can head to the door.", "Entrega marcada": "Delivery booked", "Chega em": "Arrives in", "Me avise aqui também quando estiver chegando": "Notify me here too when it's arriving", "Você também recebe um aviso no WhatsApp quando faltar cerca de 1 minuto.": "You'll also get a WhatsApp message when it's about 1 minute away.", "Me avise quando o pedido mudar de etapa": "Notify me when my order status changes", "Como estava? Avalie seu pedido": "How was it? Review your order", "O entregador está a caminho": "The driver is on the way", "O entregador está terminando outra entrega. Você é um dos próximos.": "The driver is finishing another delivery. You're one of the next.", "Aguardando a localização do entregador...": "Waiting for the driver's location...", "Seu pedido já está na fila da cozinha. O Chef prepara tudo na hora, na ordem de chegada.": "Your order is in the kitchen queue. The Chef cooks everything fresh, in order.", "pedidos na sua frente na cozinha": "orders ahead of yours in the kitchen"};
+
 const NOME_IMPREVISTO: Record<string, string> = { transito: "Muito trânsito no caminho", acidente: "Acidente no caminho", obras: "Obras / desvio no caminho" };
 const ICONE_IMPREVISTO: Record<string, string> = { transito: "🚦", acidente: "💥", obras: "🚧" };
 
-export default function Rastreio({ token, inicial, nome, jaAvaliado }: { token: string; inicial: AoVivo; nome: string; jaAvaliado: boolean }) {
+export default function Rastreio({ token, inicial, nome, jaAvaliado, en = false }: { token: string; inicial: AoVivo; nome: string; jaAvaliado: boolean; en?: boolean }) {
+  const x = (s: string) => (en ? EN[s] ?? s : s);
   const [ao, setAo] = useState<AoVivo>(inicial);
   const [notificar, setNotificar] = useState(false);
   const [podeNotificar, setPodeNotificar] = useState(false);
@@ -107,7 +120,7 @@ export default function Rastreio({ token, inicial, nome, jaAvaliado }: { token: 
       } catch {}
       return;
     }
-    const m = manchete(ao);
+    const m = manchete(ao, en);
     try { navigator.vibrate?.(200); } catch {}
     try {
       if (notificar && Notification.permission === "granted") new Notification(m.titulo, { body: m.texto });
@@ -215,24 +228,24 @@ export default function Rastreio({ token, inicial, nome, jaAvaliado }: { token: 
   const m = manchete(ao);
   const minutosPrevisao = ao.previsao ? Math.max(1, Math.round((new Date(ao.previsao).getTime() - Date.now()) / 60000)) : null;
   const etapas: { id: Status; nome: string; em: string | null }[] = [
-    { id: "novo", nome: "Pedido enviado", em: ao.criadoEm },
-    { id: "confirmado", nome: "Pedido aceito", em: ao.aceitoEm },
-    { id: "preparando", nome: "A cozinha começou", em: ao.preparoEm },
-    { id: "saiu", nome: ao.retirada ? "Pronto para coletar" : "Saiu para entrega", em: ao.saiuEm },
-    { id: "entregue", nome: ao.retirada ? "Retirado" : "Entregue", em: ao.entregueEm },
+    { id: "novo", nome: x("Pedido enviado"), em: ao.criadoEm },
+    { id: "confirmado", nome: en ? "Order accepted" : "Pedido aceito", em: ao.aceitoEm },
+    { id: "preparando", nome: x("A cozinha começou"), em: ao.preparoEm },
+    { id: "saiu", nome: x(ao.retirada ? "Pronto para coletar" : "Saiu para entrega"), em: ao.saiuEm },
+    { id: "entregue", nome: x(ao.retirada ? "Retirado" : "Entregue"), em: ao.entregueEm },
   ];
 
   return (
-    <section className="rastreio" aria-label="Acompanhe seu pedido">
+    <section className="rastreio" aria-label={en ? "Track your order" : "Acompanhe seu pedido"}>
       {tocando && (
         <div className="alarme-pronto" role="alertdialog" aria-labelledby="alarme-titulo">
           <div className="alarme-caixa">
             <span className="alarme-sino" aria-hidden="true">🔔</span>
             {motivoAlarme === "chegando" ? (
               <>
-                <h2 id="alarme-titulo">Seu pedido está chegando!</h2>
-                <p>Falta mais ou menos 1 minuto. Já pode ir até a porta!</p>
-                <button type="button" className="principal" onClick={() => setTocando(false)}><span>Ok, estou indo</span></button>
+                <h2 id="alarme-titulo">{x("Seu pedido está chegando!")}</h2>
+                <p>{x("Falta mais ou menos 1 minuto. Já pode ir até a porta!")}</p>
+                <button type="button" className="principal" onClick={() => setTocando(false)}><span>{x("Ok, estou indo")}</span></button>
               </>
             ) : (
               <>
@@ -249,11 +262,11 @@ export default function Rastreio({ token, inicial, nome, jaAvaliado }: { token: 
         <div className={"alarme-ligar" + (alarmeLigado ? " ligado" : "")}>
           {alarmeLigado ? (
             <>
-              <strong>🔔 Alarme ligado</strong>
+              <strong>{x("🔔 Alarme ligado")}</strong>
               {pushOk ? (
-                <span>Pode bloquear o celular ou sair desta página: {ao.retirada ? "quando ficar pronto" : "quando o entregador estiver a 1 minuto"}, chega uma notificação no seu celular.</span>
+                <span>{en ? "You can lock your phone or leave this page: when the driver is 1 minute away, you'll get a notification." : <>Pode bloquear o celular ou sair desta página: {ao.retirada ? "quando ficar pronto" : "quando o entregador estiver a 1 minuto"}, chega uma notificação no seu celular.</>}</span>
               ) : (
-                <span>Deixe esta página aberta e o volume ligado: {ao.retirada ? "quando ficar pronto" : "quando o entregador estiver a 1 minuto"}, o celular toca e vibra.</span>
+                <span>{en ? "Keep this page open with the volume up: when the driver is 1 minute away, your phone rings and vibrates." : <>Deixe esta página aberta e o volume ligado: {ao.retirada ? "quando ficar pronto" : "quando o entregador estiver a 1 minuto"}, o celular toca e vibra.</>}</span>
               )}
               {pushOk === false && /iPhone|iPad/i.test(navigator.userAgent) && !(window.navigator as any).standalone && (
                 <span className="dica">No iPhone, para avisar com a tela bloqueada: toque em <strong>Compartilhar</strong> → <strong>Adicionar à Tela de Início</strong>, abra a Panela do Chef pelo ícone e ligue o alarme de novo.</span>
@@ -267,17 +280,17 @@ export default function Rastreio({ token, inicial, nome, jaAvaliado }: { token: 
             </>
           ) : (
             <>
-              <strong>Quer saber a hora de ir para a porta?</strong>
-              <span>Ligue o alarme: quando o entregador estiver a 1 minuto, o celular toca e vibra sozinho.</span>
-              <button type="button" className="principal" onClick={ligarAlarme}><span>🔔 Ligar alarme de chegada</span></button>
+              <strong>{x("Quer saber a hora de ir para a porta?")}</strong>
+              <span>{x("Ligue o alarme: quando o entregador estiver a 1 minuto, o celular toca e vibra sozinho.")}</span>
+              <button type="button" className="principal" onClick={ligarAlarme}><span>{x("🔔 Ligar alarme de chegada")}</span></button>
             </>
           )}
         </div>
       )}
       {ao.status === "saiu" && ao.chegando && (
         <div className="chegando" role="alert">
-          <strong>Seu pedido está na porta em ~1 minuto!</strong>
-          <span>Pode ir até a porta.</span>
+          <strong>{x("Seu pedido está na porta em ~1 minuto!")}</strong>
+          <span>{x("Pode ir até a porta.")}</span>
         </div>
       )}
 
@@ -300,15 +313,15 @@ export default function Rastreio({ token, inicial, nome, jaAvaliado }: { token: 
         {ao.status !== "entregue" && minutosPrevisao != null && (
           minutosPrevisao > 90 ? (
             <div className="previsao">
-              <span>{ao.retirada ? "Coleta marcada" : "Entrega marcada"}</span>
+              <span>{x(ao.retirada ? "Coleta marcada" : "Entrega marcada")}</span>
               <strong className="num">{hora(ao.previsao)}</strong>
-              <span>{rotuloAgendado(ao.previsao!).split(" às ")[0]}</span>
+              <span>{en ? new Date(ao.previsao!).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short", timeZone: "Europe/London" }) : rotuloAgendado(ao.previsao!).split(" às ")[0]}</span>
             </div>
           ) : (
             <div className="previsao">
-              <span>{ao.retirada ? "Pronto em" : "Chega em"}</span>
+              <span>{x(ao.retirada ? "Pronto em" : "Chega em")}</span>
               <strong className="num">~{minutosPrevisao} min</strong>
-              <span>por volta das {hora(ao.previsao)}</span>
+              <span>{en ? "around" : "por volta das"} {hora(ao.previsao)}</span>
             </div>
           )
         )}
@@ -321,12 +334,12 @@ export default function Rastreio({ token, inicial, nome, jaAvaliado }: { token: 
           {ao.naFrente >= 3 ? (
             <>
               <span className="fila-num num">{ao.naFrente}</span>
-              <span>pedidos na sua frente na cozinha</span>
+              <span>{x("pedidos na sua frente na cozinha")}</span>
             </>
           ) : (
             <>
               <span className="fila-num" aria-hidden="true">🔥</span>
-              <span>Seu pedido já está na fila da cozinha. O Chef prepara tudo na hora, na ordem de chegada.</span>
+              <span>{x("Seu pedido já está na fila da cozinha. O Chef prepara tudo na hora, na ordem de chegada.")}</span>
             </>
           )}
         </div>
@@ -369,31 +382,31 @@ export default function Rastreio({ token, inicial, nome, jaAvaliado }: { token: 
                 : ao.entregador
                 ? ao.distancia != null
                   ? `O entregador está a ${km(ao.distancia)}${ao.minutos != null ? ` · cerca de ${Math.max(1, Math.round(ao.minutos))} min` : ""}`
-                  : "O entregador está a caminho"
+                  : x("O entregador está a caminho")
                 : ao.naFila
-                  ? "O entregador está terminando outra entrega. Você é um dos próximos."
-                  : "Aguardando a localização do entregador..."}
+                  ? x("O entregador está terminando outra entrega. Você é um dos próximos.")
+                  : x("Aguardando a localização do entregador...")}
             </strong>
           </div>
           <Mapa entregador={ao.entregador} destino={ao.destino} cozinha={ao.cozinha} alerta={ao.imprevisto?.lat != null ? { lat: ao.imprevisto.lat, lng: ao.imprevisto.lng!, icone: ICONE_IMPREVISTO[ao.imprevisto.motivo] ?? "⚠️" } : null} />
           {podeNotificar && !notificar && (
             <button type="button" className="secundario" onClick={pedirNotificacao}>
-              Me avise aqui também quando estiver chegando
+              {x("Me avise aqui também quando estiver chegando")}
             </button>
           )}
-          <p className="dica">Você também recebe um aviso no WhatsApp quando faltar cerca de 1 minuto.</p>
+          <p className="dica">{x("Você também recebe um aviso no WhatsApp quando faltar cerca de 1 minuto.")}</p>
         </div>
       )}
 
       {ao.status !== "saiu" && ao.status !== "entregue" && podeNotificar && !notificar && (
         <button type="button" className="secundario" onClick={pedirNotificacao}>
-          Me avise quando o pedido mudar de etapa
+          {x("Me avise quando o pedido mudar de etapa")}
         </button>
       )}
 
       {ao.status === "entregue" && !jaAvaliado && (
         <div className="avaliar-pedido">
-          <h2>Como estava? Avalie seu pedido</h2>
+          <h2>{x("Como estava? Avalie seu pedido")}</h2>
           <Avaliar token={token} nomeInicial={nome.split(" ")[0]} />
         </div>
       )}

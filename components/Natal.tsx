@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { formatar, precoUnitario, resumirEscolhas, type Cardapio, type Item, type LinhaCarrinho } from "@/lib/cardapio";
 import { FolhaItem, Fundo } from "./Loja";
 import { DESCONTO_KG_NO_KIT as DESCONTO_KG } from "@/lib/natal";
+import { emIngles, idiomaInicial, CHAVE_IDIOMA, type Idioma } from "@/lib/natalEn";
 
 /**
  * Ceia de Natal: o cliente monta a ceia (kits, carnes recheadas, assados e porções),
@@ -19,11 +20,11 @@ type Cotacao = { ok: true; milhas: number } | { ok: false; motivo: string } | nu
 const CHAVE = "panela-carrinho-natal-v1";
 const CHAVE_CLIENTE = "panela-cliente";
 
-const SECOES: { prefixo: string; titulo: string; sub: string; porKg?: boolean; doces?: boolean }[] = [
-  { prefixo: "natal-kit-", titulo: "Kits completos", sub: "A ceia completa, já com as carnes. Escolha pelo número de pessoas e, se quiser, adicione mais carne." },
-  { prefixo: "natal-doce-", titulo: "Doces de Natal", sub: "A ceia não termina sem sobremesa: chocotone, pudim, morango na travessa, mousses e brigadeiros.", doces: true },
-  { prefixo: "natal-recheado-", titulo: "Recheados de Natal", sub: "Preço por kg: no + e − você escolhe quantos kg. Nos recheados, escolha o recheio: calabresa, bacon, queijo, cenoura, linguicinha ou o tempero do Chef.", porKg: true },
-  { prefixo: "natal-porcao-", titulo: "Porções extras", sub: "Quer mais acompanhamento? Some à sua ceia." },
+const SECOES: { prefixo: string; titulo: string; sub: string; tituloEn: string; subEn: string; porKg?: boolean; doces?: boolean }[] = [
+  { prefixo: "natal-kit-", titulo: "Kits completos", sub: "A ceia completa, já com as carnes. Escolha pelo número de pessoas e, se quiser, adicione mais carne.", tituloEn: "Complete feast kits", subEn: "The whole Christmas dinner, meat included. Pick by the number of guests and add extra meat if you like." },
+  { prefixo: "natal-doce-", titulo: "Doces de Natal", sub: "A ceia não termina sem sobremesa: chocotone, pudim, morango na travessa, mousses e brigadeiros.", tituloEn: "Christmas desserts", subEn: "No feast is complete without dessert: chocotone, pudim, strawberry trifle, mousses and brigadeiros.", doces: true },
+  { prefixo: "natal-recheado-", titulo: "Recheados de Natal", sub: "Preço por kg: no + e − você escolhe quantos kg. Nos recheados, escolha o recheio: calabresa, bacon, queijo, cenoura, linguicinha ou o tempero do Chef.", tituloEn: "Stuffed Christmas roasts", subEn: "Priced per kg: use + and − to choose how many kg. For stuffed roasts, pick the filling: calabresa sausage, bacon, cheese, carrot, pork sausage or the Chef's seasoning.", porKg: true },
+  { prefixo: "natal-porcao-", titulo: "Porções extras", sub: "Quer mais acompanhamento? Some à sua ceia.", tituloEn: "Extra sides", subEn: "Want more sides? Add them to your feast." },
 ];
 
 const semPreco = (c: Cardapio, i: Item) => i.preco <= 0 && precoUnitario(c, i, {}) <= 0;
@@ -66,6 +67,17 @@ export default function Natal({
 }: {
   cardapio: Cardapio; datas: Data[]; aberta: boolean; raioMilhas: number; ultimoDia: string; encerraEm: string; whatsapp: string; cartao: boolean;
 }) {
+  // Idioma: português ou inglês (anúncios para o público britânico).
+  const [idioma, setIdioma] = useState<Idioma>("pt");
+  useEffect(() => { const i = idiomaInicial(); setIdioma(i); try { localStorage.setItem(CHAVE_IDIOMA, i); } catch { /* ok */ } }, []);
+  useEffect(() => { document.documentElement.lang = idioma === "en" ? "en-GB" : "pt-BR"; }, [idioma]);
+  function trocarIdioma(i: Idioma) {
+    setIdioma(i);
+    try { localStorage.setItem(CHAVE_IDIOMA, i); } catch { /* ok */ }
+  }
+  const en = idioma === "en";
+  const L = (pt: string, ing: string) => (en ? ing : pt);
+  const t = (x: string) => (en ? emIngles(x) : x);
   // Quiz "pra quantas pessoas?": marca o kit ideal e o botão flutuante passa a chamar para ele.
   const [indicado, setIndicado] = useState<string | null>(null);
   const restante = useContagem(encerraEm);
@@ -117,83 +129,89 @@ export default function Natal({
   }
   // Pessoas -> kit (pelo maior número de pessoas de cada kit; o Premium é o último botão).
   const OPCOES_PESSOAS = [
-    { rotulo: "Até 4", n: 4 },
-    { rotulo: "5 a 9", n: 9 },
-    { rotulo: "10 a 15", n: 15 },
+    { rotulo: L("Até 4", "Up to 4"), n: 4 },
+    { rotulo: L("5 a 9", "5 to 9"), n: 9 },
+    { rotulo: L("10 a 15", "10 to 15"), n: 15 },
   ];
   const kitPara = (n: number) => kitsLista.filter((k) => maxPessoas(k.nome) >= n).sort((a, b) => maxPessoas(a.nome) - maxPessoas(b.nome))[0];
   const kitPremium = kitsLista.find((k) => /premium/i.test(k.nome));
 
-  const dataFim = ultimoDia.split("-").reverse().slice(0, 2).join("/");
+  const dataFim = en ? `${Number(ultimoDia.split("-")[2])}th December` : ultimoDia.split("-").reverse().slice(0, 2).join("/");
 
   return (
     <div className="natal">
       <header className="natal-hero">
         <span className="natal-hero-foto" aria-hidden="true" />
         <div className="miolo natal-hero-miolo">
-          <a href="/" className="natal-voltar">← Cardápio do dia</a>
-          <span className="natal-sobre"><span aria-hidden="true">🎅</span> Ceia de Natal · Panela do Chef</span>
-          <h1>Monte o seu kit natalino</h1>
-          <p>Ceias completas, prontinhas para servir: kits, Chester, peru, pernil, carnes recheadas e porções. Você monta, paga no cartão e a gente entrega no dia.</p>
+          <div className="natal-topo-linha">
+            <a href="/" className="natal-voltar">{L("← Cardápio do dia", "← Today's menu")}</a>
+            <span className="natal-idioma" role="group" aria-label="Idioma / Language">
+              <button type="button" aria-pressed={!en} onClick={() => trocarIdioma("pt")}>🇧🇷 PT</button>
+              <button type="button" aria-pressed={en} onClick={() => trocarIdioma("en")}>🇬🇧 EN</button>
+            </span>
+          </div>
+          <span className="natal-sobre"><span aria-hidden="true">🎅</span> {L("Ceia de Natal · Panela do Chef", "Christmas Feast · Panela do Chef")}</span>
+          <h1>{L("Monte o seu kit natalino", "Build your Christmas feast")}</h1>
+          <p>{L("Ceias completas, prontinhas para servir: kits, Chester, peru, pernil, carnes recheadas e porções. Você monta, paga no cartão e a gente entrega no dia.", "Brazilian Christmas dinner, ready to serve: feast kits, Chester, turkey, roast pork, stuffed roasts and sides. You choose, pay by card and we deliver on Christmas Eve.")}</p>
           <ul className="natal-selos">
-            <li>🗓 Encomendas até <strong>{dataFim} às 22h</strong></li>
-            <li>🚚 Entrega <strong>grátis</strong></li>
-            <li>💳 Pagamento <strong>no cartão</strong></li>
+            <li>🗓 {L("Encomendas até", "Order by")} <strong>{dataFim} {L("às 22h", "at 10pm")}</strong></li>
+            <li>🚚 {L("Entrega", "")} <strong>{L("grátis", "Free delivery")}</strong></li>
+            <li>💳 {L("Pagamento", "Pay")} <strong>{L("no cartão", "by card")}</strong></li>
           </ul>
           {aberta && restante && (
-            <div className="natal-contagem" role="timer" aria-label="Tempo até fechar as encomendas">
-              <span className="natal-contagem-titulo">As encomendas fecham em</span>
+            <div className="natal-contagem" role="timer" aria-label={L("Tempo até fechar as encomendas", "Time left to order")}>
+              <span className="natal-contagem-titulo">{L("As encomendas fecham em", "Orders close in")}</span>
               <span className="natal-contagem-caixas">
-                <span><b className="num">{restante.d}</b>dias</span>
-                <span><b className="num">{String(restante.h).padStart(2, "0")}</b>horas</span>
+                <span><b className="num">{restante.d}</b>{L("dias", "days")}</span>
+                <span><b className="num">{String(restante.h).padStart(2, "0")}</b>{L("horas", "hours")}</span>
                 <span><b className="num">{String(restante.m).padStart(2, "0")}</b>min</span>
-                <span><b className="num">{String(restante.s).padStart(2, "0")}</b>seg</span>
+                <span><b className="num">{String(restante.s).padStart(2, "0")}</b>{L("seg", "sec")}</span>
               </span>
             </div>
           )}
-          <a href="#natal-quiz" className="principal natal-cta"><span>Montar minha ceia agora</span><span aria-hidden="true">↓</span></a>
+          <a href="#natal-quiz" className="principal natal-cta"><span>{L("Montar minha ceia agora", "Build my feast now")}</span><span aria-hidden="true">↓</span></a>
         </div>
       </header>
 
       {aberta && (
-        <nav className="natal-atalhos" aria-label="Ir para">
+        <nav className="natal-atalhos" aria-label={L("Ir para", "Go to")}>
           <a href="#natal-kits">Kits</a>
-          <a href="#natal-doces">Doces</a>
-          <a href="#natal-carnes">Carnes</a>
-          <a href="#natal-porcoes">Porções</a>
+          <a href="#natal-doces">{L("Doces", "Desserts")}</a>
+          <a href="#natal-carnes">{L("Carnes", "Roasts")}</a>
+          <a href="#natal-porcoes">{L("Porções", "Sides")}</a>
         </nav>
       )}
 
       {!aberta && (
-        <p className="miolo natal-aviso">As encomendas da Ceia de Natal fecharam em {dataFim}. Fale com a gente no WhatsApp para ver se ainda dá.</p>
+        <p className="miolo natal-aviso">{L(`As encomendas da Ceia de Natal fecharam em ${dataFim}. Fale com a gente no WhatsApp para ver se ainda dá.`, `Christmas Feast orders closed on ${dataFim}. Message us on WhatsApp to check if we can still help.`)}</p>
       )}
 
       <main className="miolo natal-cardapio">
         {aberta && kitsLista.length > 0 && (
           <section id="natal-quiz" className="natal-quiz">
-            <span className="natal-quiz-pergunta">Pra quantas pessoas é a sua ceia?</span>
-            <span className="natal-quiz-sub">Toque e a gente mostra o kit ideal pra você.</span>
+            <span className="natal-quiz-pergunta">{L("Pra quantas pessoas é a sua ceia?", "How many people are you feeding?")}</span>
+            <span className="natal-quiz-sub">{L("Toque e a gente mostra o kit ideal pra você.", "Tap and we'll show you the perfect kit.")}</span>
             <div className="natal-quiz-opcoes">
               {OPCOES_PESSOAS.map((o) => {
                 const k = kitPara(o.n);
                 if (!k) return null;
                 return (
                   <button key={o.rotulo} type="button" aria-pressed={indicado === k.id} onClick={() => indicar(k.id)}>
-                    <b>{o.rotulo}</b><small>pessoas</small>
+                    <b>{o.rotulo}</b><small>{L("pessoas", "people")}</small>
                   </button>
                 );
               })}
               {kitPremium && (
                 <button type="button" className="premium" aria-pressed={indicado === kitPremium.id} onClick={() => indicar(kitPremium.id)}>
-                  <b>Quero o melhor</b><small>Premium</small>
+                  <b>{L("Quero o melhor", "The very best")}</b><small>Premium</small>
                 </button>
               )}
             </div>
             {kitIndicado && (
               <p className="natal-quiz-resposta">
-                <span>O ideal pra você é o <strong>{kitIndicado.nome.split(" · ")[0]}</strong>: {formatar(precoUnitario(cardapio, kitIndicado, {}))}
-                {economia(kitIndicado) > 0 && <> · você economiza <strong>{formatar(economia(kitIndicado))}</strong></>}</span>
-                <button type="button" onClick={() => setAberto(kitIndicado)}>Quero esse!</button>
+                <span>{L("O ideal pra você é o", "Your perfect match is")} <strong>{kitIndicado.nome.split(" · ")[0]}</strong>: {formatar(precoUnitario(cardapio, kitIndicado, {}))}
+                {economia(kitIndicado) > 0 && <> · {L("você economiza", "you save")} <strong>{formatar(economia(kitIndicado))}</strong></>}</span>
+                <button type="button" onClick={() => setAberto(kitIndicado)}>{L("Quero esse!", "I want this one!")}</button>
               </p>
             )}
           </section>
@@ -207,57 +225,57 @@ export default function Natal({
           const kits = s.prefixo === "natal-kit-";
           return (
             <section key={s.prefixo} id={n === 0 ? "natal-kits" : s.doces ? "natal-doces" : s.porKg ? "natal-carnes" : s.prefixo === "natal-porcao-" ? "natal-porcoes" : undefined} className={"natal-secao" + (s.doces ? " natal-doces" : "")}>
-              {s.doces && <span className="natal-doces-selo">🍰 Não esqueça a sobremesa</span>}
-              <h2>{s.titulo}</h2>
-              <p className="dica">{s.sub}</p>
+              {s.doces && <span className="natal-doces-selo">🍰 {L("Não esqueça a sobremesa", "Don't forget dessert")}</span>}
+              <h2>{en ? s.tituloEn : s.titulo}</h2>
+              <p className="dica">{en ? s.subEn : s.sub}</p>
               {s.doces && (
                 <a className="natal-credito" href="https://www.instagram.com/dlauradocesartesanais/" target="_blank" rel="noopener noreferrer">
-                  <span aria-hidden="true">♥</span> Doces artesanais por <b>@dlauradocesartesanais</b>
+                  <span aria-hidden="true">♥</span> {L("Doces artesanais por", "Handmade desserts by")} <b>@dlauradocesartesanais</b>
                 </a>
               )}
               <div className={kits ? "natal-kits" + (podio ? " podio" : "") : "natal-grade"}>
                 {itens.map((i, pos) => {
-                  const [nome, pessoas] = i.nome.split(" · ");
+                  const [nome, pessoas] = t(i.nome).split(" · ");
                   const premium = /premium/i.test(i.nome);
                   return (
                     <button key={i.id} id={kits ? "kit-" + i.id : undefined} type="button" className={"natal-cartao" + (kits ? " kit" : "") + (kits && melhorKit?.id === i.id ? " melhor" : "") + (kits && indicado === i.id ? " indicado" : "") + (podio && pos === 1 ? " centro" : "") + (podio && pos > 2 ? " baixo" : "") + (premium ? " premium" : "") + (s.doces ? " doce" : "") + (i.destaque ? " mais-pedido" : "")} onClick={() => {
                       if (!aberta) return;
-                      if (s.porKg && semPreco(cardapio, i)) { window.open(`https://wa.me/${whatsapp}?text=${encodeURIComponent(`Oi! Quero saber o preço do ${i.nome} para a Ceia de Natal.`)}`, "_blank"); return; }
+                      if (s.porKg && semPreco(cardapio, i)) { window.open(`https://wa.me/${whatsapp}?text=${encodeURIComponent(en ? `Hi! I'd like to know the price of the ${t(i.nome)} for the Christmas Feast.` : `Oi! Quero saber o preço do ${i.nome} para a Ceia de Natal.`)}`, "_blank"); return; }
                       setAberto(i);
                     }} disabled={!aberta || !i.disponivel}>
                       {kits && i.imagem && (
                         <span className="natal-kit-foto">
                           <img src={i.imagem} alt="" loading="lazy" />
-                          <small>Foto ilustrativa</small>
+                          <small>{L("Foto ilustrativa", "Illustrative photo")}</small>
                         </span>
                       )}
                       {s.doces && (i.imagem
-                        ? <img className="natal-doce-foto" src={i.imagem} alt={i.nome} loading="lazy" />
+                        ? <img className="natal-doce-foto" src={i.imagem} alt={t(i.nome)} loading="lazy" />
                         : <span className="natal-doce-emoji" aria-hidden="true">{EMOJI_DOCE[i.id] ?? "🍰"}</span>)}
-                      {i.destaque && <span className="natal-mais-pedido">⭐ Mais pedido</span>}
-                      {kits && indicado === i.id ? <span className="natal-melhor indicado">Ideal pra você</span>
-                        : kits && melhorKit?.id === i.id && <span className="natal-melhor">Melhor custo-benefício</span>}
-                      {kits && economia(i) > 0 && <span className="natal-economia">Economize {formatar(economia(i))}</span>}
+                      {i.destaque && <span className="natal-mais-pedido">⭐ {L("Mais pedido", "Best seller")}</span>}
+                      {kits && indicado === i.id ? <span className="natal-melhor indicado">{L("Ideal pra você", "Perfect for you")}</span>
+                        : kits && melhorKit?.id === i.id && <span className="natal-melhor">{L("Melhor custo-benefício", "Best value")}</span>}
+                      {kits && economia(i) > 0 && <span className="natal-economia">{L("Economize", "Save")} {formatar(economia(i))}</span>}
                       <span className="natal-cartao-topo">
-                        <strong>{kits ? nome : i.nome}</strong>
+                        <strong>{kits ? nome : t(i.nome)}</strong>
                         {kits && pessoas && <span className={"natal-pessoas" + (premium ? " premium" : "")}>{pessoas}</span>}
                       </span>
                       {kits ? (
                         <>
-                        <ul className="natal-lista">{i.descricao.split(" · ").map((x) => <li key={x} className={/incluso/i.test(x) ? "brinde" : undefined}>{x}</li>)}</ul>
+                        <ul className="natal-lista">{i.descricao.split(" · ").map((x) => <li key={x} className={/incluso/i.test(x) ? "brinde" : undefined}>{t(x)}</li>)}</ul>
                         </>
                       ) : (
-                        <span className="natal-desc">{i.descricao}</span>
+                        <span className="natal-desc">{t(i.descricao)}</span>
                       )}
                       {kits && melhorKit?.id === i.id && anteriorDoMelhor && (
                         <span className="natal-pessoa top">
-                          <em>Só {formatar(precoUnitario(cardapio, i, {}) - precoUnitario(cardapio, anteriorDoMelhor, {}))} a mais que o {anteriorDoMelhor.nome.split(" · ")[0]} e serve muito mais gente</em>
+                          <em>{en ? `Only ${formatar(precoUnitario(cardapio, i, {}) - precoUnitario(cardapio, anteriorDoMelhor, {}))} more than ${anteriorDoMelhor.nome.split(" · ")[0]} and feeds far more people` : `Só ${formatar(precoUnitario(cardapio, i, {}) - precoUnitario(cardapio, anteriorDoMelhor, {}))} a mais que o ${anteriorDoMelhor.nome.split(" · ")[0]} e serve muito mais gente`}</em>
                         </span>
                       )}
                       <span className="natal-cartao-base">
                         <span className={"natal-preco" + (semPreco(cardapio, i) ? " a-definir" : "")}>
-                          {kits && i.precoAntigo ? <small className="natal-por">por apenas</small> : null}
-                          {semPreco(cardapio, i) ? (s.porKg ? "Sob consulta" : "Preço a definir") : formatar(precoUnitario(cardapio, i, {}))}
+                          {kits && i.precoAntigo ? <small className="natal-por">{L("por apenas", "now only")}</small> : null}
+                          {semPreco(cardapio, i) ? (s.porKg ? L("Sob consulta", "On request") : L("Preço a definir", "Price TBC")) : formatar(precoUnitario(cardapio, i, {}))}
                           {s.porKg && !semPreco(cardapio, i) && <small>/kg</small>}
                           {i.precoAntigo ? <s className="natal-antigo">{formatar(Math.round(i.precoAntigo * 100))}</s> : null}
                         </span>
@@ -270,7 +288,7 @@ export default function Natal({
             </section>
           );
         })}
-        <p className="dica natal-rodape">Tudo é preparado na mesma cozinha, então pode haver traços de alergênicos. Dúvidas? <a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noreferrer">Fale com a gente no WhatsApp</a>.</p>
+        <p className="dica natal-rodape">{L("Tudo é preparado na mesma cozinha, então pode haver traços de alergênicos. Dúvidas?", "Everything is made in the same kitchen, so traces of allergens may be present. Questions?")} <a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noreferrer">{L("Fale com a gente no WhatsApp", "Message us on WhatsApp")}</a>.</p>
       </main>
 
       {aberta && !aberto && !fechando && (
@@ -278,10 +296,10 @@ export default function Natal({
           {qtdItens > 0 ? (
             <button type="button" className="principal natal-chamar" onClick={() => setFechando(true)}>
               <span className="natal-chamar-textos">
-                <span>Finalizar minha ceia · {carrinho.length} {carrinho.length === 1 ? "item" : "itens"}</span>
-                {restante && <small>fecha em {restante.d}d {restante.h}h {restante.m}min</small>}
+                <span>{L("Finalizar minha ceia", "Checkout")} · {carrinho.length} {carrinho.length === 1 ? "item" : L("itens", "items")}</span>
+                {restante && <small>{L("fecha em", "closes in")} {restante.d}d {restante.h}h {restante.m}min</small>}
               </span>
-              <span>{faltaPreco ? "Ver" : formatar(total)}</span>
+              <span>{faltaPreco ? L("Ver", "View") : formatar(total)}</span>
             </button>
           ) : (
             <button type="button" className="principal natal-chamar" onClick={() => {
@@ -289,20 +307,20 @@ export default function Natal({
               else document.getElementById("natal-quiz")?.scrollIntoView({ behavior: "smooth", block: "center" });
             }}>
               <span className="natal-chamar-textos">
-                <span>{kitIndicado ? `Quero o ${kitIndicado.nome.split(" · ")[0]}!` : "Garanta a sua ceia de Natal"}</span>
-                {restante && <small>encomendas fecham em {restante.d}d {restante.h}h {restante.m}min</small>}
+                <span>{kitIndicado ? L(`Quero o ${kitIndicado.nome.split(" · ")[0]}!`, `I want ${kitIndicado.nome.split(" · ")[0]}!`) : L("Garanta a sua ceia de Natal", "Book your Christmas Feast")}</span>
+                {restante && <small>{L("encomendas fecham em", "orders close in")} {restante.d}d {restante.h}h {restante.m}min</small>}
               </span>
-              <span>{kitIndicado ? formatar(precoUnitario(cardapio, kitIndicado, {})) : "Começar →"}</span>
+              <span>{kitIndicado ? formatar(precoUnitario(cardapio, kitIndicado, {})) : L("Começar →", "Start →")}</span>
             </button>
           )}
         </div>
       )}
 
-      {aberto && <FolhaItem cardapio={cardapio} onFechar={() => { setAberto(null); if (voltar) { setVoltar(false); setFechando(true); } }} item={aberto.id.startsWith("natal-kit-") ? { ...aberto, descricao: `${aberto.precoAntigo ? `🔥 De ${formatar(Math.round(aberto.precoAntigo * 100))} por apenas ${formatar(precoUnitario(cardapio, aberto, {}))}!\n` : ""}O kit já vem completo, com carne. Quer mais? Toque no + da carne para cada kg extra.\n\n${aberto.descricao}` } : aberto} onAdicionar={adicionar} />}
+      {aberto && <FolhaItem t={t} en={en} cardapio={cardapio} onFechar={() => { setAberto(null); if (voltar) { setVoltar(false); setFechando(true); } }} item={aberto.id.startsWith("natal-kit-") ? { ...aberto, descricao: en ? `${aberto.precoAntigo ? `🔥 Was ${formatar(Math.round(aberto.precoAntigo * 100))}, now only ${formatar(precoUnitario(cardapio, aberto, {}))}!\n` : ""}The kit comes complete, meat included. Want more? Tap + on the meat for each extra kg.\n\n${t(aberto.descricao)}` : `${aberto.precoAntigo ? `🔥 De ${formatar(Math.round(aberto.precoAntigo * 100))} por apenas ${formatar(precoUnitario(cardapio, aberto, {}))}!\n` : ""}O kit já vem completo, com carne. Quer mais? Toque no + da carne para cada kg extra.\n\n${aberto.descricao}` } : aberto} onAdicionar={adicionar} />}
       {fechando && (
         <Finalizar
           cardapio={cardapio} carrinho={carrinho} setCarrinho={setCarrinho} total={total} faltaPreco={faltaPreco}
-          datas={datas} raioMilhas={raioMilhas} whatsapp={whatsapp} cartao={cartao} aberta={aberta}
+          datas={datas} raioMilhas={raioMilhas} whatsapp={whatsapp} cartao={cartao} aberta={aberta} en={en} t={t}
           onFechar={() => setFechando(false)}
           doces={cardapio.itens.filter((i) => ["natal-doce-chocotone", "natal-doce-pudim", "natal-doce-morango", "natal-doce-cesta"].includes(i.id))}
           escolherDoce={(i) => { setFechando(false); setVoltar(true); setAberto(i); }}
@@ -313,12 +331,13 @@ export default function Natal({
 }
 
 function Finalizar({
-  cardapio, carrinho, setCarrinho, total, faltaPreco, datas, raioMilhas, whatsapp, cartao, aberta, onFechar, doces, escolherDoce,
+  cardapio, carrinho, setCarrinho, total, faltaPreco, datas, raioMilhas, whatsapp, cartao, aberta, onFechar, doces, escolherDoce, en, t,
 }: {
-  doces: Item[]; escolherDoce: (i: Item) => void;
+  doces: Item[]; escolherDoce: (i: Item) => void; en: boolean; t: (s: string) => string;
   cardapio: Cardapio; carrinho: Linha[]; setCarrinho: (f: (c: Linha[]) => Linha[]) => void; total: number; faltaPreco: boolean;
   datas: Data[]; raioMilhas: number; whatsapp: string; cartao: boolean; aberta: boolean; onFechar: () => void;
 }) {
+  const L = (pt: string, ing: string) => (en ? ing : pt);
   const [nome, setNome] = useState("");
   const [telefone, setTelefone] = useState("");
   const [endereco, setEndereco] = useState("");
@@ -387,86 +406,86 @@ function Finalizar({
         }),
       });
       const d = await r.json();
-      if (!r.ok) throw new Error(d.erro || "Não foi possível fechar a encomenda.");
+      if (!r.ok) throw new Error(d.erro || L("Não foi possível fechar a encomenda.", "We couldn't place your order."));
       try { localStorage.removeItem(CHAVE); } catch { /* ok */ }
       guardarMeuPedido(d);
-      window.location.href = d.redirecionar;
+      window.location.href = en ? d.redirecionar + (d.redirecionar.includes("?") ? "&" : "?") + "lang=en" : d.redirecionar;
     } catch (err) {
-      setErro(err instanceof Error ? err.message : "Não foi possível fechar a encomenda.");
+      setErro(err instanceof Error ? err.message : L("Não foi possível fechar a encomenda.", "We couldn't place your order."));
       setEnviando(false);
     }
   }
 
   return (
-    <Fundo onFechar={onFechar} titulo="Finalizar a ceia">
+    <Fundo onFechar={onFechar} titulo={L("Finalizar a ceia", "Checkout")}>
       <form className="natal-finalizar" onSubmit={pagar}>
         <div className="natal-fin-topo">
-          <h2>🎄 Sua Ceia de Natal</h2>
-          <button type="button" className="fechar" onClick={onFechar} aria-label="Fechar">×</button>
+          <h2>🎄 {L("Sua Ceia de Natal", "Your Christmas Feast")}</h2>
+          <button type="button" className="fechar" onClick={onFechar} aria-label={L("Fechar", "Close")}>×</button>
         </div>
 
         <ul className="linhas">
           {linhas.map(({ l, it, unit, det }) => (
             <li key={l.chave} className="linha">
               <div>
-                <span className="nome">{l.itemId.startsWith("natal-recheado-") ? `${l.qtd}kg` : `${l.qtd}×`} {it?.nome ?? l.itemId}</span>
-                {det && <span className="dica"> · {det}</span>}
+                <span className="nome">{l.itemId.startsWith("natal-recheado-") ? `${l.qtd}kg` : `${l.qtd}×`} {it ? t(it.nome) : l.itemId}</span>
+                {det && <span className="dica"> · {t(det)}</span>}
               </div>
               <div className="natal-linha-dir">
-                <span>{unit > 0 ? formatar(unit * l.qtd) : "a definir"}</span>
-                <button type="button" className="natal-tirar" aria-label={`Tirar ${it?.nome ?? "item"}`} onClick={() => setCarrinho((c) => c.filter((x) => x.chave !== l.chave))}>×</button>
+                <span>{unit > 0 ? formatar(unit * l.qtd) : L("a definir", "TBC")}</span>
+                <button type="button" className="natal-tirar" aria-label={`${L("Tirar", "Remove")} ${it ? t(it.nome) : "item"}`} onClick={() => setCarrinho((c) => c.filter((x) => x.chave !== l.chave))}>×</button>
               </div>
             </li>
           ))}
         </ul>
 
         {!temDoce(carrinho) && doces.length > 0 && (
-          <section className="natal-sem-doce" aria-label="Sobremesa">
-            <strong>🍰 Sua ceia está sem sobremesa!</strong>
-            <span>Feche a noite com um doce artesanal da @dlauradocesartesanais:</span>
+          <section className="natal-sem-doce" aria-label={L("Sobremesa", "Dessert")}>
+            <strong>🍰 {L("Sua ceia está sem sobremesa!", "Your feast has no dessert!")}</strong>
+            <span>{L("Feche a noite com um doce artesanal da @dlauradocesartesanais:", "Finish the night with a handmade dessert by @dlauradocesartesanais:")}</span>
             <div className="natal-sem-doce-lista">
               {doces.map((d) => (
                 <button key={d.id} type="button" onClick={() => escolherDoce(d)}>
                   {d.imagem ? <img src={d.imagem} alt="" loading="lazy" /> : <span aria-hidden="true">{EMOJI_DOCE[d.id] ?? "🍰"}</span>}
-                  <b>{d.nome.split(" · ")[0]}</b>
-                  <em>{d.id === "natal-doce-morango" ? "a partir de " : ""}{formatar(Math.round(d.preco * 100))}</em>
-                  {d.destaque && <small>Mais pedido</small>}
+                  <b>{t(d.nome.split(" · ")[0])}</b>
+                  <em>{d.id === "natal-doce-morango" ? L("a partir de ", "from ") : ""}{formatar(Math.round(d.preco * 100))}</em>
+                  {d.destaque && <small>{L("Mais pedido", "Best seller")}</small>}
                 </button>
               ))}
             </div>
           </section>
         )}
 
-        <label className="campo">Entrega
+        <label className="campo">{L("Entrega", "Delivery")}
           <select value={data} onChange={(e) => setData(e.target.value)} required>
-            {datas.map((d) => <option key={d.valor} value={d.valor}>{d.rotulo}</option>)}
+            {datas.map((d) => <option key={d.valor} value={d.valor}>{t(d.rotulo)}</option>)}
           </select>
         </label>
-        <label className="campo">Nome<input required maxLength={80} value={nome} onChange={(e) => setNome(e.target.value)} autoComplete="name" /></label>
-        <label className="campo">Telefone (WhatsApp)<input required type="tel" maxLength={30} value={telefone} onChange={(e) => setTelefone(e.target.value)} autoComplete="tel" /></label>
-        <label className="campo">Endereço (número e rua)<input required maxLength={160} value={endereco} onChange={(e) => setEndereco(e.target.value)} autoComplete="street-address" /></label>
-        <label className="campo">Postcode<input required maxLength={10} value={postcode} onChange={(e) => setPostcode(e.target.value.toUpperCase())} autoComplete="postal-code" placeholder="Ex.: KT17 1JW" /></label>
-        {cotacao?.ok && <p className="natal-ok">✅ Entregamos aí · <strong>entrega grátis</strong></p>}
+        <label className="campo">{L("Nome", "Name")}<input required maxLength={80} value={nome} onChange={(e) => setNome(e.target.value)} autoComplete="name" /></label>
+        <label className="campo">{L("Telefone (WhatsApp)", "Mobile number")}<input required type="tel" maxLength={30} value={telefone} onChange={(e) => setTelefone(e.target.value)} autoComplete="tel" /></label>
+        <label className="campo">{L("Endereço (número e rua)", "Address (house number and street)")}<input required maxLength={160} value={endereco} onChange={(e) => setEndereco(e.target.value)} autoComplete="street-address" /></label>
+        <label className="campo">Postcode<input required maxLength={10} value={postcode} onChange={(e) => setPostcode(e.target.value.toUpperCase())} autoComplete="postal-code" placeholder={L("Ex.: KT17 1JW", "E.g. KT17 1JW")} /></label>
+        {cotacao?.ok && <p className="natal-ok">✅ {L("Entregamos aí", "We deliver to you")} · <strong>{L("entrega grátis", "free delivery")}</strong></p>}
         {fora && (
           <p className="erro">
-            Infelizmente o seu endereço passa das milhas de entrega grátis fornecidas pela empresa.{" "}
-            <a href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(`Oi! Quero encomendar a Ceia de Natal, mas meu postcode é ${postcode}.`)}`} target="_blank" rel="noreferrer">Fale com a loja no WhatsApp</a>.
+            {L("Infelizmente o seu endereço passa das milhas de entrega grátis fornecidas pela empresa.", "Sorry, your address is outside our free delivery area.")}{" "}
+            <a href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(en ? `Hi! I'd like to order the Christmas Feast, but my postcode is ${postcode}.` : `Oi! Quero encomendar a Ceia de Natal, mas meu postcode é ${postcode}.`)}`} target="_blank" rel="noreferrer">{L("Fale com a loja no WhatsApp", "Message us on WhatsApp")}</a>.
           </p>
         )}
         {cotacao && !cotacao.ok && !fora && <p className="erro">{cotacao.motivo}</p>}
-        <label className="campo">Observação <span className="dica">(opcional)</span><textarea maxLength={300} value={obs} onChange={(e) => setObs(e.target.value)} placeholder="Ex.: tocar a campainha do fundo" /></label>
+        <label className="campo">{L("Observação", "Notes")} <span className="dica">{L("(opcional)", "(optional)")}</span><textarea maxLength={300} value={obs} onChange={(e) => setObs(e.target.value)} placeholder={L("Ex.: tocar a campainha do fundo", "E.g. please use the back door")} /></label>
 
-        {economiaTotal > 0 && <p className="natal-ok">🎉 Você está economizando <strong>{formatar(economiaTotal)}</strong> nesta ceia!</p>}
+        {economiaTotal > 0 && <p className="natal-ok">🎉 {L("Você está economizando", "You're saving")} <strong>{formatar(economiaTotal)}</strong> {L("nesta ceia!", "on this feast!")}</p>}
         <div className="totais">
-          <div><span>Entrega</span><span>Grátis</span></div>
-          <div className="total"><span>Total</span><span>{faltaPreco ? "a definir" : formatar(total)}</span></div>
+          <div><span>{L("Entrega", "Delivery")}</span><span>{L("Grátis", "Free")}</span></div>
+          <div className="total"><span>Total</span><span>{faltaPreco ? L("a definir", "TBC") : formatar(total)}</span></div>
         </div>
-        {faltaPreco && <p className="erro">Ainda estamos fechando os preços da ceia. Volte em breve ou fale com a gente no WhatsApp.</p>}
+        {faltaPreco && <p className="erro">{L("Ainda estamos fechando os preços da ceia. Volte em breve ou fale com a gente no WhatsApp.", "We're still finalising feast prices. Check back soon or message us on WhatsApp.")}</p>}
         {erro && <p className="erro" role="alert">{erro}</p>}
         <button className="principal" type="submit" disabled={!pode}>
-          <span>{enviando ? "Fechando a encomenda..." : "Pagar com cartão"}</span><span>{faltaPreco ? "" : formatar(total)}</span>
+          <span>{enviando ? L("Fechando a encomenda...", "Placing your order...") : L("Pagar com cartão", "Pay by card")}</span><span>{faltaPreco ? "" : formatar(total)}</span>
         </button>
-        <p className="dica">Pagamento no cartão (Apple Pay / Google Pay) na próxima tela. A encomenda só é confirmada depois do pagamento.</p>
+        <p className="dica">{L("Pagamento no cartão (Apple Pay / Google Pay) na próxima tela. A encomenda só é confirmada depois do pagamento.", "Pay by card (Apple Pay / Google Pay) on the next screen. Your order is confirmed once payment goes through.")}</p>
       </form>
     </Fundo>
   );

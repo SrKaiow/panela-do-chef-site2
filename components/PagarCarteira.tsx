@@ -30,7 +30,8 @@ function carregarScript(src: string) {
   });
 }
 
-export default function PagarCarteira({ token, total, link, naEntrega = null }: { token: string; total: number; link: string | null; naEntrega?: "entrega" | "coleta" | null }) {
+export default function PagarCarteira({ token, total, link, naEntrega = null, en = false }: { token: string; total: number; link: string | null; naEntrega?: "entrega" | "coleta" | null; en?: boolean }) {
+  const L = (pt: string, ing: string) => (en ? ing : pt);
   // "Pagar na entrega" aparece quando o cartão falha, quando a pessoa voltou do link da Square sem pagar, ou depois de 90s parada aqui.
   const [mostrarEntrega, setMostrarEntrega] = useState(false);
   const [trocando, setTrocando] = useState(false);
@@ -115,7 +116,7 @@ export default function PagarCarteira({ token, total, link, naEntrega = null }: 
     } catch (e) {
       registrarFalha(nome, "abrir", e);
       setFalhou(true);
-      setErro(`Não deu para pagar com ${nome} neste celular. Toque em "Pagar com cartão" abaixo e digite o cartão.`);
+      setErro(L(`Não deu para pagar com ${nome} neste celular. Toque em "Pagar com cartão" abaixo e digite o cartão.`, `${nome} didn't work on this phone. Tap "Pay by card" below and enter your card.`));
       return;
     }
     if (res.status !== "OK" || !res.token) {
@@ -123,7 +124,7 @@ export default function PagarCarteira({ token, total, link, naEntrega = null }: 
       if (res.status !== "Cancel") {
         registrarFalha(nome, "status " + res.status, res.errors ?? res);
         setFalhou(true);
-        setErro(`Não deu para pagar com ${nome} neste celular. Toque em "Pagar com cartão" abaixo e digite o cartão.`);
+        setErro(L(`Não deu para pagar com ${nome} neste celular. Toque em "Pagar com cartão" abaixo e digite o cartão.`, `${nome} didn't work on this phone. Tap "Pay by card" below and enter your card.`));
       }
       return;
     }
@@ -131,40 +132,40 @@ export default function PagarCarteira({ token, total, link, naEntrega = null }: 
     try {
       const r = await fetch(`/api/pedido/${token}/pagar`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sourceId: res.token }) });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(d.erro || "O pagamento não foi aprovado.");
+      if (!r.ok) throw new Error(en ? "The payment was declined." : d.erro || "O pagamento não foi aprovado.");
       setEstado("pago");
       window.location.replace(`/pedido/${token}`);
     } catch (e) {
       setFalhou(true);
-      setErro((e instanceof Error ? e.message : "O pagamento não foi aprovado.") + ' Se preferir, toque em "Pagar com cartão" abaixo.');
+      setErro((e instanceof Error ? e.message : L("O pagamento não foi aprovado.", "The payment was declined.")) + L(' Se preferir, toque em "Pagar com cartão" abaixo.', ' You can also tap "Pay by card" below.'));
       setEstado("pronto");
     }
   }
 
   const nenhuma = estado !== "carregando" && !apple && !google;
   return (
-    <section className="pagar-carteira" aria-label="Pagamento">
-      {estado === "carregando" && <div className="pagar-carregando">Carregando o pagamento...</div>}
+    <section className="pagar-carteira" aria-label={L("Pagamento", "Payment")}>
+      {estado === "carregando" && <div className="pagar-carregando">{L("Carregando o pagamento...", "Loading payment...")}</div>}
       {apple && (
         <button type="button" className="apple-pay-botao" aria-label="Pagar com Apple Pay" onClick={() => pagar(apple, "Apple Pay")} disabled={estado === "pagando"} />
       )}
       {/* O Google Pay desenha o próprio botão aqui dentro. */}
       <div id="gpay-botao" className={"gpay-botao" + (google ? "" : " oculto")} onClick={() => pagar(google, "Google Pay")} role="button" aria-label="Pagar com Google Pay" />
-      {estado === "pagando" && <div className="pagar-carregando">Confirmando o pagamento...</div>}
+      {estado === "pagando" && <div className="pagar-carregando">{L("Confirmando o pagamento...", "Confirming payment...")}</div>}
       {erro && <p className="pagar-erro" role="alert">{erro}</p>}
       {nenhuma && link && (
-        <a href={link} onClick={marcarLink} className="principal" style={{ textDecoration: "none" }}><span>Pagar com cartão</span><span>→</span></a>
+        <a href={link} onClick={marcarLink} className="principal" style={{ textDecoration: "none" }}><span>{L("Pagar com cartão", "Pay by card")}</span><span>→</span></a>
       )}
       {!nenhuma && estado !== "carregando" && link && (
         <>
-          <span className="pagar-ou">ou</span>
+          <span className="pagar-ou">{L("ou", "or")}</span>
           <a href={link} onClick={marcarLink} className={falhou ? "principal" : "pagar-cartao"} style={{ textDecoration: "none" }}>
-            <span>💳 Pagar com cartão</span><span>→</span>
+            <span>💳 {L("Pagar com cartão", "Pay by card")}</span><span>→</span>
           </a>
-          <span className="pagar-dica">Digite o cartão na página segura da Square.</span>
+          <span className="pagar-dica">{L("Digite o cartão na página segura da Square.", "Enter your card on Square's secure page.")}</span>
         </>
       )}
-      {nenhuma && !link && <p className="pagar-erro">Pagamento indisponível agora. Fale com a gente no WhatsApp.</p>}
+      {nenhuma && !link && <p className="pagar-erro">{L("Pagamento indisponível agora. Fale com a gente no WhatsApp.", "Payment is unavailable right now. Please message us on WhatsApp.")}</p>}
       {naEntrega && (falhou || mostrarEntrega) && estado !== "pagando" && (
         <div className="pagar-entrega">
           <span>O cartão não está passando?</span>

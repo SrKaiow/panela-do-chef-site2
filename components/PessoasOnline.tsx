@@ -56,7 +56,7 @@ export default function PessoasOnline() {
     <div className="pessoas-online" role="status" aria-live="polite">
       <span className="po-ponto" aria-hidden="true" />
       <span aria-hidden="true">👀</span>
-      <span><b className="num">{n}</b> vendo agora</span>
+      <span><b className="num">{n}</b> {typeof document !== "undefined" && document.documentElement.lang === "en-GB" ? "viewing now" : "vendo agora"}</span>
     </div>
   );
 }

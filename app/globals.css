@@ -1163,3 +1163,9 @@ body:has(.folha) .pessoas-online { display: none; }
 
 img.af-boneco { width: 58px; height: 58px; flex: none; border-radius: 50%; object-fit: cover; border: 3px solid #2a1206; background: #2a1206; font-size: 0; }
 .aviso-fechando.ultimos img.af-boneco { border-color: #fff; }
+
+/* Ceia: PT / EN */
+.natal-topo-linha { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.natal-idioma { display: inline-flex; padding: 3px; border-radius: 999px; background: rgba(0,0,0,.35); border: 1px solid rgba(240,212,154,.4); }
+.natal-idioma button { border: 0; background: transparent; color: #f0d49a; font: inherit; font-weight: 800; font-size: .85rem; padding: 6px 12px; border-radius: 999px; cursor: pointer; }
+.natal-idioma button[aria-pressed="true"] { background: #f0d49a; color: #3a0d0d; }

@@ -6,7 +6,7 @@ import AvisoFechando from "./AvisoFechando";
 import { useCallback, useEffect, useState } from "react";
 import { DETALHE_SO_ACAI, extrasPagos, emPence, formatar, precoLinha, resumirEscolhas, soAcai, TAXA_SO_ACAI, type Cardapio, type Item, type LinhaCarrinho } from "@/lib/cardapio";
 import type { AjustesPublicos } from "@/lib/ajustes";
-import { nomeAlergenico } from "@/lib/alergenicos";
+import { ALERGENICOS, nomeAlergenico } from "@/lib/alergenicos";
 import { DESCONTO_KG_NO_KIT } from "@/lib/natal";
 import { estadoLoja, type Estado, type Horario } from "@/lib/horario";
 import Hero, { Faixa } from "./Hero";
@@ -259,7 +259,8 @@ export function Fundo({ onFechar, titulo, children }: { onFechar: () => void; ti
   );
 }
 
-export function FolhaItem({ cardapio, item, onFechar, onAdicionar }: { cardapio: Cardapio; item: Item; onFechar: () => void; onAdicionar: (l: LinhaCarrinho) => void }) {
+export function FolhaItem({ cardapio, item, onFechar, onAdicionar, t = (x: string) => x, en = false }: { cardapio: Cardapio; item: Item; onFechar: () => void; onAdicionar: (l: LinhaCarrinho) => void; t?: (s: string) => string; en?: boolean }) {
+  const L = (pt: string, ing: string) => (en ? ing : pt);
   // Opções marcadas como "pré-selecionar" no painel já vêm escolhidas.
   const [selecoes, setSelecoes] = useState<Record<string, string[]>>(() => {
     const ini: Record<string, string[]> = {};
@@ -299,30 +300,30 @@ export function FolhaItem({ cardapio, item, onFechar, onAdicionar }: { cardapio:
   }
 
   return (
-    <Fundo onFechar={onFechar} titulo={item.nome}>
+    <Fundo onFechar={onFechar} titulo={t(item.nome)}>
       {item.video ? (
-        <video className="folha-foto folha-video" autoPlay muted loop playsInline poster={item.video + "-capa.jpg"} aria-label={item.nome}>
+        <video className="folha-foto folha-video" autoPlay muted loop playsInline poster={item.video + "-capa.jpg"} aria-label={t(item.nome)}>
           <source src={item.video + ".webm"} type="video/webm" />
           <source src={item.video + ".mp4"} type="video/mp4" />
         </video>
       ) : (
-        item.imagem && <img className="folha-foto" src={item.imagem} alt={item.nome} />
+        item.imagem && <img className="folha-foto" src={item.imagem} alt={t(item.nome)} />
       )}
       <header>
         <div>
-          <h2>{item.nome}</h2>
-          {item.descricao && <p className="desc">{item.descricao}</p>}
+          <h2>{t(item.nome)}</h2>
+          {item.descricao && <p className="desc">{item.descricao.split("\n").map((x) => t(x)).join("\n")}</p>}
         </div>
-        <button className="fechar" onClick={onFechar} aria-label="Fechar">×</button>
+        <button className="fechar" onClick={onFechar} aria-label={L("Fechar", "Close")}>×</button>
       </header>
       <p className={"alergenicos" + (item.alergenicos?.length ? " contem" : "")}>
-        <strong>Alergênicos:</strong>{" "}
+        <strong>{L("Alergênicos:", "Allergens:")}</strong>{" "}
         {item.alergenicos == null
-          ? "ainda não informados. Tem alergia? Fale com a gente no WhatsApp antes de pedir."
+          ? L("ainda não informados. Tem alergia? Fale com a gente no WhatsApp antes de pedir.", "not listed yet. Got an allergy? Message us on WhatsApp before ordering.")
           : item.alergenicos.length
-            ? `contém ${item.alergenicos.map(nomeAlergenico).join(", ").toLowerCase()}.`
-            : "não contém nenhum dos 14 alergênicos principais."}
-        <span> Tudo é preparado na mesma cozinha, então pode haver traços.</span>
+            ? (en ? `contains ${item.alergenicos.map((a) => ALERGENICOS.find((x) => x.id === a)?.en ?? a).join(", ").toLowerCase()}.` : `contém ${item.alergenicos.map(nomeAlergenico).join(", ").toLowerCase()}.`)
+            : L("não contém nenhum dos 14 alergênicos principais.", "contains none of the 14 main allergens.")}
+        <span>{L(" Tudo é preparado na mesma cozinha, então pode haver traços.", " Everything is made in the same kitchen, so traces may be present.")}</span>
       </p>
 
       {(item.escolhas ?? []).map((e) => {
@@ -333,12 +334,12 @@ export function FolhaItem({ cardapio, item, onFechar, onAdicionar }: { cardapio:
         const comGratis = e.gratis != null && !!e.precoExtra;
         const extras = extrasPagos(cardapio, e, escolhidos);
         const regra = comGratis
-          ? `${Math.min(escolhidos.length, e.gratis!)} de ${e.gratis} grátis${extras ? ` · +${extras} extra (${formatar(emPence(extras * e.precoExtra!))})` : ""}`
-          : e.max === 1 ? (e.min ? "Escolha 1" : "Opcional, até 1") : `${escolhidos.length} de ${e.max}${e.min ? `, mínimo ${e.min}` : ""}`;
+          ? `${Math.min(escolhidos.length, e.gratis!)} ${L("de", "of")} ${e.gratis} ${L("grátis", "free")}${extras ? ` · +${extras} extra (${formatar(emPence(extras * e.precoExtra!))})` : ""}`
+          : e.max === 1 ? (e.min ? L("Escolha 1", "Choose 1") : L("Opcional, até 1", "Optional, up to 1")) : `${escolhidos.length} ${L("de", "of")} ${e.max}${e.min ? `, ${L("mínimo", "minimum")} ${e.min}` : ""}`;
         return (
           <div className="grupo" key={e.grupo}>
             <div className="grupo-titulo">
-              <h3>{grupo.nome}</h3>
+              <h3>{t(grupo.nome)}</h3>
               <span className={escolhidos.length >= e.min && e.min > 0 ? "ok" : ""}>{regra}</span>
             </div>
             {comGratis && <p className="grupo-dica">{e.gratis} adicionais grátis · depois {formatar(emPence(e.precoExtra!))} cada (até {e.max})</p>}
@@ -350,15 +351,15 @@ export function FolhaItem({ cardapio, item, onFechar, onAdicionar }: { cardapio:
                     <div key={op.nome} className={"opcao-rep" + (n ? " ligada" : "") + (op.esgotado ? " riscado" : "") + (op.destaque && !op.esgotado ? " destaque" : "")}>
                       {op.imagem && <img className="opcao-foto" src={op.imagem} alt="" loading="lazy" />}
                       <span className="opcao-nome">
-                        {op.destaque && !op.esgotado && <span className="opcao-selo">Mais pedido</span>}
-                        {op.nome}
+                        {op.destaque && !op.esgotado && <span className="opcao-selo">{L("Mais pedido", "Best seller")}</span>}
+                        {t(op.nome)}
                         {op.preco ? <em className="extra">{e.grupo === "natal-carne-kit" && <s className="avulso">{formatar(emPence(op.preco + DESCONTO_KG_NO_KIT))}</s>}+{formatar(emPence(op.preco))}{e.grupo === "natal-carne-kit" ? "/kg" : ""}</em> : null}
-                        {op.esgotado ? <em> esgotado</em> : null}
+                        {op.esgotado ? <em> {L("esgotado", "sold out")}</em> : null}
                       </span>
                       <span className="opcao-qtd">
-                        {n > 0 && <button type="button" onClick={() => somar(e.grupo, op.nome, e.max, -1)} aria-label={`Tirar um ${op.nome}`}>−</button>}
+                        {n > 0 && <button type="button" onClick={() => somar(e.grupo, op.nome, e.max, -1)} aria-label={`${L("Tirar um", "Remove one")} ${t(op.nome)}`}>−</button>}
                         {n > 0 && <span className="num">{n}{e.grupo === "natal-carne-kit" ? "kg" : ""}</span>}
-                        <button type="button" disabled={op.esgotado || cheio} onClick={() => somar(e.grupo, op.nome, e.max, 1)} aria-label={`Adicionar ${op.nome}`}>+</button>
+                        <button type="button" disabled={op.esgotado || cheio} onClick={() => somar(e.grupo, op.nome, e.max, 1)} aria-label={`${L("Adicionar", "Add")} ${t(op.nome)}`}>+</button>
                       </span>
                     </div>
                   );
@@ -381,10 +382,10 @@ export function FolhaItem({ cardapio, item, onFechar, onAdicionar }: { cardapio:
                         <span className="oc-foto">
                           {op.imagem ? <img src={op.imagem} alt="" loading="lazy" /> : <span aria-hidden="true">{op.nome.charAt(0)}</span>}
                           {marcado && <span className="oc-check" aria-hidden="true">✓</span>}
-                          {op.esgotado && <span className="oc-esgotado">Esgotado</span>}
+                          {op.esgotado && <span className="oc-esgotado">{L("Esgotado", "Sold out")}</span>}
                         </span>
-                        <span className="oc-nome">{op.nome}</span>
-                        <span className="oc-preco">{op.preco ? `+${formatar(emPence(op.preco))}` : "Grátis"}</span>
+                        <span className="oc-nome">{t(op.nome)}</span>
+                        <span className="oc-preco">{op.preco ? `+${formatar(emPence(op.preco))}` : L("Grátis", "Free")}</span>
                       </button>
                     );
                   return (
@@ -397,9 +398,9 @@ export function FolhaItem({ cardapio, item, onFechar, onAdicionar }: { cardapio:
                       onClick={() => alternar(e.grupo, op.nome, e.max)}
                     >
                       {op.imagem && <img className="opcao-foto" src={op.imagem} alt="" loading="lazy" />}
-                      {op.nome}
+                      {t(op.nome)}
                       {op.preco ? <em className="extra">+{formatar(emPence(op.preco))}</em> : null}
-                      {op.esgotado ? " (esgotado)" : ""}
+                      {op.esgotado ? L(" (esgotado)", " (sold out)") : ""}
                     </button>
                   );
                 })}
@@ -411,23 +412,23 @@ export function FolhaItem({ cardapio, item, onFechar, onAdicionar }: { cardapio:
 
       {item.categoria !== "bebidas" && (
         <label className="campo" htmlFor="obs-item">
-          Alguma observação?
-          <input id="obs-item" maxLength={150} value={obs} onChange={(e) => setObs(e.target.value)} placeholder="Ex.: sem cebola, bem passado" />
+          {L("Alguma observação?", "Any notes?")}
+          <input id="obs-item" maxLength={150} value={obs} onChange={(e) => setObs(e.target.value)} placeholder={L("Ex.: sem cebola, bem passado", "E.g. no onion, well done")} />
         </label>
       )}
 
       <div className="rodape-folha">
         <div className="contador">
-          <button type="button" onClick={() => setQtd((q) => Math.max(1, q - 1))} aria-label="Diminuir">−</button>
+          <button type="button" onClick={() => setQtd((q) => Math.max(1, q - 1))} aria-label={L("Diminuir", "Decrease")}>−</button>
           <span className="num" aria-live="polite">{qtd}</span>
-          <button type="button" onClick={() => setQtd((q) => Math.min(20, q + 1))} aria-label="Aumentar">+</button>
+          <button type="button" onClick={() => setQtd((q) => Math.min(20, q + 1))} aria-label={L("Aumentar", "Increase")}>+</button>
         </div>
         <button
           className="principal"
           disabled={faltando.length > 0}
           onClick={() => (semNada && !perguntaSoAcai ? setPerguntaSoAcai(true) : onAdicionar({ itemId: item.id, qtd, selecoes, obs: obs.trim() || undefined }))}
         >
-          <span>{faltando.length ? `Escolha: ${(cardapio.adicionais[faltando[0].grupo]?.nome ?? "uma opção").toLowerCase()}` : "Adicionar"}</span>
+          <span>{faltando.length ? `${L("Escolha", "Choose")}: ${t(cardapio.adicionais[faltando[0].grupo]?.nome ?? L("uma opção", "an option")).toLowerCase()}` : L("Adicionar", "Add")}</span>
           <span className="preco">{formatar(unit * qtd)}</span>
         </button>
       </div>

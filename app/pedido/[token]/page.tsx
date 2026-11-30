@@ -15,12 +15,14 @@ import { stripe } from "@/lib/stripe";
 import { pedidoSquarePago, squareConfigurado } from "@/lib/square";
 import Recarregar from "@/components/Recarregar";
 import { avisarLojaNovoPedido } from "@/lib/avisoLoja";
+import { emIngles, quandoEn } from "@/lib/natalEn";
+import IdiomaPedido from "@/components/IdiomaPedido";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Seu pedido | Panela do Chef", robots: { index: false } };
 
 
-export default async function PaginaPedido(props: { params: Promise<{ token: string }>; searchParams: Promise<{ sessao?: string; cancelado?: string; pago?: string; orderId?: string; transactionId?: string }> }) {
+export default async function PaginaPedido(props: { params: Promise<{ token: string }>; searchParams: Promise<{ lang?: string; sessao?: string; cancelado?: string; pago?: string; orderId?: string; transactionId?: string }> }) {
   const params = await props.params;
   const searchParams = await props.searchParams;
   let pedido = await buscarPorToken(params.token);
@@ -50,6 +52,10 @@ export default async function PaginaPedido(props: { params: Promise<{ token: str
     } catch (e) { console.error("[pedido] square", e); }
   }
 
+  // Ceia em inglês (veio da página /natal em EN).
+  const en = searchParams.lang === "en";
+  const L = (pt: string, ing: string) => (en ? ing : pt);
+  const t = (x: string) => (en ? emIngles(x) : x);
   const aguardando = pedido.status === "aguardando_pagamento";
   // Voltou da página de pagamento, mas a confirmação ainda não chegou: espera um pouco.
   const confirmando = aguardando && searchParams.pago === "1";
@@ -61,22 +67,23 @@ export default async function PaginaPedido(props: { params: Promise<{ token: str
 
   return (
     <>
+      {!en && pedido.itens.some((l) => l.itemId.startsWith("natal-")) && <IdiomaPedido />}
       <header className="topo">
         <div className="miolo">
           <Link href="/" style={{ textDecoration: "none" }}><img src="/fotos/logo-panela-do-chef.png" alt={loja.nome} style={{ width: 130, height: "auto", display: "block" }} /></Link>
           <h1 style={{ margin: 0, fontSize: "1.5rem" }}>
-            {cancelado ? "Pedido cancelado" : confirmando ? "Confirmando o pagamento..." : aguardando ? `Falta só pagar: ${formatar(pedido.total)}` : pedido.agendadoPara && ["novo", "confirmado"].includes(pedido.status) ? `Pedido nº ${pedido.numero} reservado!` : `Pedido nº ${pedido.numero} recebido!`}
+            {cancelado ? L("Pedido cancelado", "Order cancelled") : confirmando ? L("Confirmando o pagamento...", "Confirming your payment...") : aguardando ? L(`Falta só pagar: ${formatar(pedido.total)}`, `Last step: pay ${formatar(pedido.total)}`) : pedido.agendadoPara && ["novo", "confirmado"].includes(pedido.status) ? L(`Pedido nº ${pedido.numero} reservado!`, `Order #${pedido.numero} booked!`) : L(`Pedido nº ${pedido.numero} recebido!`, `Order #${pedido.numero} received!`)}
           </h1>
           <p className="slogan" style={{ margin: 0 }}>
             {cancelado
-              ? "Este pedido foi cancelado. Se tiver dúvida, fale com a gente no WhatsApp."
+              ? L("Este pedido foi cancelado. Se tiver dúvida, fale com a gente no WhatsApp.", "This order was cancelled. Any questions? Message us on WhatsApp.")
               : confirmando
-                ? "Só um instante: estamos confirmando com o banco. Esta página atualiza sozinha."
+                ? L("Só um instante: estamos confirmando com o banco. Esta página atualiza sozinha.", "Just a moment: we're confirming with your bank. This page refreshes by itself.")
                 : aguardando
-                ? "Seus dados já estão com a gente. É só tocar no botão e confirmar: o pedido vai na hora para a cozinha."
+                ? L("Seus dados já estão com a gente. É só tocar no botão e confirmar: o pedido vai na hora para a cozinha.", "We have your details. Just tap the button and confirm: your order goes straight to the kitchen.")
                 : pedido.pagamento === "dinheiro"
                   ? `Tenha ${formatar(pedido.trocoPara ?? pedido.total)} em dinheiro para pagar ${pedido.retirada ? "na coleta" : "o entregador"}${pedido.trocoPara ? ` (troco de ${formatar(pedido.trocoPara - pedido.total)})` : ""}.`
-                  : "Pagamento confirmado. Obrigado!"}
+                  : L("Pagamento confirmado. Obrigado!", "Payment confirmed. Thank you!")}
           </p>
         </div>
       </header>
@@ -86,27 +93,27 @@ export default async function PaginaPedido(props: { params: Promise<{ token: str
           <Recarregar segundos={4} vezes={15} />
         ) : aguardando ? (
           squareConfigurado() && pedido.squarePedido ? (
-            <PagarCarteira token={pedido.token} total={pedido.total} link={pedido.linkPagamento} naEntrega={loja.pagamentos.dinheiro && !pedido.itens.some((l) => l.itemId.startsWith("natal-")) ? (pedido.retirada ? "coleta" : "entrega") : null} />
+            <PagarCarteira en={en} token={pedido.token} total={pedido.total} link={pedido.linkPagamento} naEntrega={loja.pagamentos.dinheiro && !pedido.itens.some((l) => l.itemId.startsWith("natal-")) ? (pedido.retirada ? "coleta" : "entrega") : null} />
           ) : pedido.linkPagamento ? (
-            <a href={pedido.linkPagamento} className="principal" style={{ textDecoration: "none" }}><span>Pagar agora</span><span>{formatar(pedido.total)}</span></a>
+            <a href={pedido.linkPagamento} className="principal" style={{ textDecoration: "none" }}><span>{L("Pagar agora", "Pay now")}</span><span>{formatar(pedido.total)}</span></a>
           ) : (
-            <Link href="/" className="principal" style={{ textDecoration: "none" }}><span>Voltar e tentar de novo</span><span>→</span></Link>
+            <Link href="/" className="principal" style={{ textDecoration: "none" }}><span>{L("Voltar e tentar de novo", "Go back and try again")}</span><span>→</span></Link>
           )
         ) : (
-          !cancelado && <Rastreio token={pedido.token} inicial={aoVivo} nome={pedido.nome} jaAvaliado={jaAvaliado} />
+          !cancelado && <Rastreio en={en} token={pedido.token} inicial={aoVivo} nome={pedido.nome} jaAvaliado={jaAvaliado} />
         )}
 
-        {!aguardando && !cancelado && <CartaoObrigado nome={pedido.nome} />}
+        {!aguardando && !cancelado && !en && <CartaoObrigado nome={pedido.nome} />}
         {cartao && cartao.ganhou && cartao.carimbos > 0 && <CartaoFidelidade carimbos={cartao.carimbos} meta={cartao.meta} />}
 
         <section style={{ display: "grid", gap: 6 }}>
-          <h2 style={{ margin: 0, fontSize: "1.1rem" }}>Resumo</h2>
+          <h2 style={{ margin: 0, fontSize: "1.1rem" }}>{L("Resumo", "Summary")}</h2>
           <div className="linhas">
             {pedido.itens.map((l, i) => (
               <div className="linha" key={i}>
                 <div>
-                  <div className="nome">{l.qtd}× {l.nome}</div>
-                  {l.detalhes.map((d) => <div className="det" key={d}>{d}</div>)}
+                  <div className="nome">{l.qtd}× {t(l.nome)}</div>
+                  {l.detalhes.map((d) => <div className="det" key={d}>{t(d)}</div>)}
                   {l.obs && <div className="det">Obs.: {l.obs}</div>}
                 </div>
                 <div className="preco" style={{ fontWeight: 700 }}>{formatar(l.total)}</div>
@@ -115,17 +122,21 @@ export default async function PaginaPedido(props: { params: Promise<{ token: str
           </div>
           <div className="totais preco" style={{ marginTop: 8 }}>
             <div><span>Subtotal</span><span>{formatar(pedido.subtotal)}</span></div>
-            <div><span>{pedido.retirada ? "Coleta na porta" : "Entrega"}</span><span>{pedido.freteRemovido > 0 ? <><s style={{ opacity: 0.6, marginRight: 6 }}>{formatar(pedido.freteRemovido)}</s>Grátis</> : pedido.taxa ? formatar(pedido.taxa) : "Grátis"}</span></div>
+            <div><span>{pedido.retirada ? L("Coleta na porta", "Collection") : L("Entrega", "Delivery")}</span><span>{pedido.freteRemovido > 0 ? <><s style={{ opacity: 0.6, marginRight: 6 }}>{formatar(pedido.freteRemovido)}</s>{L("Grátis", "Free")}</> : pedido.taxa ? formatar(pedido.taxa) : L("Grátis", "Free")}</span></div>
             <div className="total"><span>Total</span><span>{formatar(pedido.total)}</span></div>
-            <div style={{ color: "var(--texto-2)" }}><span>Pagamento</span><span>{pedido.pagamento === "dinheiro" ? (pedido.retirada ? "Dinheiro na coleta" : "Dinheiro na entrega") : pedido.pago ? "Pago no site" : "Pagamento pendente"}</span></div>
+            <div style={{ color: "var(--texto-2)" }}><span>{L("Pagamento", "Payment")}</span><span>{pedido.pagamento === "dinheiro" ? (pedido.retirada ? L("Dinheiro na coleta", "Cash on collection") : L("Dinheiro na entrega", "Cash on delivery")) : pedido.pago ? L("Pago no site", "Paid online") : L("Pagamento pendente", "Payment pending")}</span></div>
           </div>
         </section>
 
         <section style={{ color: "var(--texto-2)" }}>
+          {en ? <>Delivery to <strong style={{ color: "var(--texto)" }}>{pedido.nome}</strong>, {pedido.endereco}, {pedido.postcode}{pedido.agendadoPara ? <>, <strong style={{ color: "var(--texto)" }}>{quandoEn(pedido.agendadoPara)}</strong></> : null}.
+            <br />Questions? WhatsApp <a href={`https://wa.me/${whatsappInternacional(loja.telefone)}`} target="_blank" rel="noreferrer">{telefoneBonito(loja.telefone)}</a>.
+            <br />Keep this link: it's how you follow your order live.</> : <>
           {pedido.retirada ? <>Coleta na porta para <strong style={{ color: "var(--texto)" }}>{pedido.nome}</strong> · {pedido.postcode}</> : <>Entrega para <strong style={{ color: "var(--texto)" }}>{pedido.nome}</strong>, {pedido.endereco}, {pedido.postcode}</>}
           {pedido.agendadoPara ? <>, <strong style={{ color: "var(--texto)" }}>{rotuloAgendado(pedido.agendadoPara)}</strong></> : null}.
           <br />Dúvidas? WhatsApp <a href={`https://wa.me/${whatsappInternacional(loja.telefone)}`} target="_blank" rel="noreferrer">{telefoneBonito(loja.telefone)}</a>.
           <br />Guarde este link: é por ele que você acompanha o pedido ao vivo.
+          </>}
         </section>
       </main>
     </>
