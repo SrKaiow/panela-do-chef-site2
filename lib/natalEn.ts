@@ -42,6 +42,7 @@ const D: Record<string, string> = {
   "Pernil desossado temperado": "Seasoned boneless pork leg",
   "Paleta de porco temperada": "Seasoned pork shoulder",
   "Costela desossada recheada": "Stuffed boneless beef ribs",
+  "Costela tradicional (sem recheio)": "Traditional beef ribs (no stuffing)",
   "Fraldinha recheada": "Stuffed flank steak (fraldinha)",
   "Maminha recheada": "Stuffed rump tail (maminha)",
   "Picanha recheada": "Stuffed picanha",
@@ -86,6 +87,7 @@ const D: Record<string, string> = {
   "Vinagrete de abacaxi": "Pineapple vinaigrette salsa",
   "Maionese caseira completa": "Homemade Brazilian potato salad",
   "Salpicão de frango completo": "Chicken salpicão salad",
+  "Salada tropical premium": "Premium tropical salad",
   "Porção extra para a sua ceia.": "Extra portion for your feast.",
   "Escolha o tamanho: 1kg (£25) ou 2kg (£40).": "Choose the size: 1kg (£25) or 2kg (£40).",
 
