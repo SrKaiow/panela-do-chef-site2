@@ -19,6 +19,9 @@ export const CEIA = {
 export const encomendaAberta = (agora = Date.now()) => agora < Date.parse(CEIA.encerraEm);
 /** Itens de sobremesa da ceia (feitos pela parceira de doces). */
 export const ehDoceNatal = (itemId: string) => itemId.startsWith("natal-doce-");
+/** Carnes avulsas da ceia (recheadas, temperadas, tradicionais): vão para o açougue produzir. */
+export const ehCarneNatal = (itemId: string) => itemId.startsWith("natal-recheado-");
+export const ehKitNatal = (itemId: string) => itemId.startsWith("natal-kit-");
 export const ehItemNatal = (categoria: string) => categoria === CEIA.categoria;
 /** Dentro do kit, cada kg de carne extra sai este tanto mais barato que avulso ("preço de kit"). */
 export const DESCONTO_KG_NO_KIT = 2;
