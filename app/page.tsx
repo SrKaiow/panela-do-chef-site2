@@ -6,7 +6,8 @@ import PessoasOnline from "@/components/PessoasOnline";
 import PedidoAndamento from "@/components/PedidoAndamento";
 import { NaCozinha, SobreChef } from "@/components/Historia";
 import { getAjustes, getCardapio, provedorCartao } from "@/lib/dados";
-import { publicos, telefoneBonito, whatsappInternacional } from "@/lib/ajustes";
+import { pausaEfetiva, publicos, telefoneBonito, whatsappInternacional } from "@/lib/ajustes";
+import AvisoFechadoHoje from "@/components/AvisoFechadoHoje";
 import { estadoLoja, horariosParaAgendar } from "@/lib/horario";
 
 import Avaliacoes, { type Depoimento } from "@/components/Avaliacoes";
@@ -33,7 +34,7 @@ export default async function Home() {
   const [lista, ajustes, cardapio] = await Promise.all([depoimentos(), getAjustes(), getCardapio()]);
   const loja = publicos(ajustes, provedorCartao());
   const agora = new Date();
-  const estado = estadoLoja(ajustes.horarios, ajustes.pausado, agora);
+  const estado = estadoLoja(ajustes.horarios, pausaEfetiva(ajustes, agora), agora);
   const horarios = horariosParaAgendar(ajustes.horarios, agora);
   // A Ceia de Natal tem página própria (/natal): fica fora do cardápio do dia.
   const cardapioDoDia = { ...cardapio, categorias: cardapio.categorias.filter((c) => !ehItemNatal(c.id)), itens: cardapio.itens.filter((i) => !ehItemNatal(i.categoria)) };
@@ -44,7 +45,8 @@ export default async function Home() {
       <PessoasOnline />
       <PedidoAndamento />
       {encomendaAberta() && <BannerNatal />}
-      <Loja cardapio={cardapioDoDia} loja={loja} estadoInicial={estado} horariosIniciais={horarios} pausado={ajustes.pausado} />
+      <Loja cardapio={cardapioDoDia} loja={loja} estadoInicial={estado} horariosIniciais={horarios} pausado={pausaEfetiva(ajustes, agora)} />
+      {loja.aviso && <AvisoFechadoHoje aviso={loja.aviso} />}
       <NaCozinha />
       <SobreChef />
 

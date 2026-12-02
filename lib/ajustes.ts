@@ -13,6 +13,8 @@ export type Ajustes = {
   grupoVip: string;
   /** Fecha a loja na hora, mesmo dentro do horário (ex.: acabou o estoque). */
   pausado: boolean;
+  /** Fechado com aviso na tela (ex.: evento) até um horário; depois reabre sozinho. */
+  aviso?: AvisoFechado | null;
   /** Um intervalo por dia, ["12:00","22:00"]; null = fechado. Índice 0 = domingo. */
   horarios: ([string, string] | null)[];
   /** Minutos médios de preparo de um pedido; usado na previsão e na fila. */
@@ -28,6 +30,17 @@ export type Ajustes = {
     velocidadeMediaKmh: number;
   };
 };
+
+export type AvisoFechado = { titulo: string; texto: string; ate: string };
+
+/** O aviso de fechado ainda vale agora? */
+export function avisoAtivo(a: { aviso?: AvisoFechado | null }, agora = new Date()): AvisoFechado | null {
+  return a.aviso && agora.getTime() < new Date(a.aviso.ate).getTime() ? a.aviso : null;
+}
+/** Fechada por você (botão) ou pelo aviso de fechado. */
+export function pausaEfetiva(a: { pausado: boolean; aviso?: AvisoFechado | null }, agora = new Date()) {
+  return a.pausado || !!avisoAtivo(a, agora);
+}
 
 export const DIAS = ["Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado"];
 
@@ -48,13 +61,14 @@ export function telefoneBonito(tel: string) {
 /** Dados que o navegador pode ver (sem nada sensível). */
 export type AjustesPublicos = Pick<
   Ajustes,
-  "nome" | "slogan" | "falaDoChef" | "clientesSatisfeitos" | "telefone" | "email" | "instagram" | "grupoVip" | "pagamentos" | "horarios" | "preparoMin"
+  "nome" | "slogan" | "falaDoChef" | "clientesSatisfeitos" | "telefone" | "email" | "instagram" | "grupoVip" | "pagamentos" | "horarios" | "preparoMin" | "aviso"
 > & { regiao: string; raioMilhas: number; faixas: Faixa[]; pedidoMinimo: number; provedorCartao: "square" | "stripe" | null };
 
 export function publicos(a: Ajustes, provedor: "square" | "stripe" | null): AjustesPublicos {
   const cartaoConfigurado = provedor !== null;
   return {
     nome: a.nome,
+    aviso: avisoAtivo(a),
     slogan: a.slogan,
     falaDoChef: a.falaDoChef,
     clientesSatisfeitos: a.clientesSatisfeitos,

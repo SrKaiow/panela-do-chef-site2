@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { Cardapio } from "@/lib/cardapio";
-import { DIAS, type Ajustes } from "@/lib/ajustes";
+import { DIAS, avisoAtivo, pausaEfetiva, type Ajustes } from "@/lib/ajustes";
 import { emLondres, estadoLoja } from "@/lib/horario";
 import type { Pedido } from "@/lib/db";
 import type { Salvar } from "./Admin";
@@ -27,7 +27,9 @@ export default function Inicio({ cardapio, ajustes, salvarAjustes, ir }: { carda
     return () => { vivo = false; clearInterval(t); };
   }, []);
 
-  const estado = estadoLoja(ajustes.horarios, ajustes.pausado);
+  const aviso = avisoAtivo(ajustes);
+  const fechadaPorVoce = pausaEfetiva(ajustes);
+  const estado = estadoLoja(ajustes.horarios, fechadaPorVoce);
   const hoje = diaLondres(new Date());
   const validos = pedidos.filter((p) => p.status !== "cancelado" && p.status !== "aguardando_pagamento");
   const deHoje = validos.filter((p) => diaLondres(new Date(p.criadoEm)) === hoje);
@@ -45,7 +47,7 @@ export default function Inicio({ cardapio, ajustes, salvarAjustes, ir }: { carda
 
   async function alternarPausa() {
     setSalvando(true);
-    await salvarAjustes({ ...ajustes, pausado: !ajustes.pausado });
+    await salvarAjustes(fechadaPorVoce ? { ...ajustes, pausado: false, aviso: null } : { ...ajustes, pausado: true });
     setSalvando(false);
   }
 
@@ -63,7 +65,8 @@ export default function Inicio({ cardapio, ajustes, salvarAjustes, ir }: { carda
       <section className={"sq-cartao sq-loja " + (estado.aberto ? "aberta" : "fechada")}>
         <div>
           <span className="sq-rotulo">Loja online</span>
-          <strong>{estado.aberto ? "Aberta, recebendo pedidos" : ajustes.pausado ? "Fechada por você" : "Fechada (fora do horário)"}</strong>
+          <strong>{estado.aberto ? "Aberta, recebendo pedidos" : aviso ? "Fechada com aviso na tela" : fechadaPorVoce ? "Fechada por você" : "Fechada (fora do horário)"}</strong>
+          {aviso && <span className="sq-sub">Aviso: “{aviso.titulo}” · sai sozinho {new Date(aviso.ate).toLocaleString("pt-BR", { weekday: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" })}</span>}
           <span className="sq-sub">
             {estado.aberto
               ? `Fecha sozinha às ${estado.fechaAs}. Depois disso o site mostra "Cozinha fechada" e aceita reservas.`
@@ -72,8 +75,8 @@ export default function Inicio({ cardapio, ajustes, salvarAjustes, ir }: { carda
                 : "Nenhum horário de abertura configurado."}
           </span>
         </div>
-        <button className={"sq-btn " + (ajustes.pausado ? "sq-btn-primario" : "sq-btn-perigo")} onClick={alternarPausa} disabled={salvando}>
-          {ajustes.pausado ? "Reabrir a cozinha" : "Fechar a cozinha agora"}
+        <button className={"sq-btn " + (fechadaPorVoce ? "sq-btn-primario" : "sq-btn-perigo")} onClick={alternarPausa} disabled={salvando}>
+          {fechadaPorVoce ? (aviso ? "Tirar o aviso e reabrir" : "Reabrir a cozinha") : "Fechar a cozinha agora"}
         </button>
       </section>
 

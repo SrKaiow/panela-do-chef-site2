@@ -3,6 +3,7 @@ import { emPence, validarCarrinho } from "@/lib/cardapio";
 import { getAjustes, getCardapio, cartaoConfigurado, provedorCartao } from "@/lib/dados";
 import { criarPagamentoSquare } from "@/lib/square";
 import { estadoLoja, horariosParaAgendar } from "@/lib/horario";
+import { pausaEfetiva } from "@/lib/ajustes";
 import { criarPedido, salvarPagamentoSquare, salvarSessaoStripe } from "@/lib/db";
 import { stripe } from "@/lib/stripe";
 import { siteUrl } from "@/lib/site";
@@ -40,7 +41,7 @@ export async function POST(req: Request) {
     }
 
     // Reserva de horário é só para coleta na porta; entrega é sempre "agora", com a cozinha aberta.
-    const estado = estadoLoja(ajustes.horarios, ajustes.pausado);
+    const estado = estadoLoja(ajustes.horarios, pausaEfetiva(ajustes));
     let agendadoPara: string | null = natal ? b.agendadoPara : null;
     if (natal) {
       // encomenda: não depende da cozinha estar aberta agora

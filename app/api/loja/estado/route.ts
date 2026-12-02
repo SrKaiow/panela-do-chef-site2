@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAjustes } from "@/lib/dados";
 import { estadoLoja, horariosParaAgendar } from "@/lib/horario";
+import { avisoAtivo, pausaEfetiva } from "@/lib/ajustes";
 
 export const dynamic = "force-dynamic";
 
@@ -8,7 +9,7 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   const a = await getAjustes();
   return NextResponse.json(
-    { estado: estadoLoja(a.horarios, a.pausado), horarios: horariosParaAgendar(a.horarios) },
+    { estado: estadoLoja(a.horarios, pausaEfetiva(a)), horarios: horariosParaAgendar(a.horarios), aviso: avisoAtivo(a) },
     { headers: { "Cache-Control": "no-store" } },
   );
 }
