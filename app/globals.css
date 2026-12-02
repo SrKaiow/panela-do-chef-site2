@@ -1181,3 +1181,7 @@ img.af-boneco { width: 58px; height: 58px; flex: none; border-radius: 50%; objec
 .aviso-hoje-faixa strong { font-weight: 900; }
 @keyframes ah-fundo { from { opacity: 0; } }
 @keyframes ah-caixa { from { transform: scale(.9) translateY(10px); } }
+.aviso-hoje-pergunta { margin: 0 0 10px !important; font-weight: 800; font-size: 1.05rem !important; }
+.aviso-hoje-agendar { display: block; margin-bottom: 10px; padding: 16px; border-radius: 14px; background: #ffd814; color: #2a1206; font-weight: 900; font-size: 1.15rem; text-decoration: none; box-shadow: 0 4px 0 #c9a400; }
+.aviso-hoje-caixa .aviso-hoje-ok { background: transparent; color: #2a1206; border: 2px solid rgba(42,18,6,.25); padding: 12px; font-size: 1rem; }
+.aviso-hoje-faixa u { font-weight: 900; margin-left: 4px; }

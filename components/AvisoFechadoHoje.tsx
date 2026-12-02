@@ -27,7 +27,7 @@ export default function AvisoFechadoHoje({ aviso }: { aviso: AvisoFechado }) {
   if (!aberto) {
     return (
       <button type="button" className="aviso-hoje-faixa" onClick={() => setAberto(true)}>
-        <span aria-hidden="true">⚠️</span> <strong>{aviso.titulo}</strong> <span>{aviso.texto}</span>
+        <span aria-hidden="true">⚠️</span> <strong>{aviso.titulo}</strong> <span>{aviso.texto}</span> <u>Agendar meu pedido</u>
       </button>
     );
   }
@@ -37,7 +37,9 @@ export default function AvisoFechadoHoje({ aviso }: { aviso: AvisoFechado }) {
         <span className="aviso-hoje-selo">⚠️ Atenção</span>
         <h2 id="aviso-hoje-titulo">{aviso.titulo}</h2>
         <p id="aviso-hoje-texto">{aviso.texto}</p>
-        <button type="button" className="aviso-hoje-ok" onClick={() => setAberto(false)} autoFocus>Entendi</button>
+        <p className="aviso-hoje-pergunta">Deseja agendar o seu pedido?</p>
+        <a className="aviso-hoje-agendar" href="#cardapio" onClick={() => setAberto(false)} autoFocus>📅 Clique aqui para agendar</a>
+        <button type="button" className="aviso-hoje-ok" onClick={() => setAberto(false)}>Fechar</button>
       </div>
     </div>
   );
