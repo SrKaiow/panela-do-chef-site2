@@ -4,6 +4,7 @@ import { conferirVersao } from "@/lib/versao";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Avaliacao, Pedido, Status } from "@/lib/db";
 import { rotuloAgendado } from "@/lib/horario";
+import { DADOS_BANCARIOS } from "@/lib/contas";
 import EditarFoto from "./painel/EditarFoto";
 import EditarItens from "./painel/EditarItens";
 
@@ -285,7 +286,7 @@ export default function Painel({ secao, onNovos }: { secao: "pedidos" | "avaliac
     carregar();
   }
 
-  async function atualizar(numero: number, dados: { status?: Status; pago?: boolean; avisoManual?: "saiu" | "chegando"; imprimirNaLoja?: boolean }) {
+  async function atualizar(numero: number, dados: { status?: Status; pago?: boolean; avisoManual?: "saiu" | "chegando"; imprimirNaLoja?: boolean; pagoTransferencia?: boolean }) {
     setPedidos((ps) => ps.map((p) => (p.numero === numero ? { ...p, ...dados } : p)));
     const r = await fetch(`/api/painel/pedidos/${numero}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(dados) });
     if (!r.ok) setErro("Não consegui salvar a mudança. Confira a conexão.");
@@ -479,6 +480,21 @@ export default function Painel({ secao, onNovos }: { secao: "pedidos" | "avaliac
                   >
                     💳 Mandar link de pagamento
                   </a>
+                )}
+                {p.status === "aguardando_pagamento" && (
+                  <a
+                    className="btn btn-zap"
+                    href={`https://wa.me/${whatsapp(p.telefone)}?text=${encodeURIComponent(`Oi, ${p.nome.split(" ")[0]}! Aqui é da Panela do Chef.\n\nPode pagar o seu pedido #${p.numero} por transferência, sim. O valor é *${gbp(p.total)}*.\n\nBeneficiário: ${DADOS_BANCARIOS.beneficiario}\nConta: ${DADOS_BANCARIOS.conta}\nSort code: ${DADOS_BANCARIOS.sortCode}\nReferência: Pedido ${p.numero}\n\n*Por favor, envie o comprovante aqui* que a gente já manda o pedido para a cozinha.`)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    🏦 Mandar dados para transferência
+                  </a>
+                )}
+                {p.status === "aguardando_pagamento" && (
+                  <button className="btn principal-p" onClick={() => { if (window.confirm(`Confirma que recebeu ${gbp(p.total)} por transferência do pedido #${p.numero}? O pedido vai agora para a cozinha.`)) atualizar(p.numero, { pagoTransferencia: true }); }}>
+                    ✅ Recebi a transferência
+                  </button>
                 )}
                 {!["entregue", "cancelado", "aguardando_pagamento"].includes(p.status) && (
                   <button className="btn btn-editar" onClick={() => setEditandoItens(p)} title="Adicionar ou tirar itens (cliente pediu mais alguma coisa)">✏️ Editar / adicionar itens</button>

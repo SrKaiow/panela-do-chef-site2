@@ -497,6 +497,20 @@ export async function trocarParaDinheiro(numero: number) {
   return (r.rowsAffected ?? 0) > 0;
 }
 
+/** O cliente não conseguiu pagar no site e transferiu: marca pago e manda o pedido para a cozinha. true se mudou. */
+export const MARCA_PAGO_TRANSFERENCIA = "🏦 PAGO POR TRANSFERÊNCIA";
+export async function pagoPorTransferencia(numero: number) {
+  const r = await exec(
+    `UPDATE pedidos SET pago = 1,
+       status = CASE WHEN status = 'aguardando_pagamento' THEN 'novo' ELSE status END,
+       status_em = CASE WHEN status = 'aguardando_pagamento' THEN ? ELSE status_em END,
+       observacao = CASE WHEN observacao IS NULL OR observacao = '' THEN ? ELSE observacao || ' · ' || ? END
+     WHERE numero = ? AND pago = 0 AND status != 'cancelado'`,
+    [new Date().toISOString(), MARCA_PAGO_TRANSFERENCIA, MARCA_PAGO_TRANSFERENCIA, numero],
+  );
+  return (r.rowsAffected ?? 0) > 0;
+}
+
 /** Marca na observação do pedido que o cliente vai pagar por transferência (aparece no painel e na tela de entregas). */
 export const MARCA_TRANSFERENCIA = "🏦 VAI PAGAR POR TRANSFERÊNCIA (dados enviados)";
 export async function marcarTransferencia(numero: number) {
