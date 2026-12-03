@@ -275,3 +275,30 @@ export async function pagarComCarteira(p: { sourceId: string; numero: number; to
   });
   return d.payment;
 }
+
+export type TentativaSquare = { quando: string; status: string; valor: number; origem: string | null; carteira: string | null; bandeira: string | null; final: string | null; erros: string[]; pedidoSquare: string | null };
+
+/** Pagamentos da Square com o mesmo valor, de 5 min antes do pedido até 2 dias depois (inclui os recusados e o motivo). */
+export async function tentativasSquare(criadoEm: string, totalPence: number): Promise<TentativaSquare[]> {
+  const ini = new Date(new Date(criadoEm).getTime() - 5 * 60_000).toISOString();
+  const fim = new Date(Math.min(Date.now(), new Date(criadoEm).getTime() + 2 * 86_400_000)).toISOString();
+  const loc = process.env.SQUARE_LOCATION_ID ? `&location_id=${encodeURIComponent(process.env.SQUARE_LOCATION_ID)}` : "";
+  type P = {
+    created_at: string; status: string; amount_money?: { amount: number }; source_type?: string; order_id?: string;
+    wallet_details?: { brand?: string }; card_details?: { status?: string; card?: { card_brand?: string; last_4?: string }; errors?: { code?: string; detail?: string }[] };
+  };
+  const d = await chamar<{ payments?: P[] }>(`/v2/payments?begin_time=${encodeURIComponent(ini)}&end_time=${encodeURIComponent(fim)}&sort_order=ASC&limit=100${loc}`);
+  return (d.payments ?? [])
+    .filter((p) => p.amount_money?.amount === totalPence)
+    .map((p) => ({
+      quando: p.created_at,
+      status: p.card_details?.status ?? p.status,
+      valor: p.amount_money?.amount ?? 0,
+      origem: p.source_type ?? null,
+      carteira: p.wallet_details?.brand ?? null,
+      bandeira: p.card_details?.card?.card_brand ?? null,
+      final: p.card_details?.card?.last_4 ?? null,
+      erros: (p.card_details?.errors ?? []).map((e) => [e.code, e.detail].filter(Boolean).join(": ")),
+      pedidoSquare: p.order_id ?? null,
+    }));
+}
