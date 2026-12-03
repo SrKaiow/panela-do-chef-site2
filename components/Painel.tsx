@@ -7,6 +7,7 @@ import { rotuloAgendado } from "@/lib/horario";
 import { DADOS_BANCARIOS } from "@/lib/contas";
 import EditarFoto from "./painel/EditarFoto";
 import EditarItens from "./painel/EditarItens";
+import MotivoCartao from "./painel/MotivoCartao";
 
 const NOMES: Record<Status, string> = {
   aguardando_pagamento: "Aguardando pagamento",
@@ -454,6 +455,7 @@ export default function Painel({ secao, onNovos }: { secao: "pedidos" | "avaliac
                 </div>
               </div>
 
+              {p.status === "aguardando_pagamento" && p.pagamento === "cartao" && <MotivoCartao numero={p.numero} />}
               <footer>
                 {PROXIMO[p.status] && (
                   <button className="btn principal-p" onClick={() => atualizar(p.numero, { status: PROXIMO[p.status]!.status })}>
