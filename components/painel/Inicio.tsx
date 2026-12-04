@@ -29,7 +29,7 @@ export default function Inicio({ cardapio, ajustes, salvarAjustes, ir }: { carda
 
   const aviso = avisoAtivo(ajustes);
   const fechadaPorVoce = pausaEfetiva(ajustes);
-  const estado = estadoLoja(ajustes.horarios, fechadaPorVoce);
+  const estado = estadoLoja(ajustes.horarios, fechadaPorVoce, new Date(), aviso?.ate);
   const hoje = diaLondres(new Date());
   const validos = pedidos.filter((p) => p.status !== "cancelado" && p.status !== "aguardando_pagamento");
   const deHoje = validos.filter((p) => diaLondres(new Date(p.criadoEm)) === hoje);

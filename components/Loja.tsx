@@ -50,7 +50,7 @@ export default function Loja({
   // A loja fecha sozinha no fim do expediente: confere o relógio a cada 30 s e o servidor a cada minuto.
   useEffect(() => {
     let pausa = pausado;
-    const local = setInterval(() => setEstado(estadoLoja(loja.horarios, pausa)), 30000);
+    const local = setInterval(() => setEstado(estadoLoja(loja.horarios, pausa, new Date(), loja.aviso?.ate)), 30000);
     const servidor = setInterval(async () => {
       try {
         const r = await fetch("/api/loja/estado", { cache: "no-store" });

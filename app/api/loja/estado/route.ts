@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   const a = await getAjustes();
   return NextResponse.json(
-    { estado: estadoLoja(a.horarios, pausaEfetiva(a)), horarios: horariosParaAgendar(a.horarios), aviso: avisoAtivo(a) },
+    { estado: estadoLoja(a.horarios, pausaEfetiva(a), new Date(), avisoAtivo(a)?.ate), horarios: horariosParaAgendar(a.horarios, new Date(), 2, avisoAtivo(a)?.ate), aviso: avisoAtivo(a) },
     { headers: { "Cache-Control": "no-store" } },
   );
 }

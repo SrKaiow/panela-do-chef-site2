@@ -203,7 +203,7 @@ export default function Admin() {
 function EstadoLoja({ ajustes }: { ajustes: Ajustes }) {
   const [, tique] = useState(0);
   useEffect(() => { const t = setInterval(() => tique((n) => n + 1), 30000); return () => clearInterval(t); }, []);
-  const e = estadoLoja(ajustes.horarios, pausaEfetiva(ajustes));
+  const e = estadoLoja(ajustes.horarios, pausaEfetiva(ajustes), new Date(), ajustes.aviso?.ate);
   return (
     <a href="#inicio" className={"sq-estado " + (e.aberto ? "aberta" : "fechada")}>
       <span className="ponto" aria-hidden="true" />
