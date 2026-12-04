@@ -37,7 +37,6 @@ export default async function Recibo(props: { params: Promise<{ numero: string }
       <ImprimirAuto auto={auto === "1"} />
 
       <div className="r-c r-marca">PANELA DO CHEF</div>
-      <div className="r-c">{loja.entrega.regiao.toUpperCase()}</div>
       <div className="r-c">TEL {telefoneBonito(loja.telefone)}</div>
       {linhaDupla}
 
