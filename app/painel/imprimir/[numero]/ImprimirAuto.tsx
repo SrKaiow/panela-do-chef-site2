@@ -14,7 +14,7 @@ export default function ImprimirAuto({ auto }: { auto: boolean }) {
     const medir = () => {
       const r = document.querySelector<HTMLElement>(".recibo");
       if (!r) return;
-      const mm = Math.ceil((r.scrollHeight * 25.4) / 96) + 6;
+      const mm = Math.ceil((r.scrollHeight * 25.4) / 96) + 3;
       estilo.textContent = `@page { size: 63mm ${mm}mm !important; margin: 0 !important; } @media print { html, body { height: auto !important; overflow: visible !important; } .recibo { break-inside: avoid; } }`;
     };
     medir();

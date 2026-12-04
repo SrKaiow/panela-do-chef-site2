@@ -97,21 +97,22 @@ html, body { background: #fff !important; color: #000 !important; margin: 0; col
 body::before { display: none !important; }
 body * { box-shadow: none !important; text-shadow: none !important; }
 /* Letra de máquina, como nas lanchonetes. Lucida Console tem o traço mais grosso que a Courier: na matricial não falha.
-   Margens dos dois lados para não cortar na SP742. */
-.recibo { width: 100%; max-width: 63mm; box-sizing: border-box; margin: 0; padding: 1mm 4mm 4mm 6mm;
+   Papel de 76mm na SP742: a impressora já deixa margem sozinha (mais à esquerda), então quase sem margem aqui,
+   só um pouco à direita para centralizar. O texto ocupa a largura toda e o ticket sai mais curto. */
+.recibo { width: 100%; max-width: 63mm; box-sizing: border-box; margin: 0; padding: 0.5mm 3.5mm 2mm 0;
   font-family: "Lucida Console", Consolas, "Courier New", monospace; font-size: 9pt; line-height: 1.3; font-weight: 400; color: #000; background: #fff; }
 .r-c { text-align: center; }
 .r-b { font-weight: 700; }
 .r-normal { font-weight: 400; }
 .r-marca { font-size: 12pt; font-weight: 700; letter-spacing: 1px; }
-.r-linha { border-top: 1px dashed #000; margin: 1.2mm 0; }
+.r-linha { border-top: 1px dashed #000; margin: 1mm 0; }
 .r-dupla { border-top: 3px double #000; }
 .r-lr { display: flex; justify-content: space-between; gap: 2mm; }
 .r-num { align-items: flex-end; }
 .r-num b { font-size: 20pt; line-height: 1; font-weight: 700; }
 .r-data { font-size: 9pt; }
 .r-itens { list-style: none; margin: 0; padding: 0; }
-.r-itens li { padding: 1mm 0 1.2mm; break-inside: avoid; }
+.r-itens li { padding: 0.8mm 0 1mm; break-inside: avoid; }
 /* Cada item separado por linha, com o número do item: na correria a cozinha vê onde acaba um e começa o outro. */
 .r-itens li + li { border-top: 1.5px solid #000; margin-top: 1mm; padding-top: 1.5mm; }
 .r-ordem { font-size: 7.5pt; font-weight: 700; letter-spacing: 1px; margin-bottom: 0.5mm; }
