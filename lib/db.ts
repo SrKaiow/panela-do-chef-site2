@@ -1176,15 +1176,17 @@ export type PedidoDoCliente = { numero: number; token: string; criadoEm: string;
 /** Todos os pedidos de um cliente (pelo telefone), do mais novo para o mais antigo. */
 export async function pedidosDoCliente(telefone: string): Promise<PedidoDoCliente[]> {
   const chave = telefoneChave(telefone);
-  const fim = chave.replace(/^0/, "").slice(-9);
-  if (fim.length < 6) return [];
+  if (chave.length < 6) return [];
+  // O telefone vem gravado de vários jeitos (+44, espaços invisíveis do WhatsApp...): compara já normalizado.
+  const todos = await exec("SELECT numero, telefone FROM pedidos WHERE status != 'aguardando_pagamento' ORDER BY criado_em DESC LIMIT 20000");
+  const numeros = todos.rows.filter((x) => telefoneChave(String(x.telefone)) === chave).map((x) => Number(x.numero)).slice(0, 500);
+  if (!numeros.length) return [];
   const [r, conta] = await Promise.all([
-    exec("SELECT * FROM pedidos WHERE REPLACE(REPLACE(REPLACE(REPLACE(telefone, ' ', ''), '-', ''), '(', ''), ')', '') LIKE ? AND status != 'aguardando_pagamento' ORDER BY criado_em DESC LIMIT 500", [`%${fim}%`]),
+    exec(`SELECT * FROM pedidos WHERE numero IN (${numeros.map(() => "?").join(",")}) ORDER BY criado_em DESC`, numeros),
     pedidosNaConta(),
   ]);
   return r.rows
     .map((x) => linhaParaPedido(x as Record<string, unknown>))
-    .filter((p) => telefoneChave(p.telefone) === chave)
     .map((p) => ({
       numero: p.numero, token: p.token, criadoEm: p.criadoEm, agendadoPara: p.agendadoPara ?? null, status: p.status, total: p.total,
       pagamento: p.pagamento, pago: p.pago, naConta: conta.has(p.numero) || !!p.naConta,
