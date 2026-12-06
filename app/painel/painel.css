@@ -617,3 +617,13 @@ a.btn.principal-p { color: #fff; justify-content: center; }
 .hc-pg.conta { background: #fff1cc; color: #7a5200; }
 .hc-pg.pendente { background: #fde2e2; color: #a11; }
 @media (max-width: 480px) { .hc-lista li { grid-template-columns: 64px 1fr; } .hc-valor { grid-column: 2; justify-items: start; grid-auto-flow: column; gap: 8px; align-items: center; } }
+
+/* Pedir avaliação */
+.fb-proximo { width: 100%; justify-content: center; padding: 14px; font-size: 1rem; margin-bottom: 12px; }
+.fb-lista { display: grid; gap: 8px; }
+.fb-cliente { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.fb-cliente > div:first-child { display: grid; gap: 2px; }
+.fb-cliente.feito { opacity: .65; }
+.fb-acoes { display: flex; align-items: center; gap: 8px; }
+.fb-selo { font-size: .8rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: #eef3ff; color: #1e3f9e; }
+.fb-selo.ok { background: #fff1cc; color: #7a5200; }

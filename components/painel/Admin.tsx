@@ -16,6 +16,7 @@ import MetaSemana from "./MetaSemana";
 import Metas from "./Metas";
 import Doces from "./Doces";
 import Carnes from "./Carnes";
+import Feedback from "./Feedback";
 import { estadoLoja } from "@/lib/horario";
 
 export type Salvar<T> = (novo: T) => Promise<boolean>;
@@ -24,6 +25,7 @@ const MENU = [
   { id: "inicio", nome: "Início", icone: "M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z" },
   { id: "pedidos", nome: "Pedidos", icone: "M6 2h12l2 4v15a1 1 0 01-1 1H5a1 1 0 01-1-1V6zm-2 4h16M9 11h6M9 15h6" },
   { id: "clientes", nome: "Clientes", icone: "M16 11a4 4 0 10-8 0 4 4 0 008 0zM4 21a8 8 0 0116 0" },
+  { id: "feedback", nome: "Pedir avaliação", icone: "M4 5h16v11H8l-4 4zM8 9h8M8 12h5" },
   { id: "contas", nome: "Clientes a pagar", icone: "M3 6h18v12H3zM3 10h18M7 15h4" },
   { id: "relatorio", nome: "Relatório semanal", icone: "M4 20V10M10 20V4M16 20v-7M22 20H2" },
   { id: "caixa", nome: "Caixa Square", icone: "M2 6h20v12H2zM2 10h20M6 15h3" },
@@ -40,7 +42,7 @@ const MENU = [
   { id: "avaliacoes", nome: "Avaliações", icone: "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" },
 ] as const;
 
-type Secao = "inicio" | "pedidos" | "clientes" | "contas" | "relatorio" | "caixa" | "metas" | "doces" | "carnes" | "visitas" | "itens" | "modificadores" | "categorias" | "horarios" | "avaliacoes";
+type Secao = "inicio" | "pedidos" | "clientes" | "contas" | "relatorio" | "caixa" | "metas" | "doces" | "carnes" | "feedback" | "visitas" | "itens" | "modificadores" | "categorias" | "horarios" | "avaliacoes";
 
 function lerHash(): { secao: Secao; sub: string | null } {
   const [s, sub] = (typeof window === "undefined" ? "" : window.location.hash.slice(1)).split("/");
@@ -175,6 +177,7 @@ export default function Admin() {
           </div>
 
           {rota.secao === "clientes" && <Clientes avisar={setAviso} />}
+          {rota.secao === "feedback" && <Feedback avisar={setAviso} />}
           {rota.secao === "contas" && <Contas avisar={setAviso} />}
           {rota.secao === "relatorio" && <Relatorio avisar={setAviso} />}
           {rota.secao === "caixa" && <CaixaSquare avisar={setAviso} />}
@@ -182,7 +185,7 @@ export default function Admin() {
           {rota.secao === "doces" && <Doces avisar={setAviso} />}
           {rota.secao === "carnes" && <Carnes avisar={setAviso} />}
           {rota.secao === "visitas" && <Visitas />}
-          {!pronto && !["pedidos", "avaliacoes", "clientes", "contas", "relatorio", "caixa", "metas", "doces", "carnes", "visitas"].includes(rota.secao) && <p className="sq-carregando">Carregando...</p>}
+          {!pronto && !["pedidos", "avaliacoes", "clientes", "contas", "relatorio", "caixa", "metas", "doces", "carnes", "feedback", "visitas"].includes(rota.secao) && <p className="sq-carregando">Carregando...</p>}
           {pronto && rota.secao === "inicio" && <Inicio cardapio={cardapio} ajustes={ajustes} salvarAjustes={salvarAjustes} ir={ir} />}
           {pronto && rota.secao === "itens" && <Itens cardapio={cardapio} salvar={salvarCardapio} aberto={rota.sub} ir={ir} avisar={setAviso} />}
           {pronto && rota.secao === "modificadores" && <Modificadores cardapio={cardapio} salvar={salvarCardapio} />}
