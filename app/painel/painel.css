@@ -594,3 +594,26 @@ a.btn.principal-p { color: #fff; justify-content: center; }
 .ei-botoes { display: flex; justify-content: flex-end; gap: 8px; }
 .ei-erro { margin: 0; color: #b4231b; font-weight: 700; }
 .ei-folha { position: fixed; inset: 0; z-index: 210; }
+
+/* Clientes: dias e horários de cada pedido */
+.hc { margin-top: 10px; }
+.hc-botao { width: 100%; justify-content: center; }
+.hc-lista { margin-top: 10px; display: grid; gap: 12px; }
+.hc-lista h4 { margin: 0 0 6px; font-size: .85rem; display: flex; justify-content: space-between; gap: 8px; color: var(--sq-texto, #1c1c1c); }
+.hc-lista h4 span { font-weight: 500; color: #6b6b6b; }
+.hc-lista ul { list-style: none; margin: 0; padding: 0; border: 1px solid #e6e3dc; border-radius: 10px; overflow: hidden; }
+.hc-lista li { display: grid; grid-template-columns: 82px 1fr auto; gap: 10px; align-items: center; padding: 9px 12px; font-size: .85rem; }
+.hc-lista li + li { border-top: 1px solid #eee; }
+.hc-lista li.cancelado { opacity: .5; text-decoration: line-through; }
+.hc-quando { display: grid; line-height: 1.2; }
+.hc-quando b { text-transform: capitalize; }
+.hc-quando span { color: #6b6b6b; font-variant-numeric: tabular-nums; }
+.hc-info { color: #3a3a3a; min-width: 0; overflow-wrap: anywhere; }
+.hc-info a { font-weight: 700; color: inherit; }
+.hc-info small { color: #6b6b6b; }
+.hc-valor { display: grid; justify-items: end; gap: 2px; white-space: nowrap; }
+.hc-pg { font-size: .7rem; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: #eee; }
+.hc-pg.pago { background: #dff3e6; color: #0b6b37; }
+.hc-pg.conta { background: #fff1cc; color: #7a5200; }
+.hc-pg.pendente { background: #fde2e2; color: #a11; }
+@media (max-width: 480px) { .hc-lista li { grid-template-columns: 64px 1fr; } .hc-valor { grid-column: 2; justify-items: start; grid-auto-flow: column; gap: 8px; align-items: center; } }

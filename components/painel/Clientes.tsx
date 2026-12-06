@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Cliente, EstatisticasVisitas } from "@/lib/db";
 import type { Fidelidade } from "@/lib/fidelidade";
+import HistoricoCliente from "./HistoricoCliente";
 
 const gbp = (p: number) => "£" + (p / 100).toFixed(2);
 const dataCurta = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "Europe/London" });
@@ -242,6 +243,7 @@ export function Clientes({ avisar }: { avisar: (a: { tipo: "ok" | "erro"; texto:
                     {liberado && <button className="sq-btn sq-btn-primario" onClick={() => resgatar(c, "resgatar")}>Entregar brinde</button>}
                   </span>
                 </footer>
+                <HistoricoCliente telefone={c.telefone} />
               </article>
             );
           })}

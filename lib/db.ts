@@ -1170,3 +1170,24 @@ export function segundaDe(data?: string | null) {
   const dia = (d.getUTCDay() + 6) % 7; // segunda = 0
   return new Date(d.getTime() - dia * 86400000).toISOString().slice(0, 10);
 }
+
+export type PedidoDoCliente = { numero: number; token: string; criadoEm: string; agendadoPara: string | null; status: string; total: number; pagamento: string; pago: boolean; naConta: boolean; itens: string[] };
+
+/** Todos os pedidos de um cliente (pelo telefone), do mais novo para o mais antigo. */
+export async function pedidosDoCliente(telefone: string): Promise<PedidoDoCliente[]> {
+  const chave = telefoneChave(telefone);
+  const fim = chave.replace(/^0/, "").slice(-9);
+  if (fim.length < 6) return [];
+  const [r, conta] = await Promise.all([
+    exec("SELECT * FROM pedidos WHERE telefone LIKE ? AND status != 'aguardando_pagamento' ORDER BY criado_em DESC LIMIT 500", [`%${fim}%`]),
+    pedidosNaConta(),
+  ]);
+  return r.rows
+    .map((x) => linhaParaPedido(x as Record<string, unknown>))
+    .filter((p) => telefoneChave(p.telefone) === chave)
+    .map((p) => ({
+      numero: p.numero, token: p.token, criadoEm: p.criadoEm, agendadoPara: p.agendadoPara ?? null, status: p.status, total: p.total,
+      pagamento: p.pagamento, pago: p.pago, naConta: conta.has(p.numero) || !!p.naConta,
+      itens: p.itens.map((l) => `${l.qtd}× ${l.nome}`),
+    }));
+}

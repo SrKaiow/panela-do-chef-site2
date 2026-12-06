@@ -1,14 +1,16 @@
 import { NextResponse } from "next/server";
 import { logado } from "@/lib/auth";
-import { listarClientes, registrarResgate } from "@/lib/db";
+import { listarClientes, pedidosDoCliente, registrarResgate } from "@/lib/db";
 import { lerFidelidade, salvarFidelidade } from "@/lib/fidelidade";
 
 export const dynamic = "force-dynamic";
 
 const sair = () => NextResponse.json({ erro: "Entre de novo." }, { status: 401 });
 
-export async function GET() {
+export async function GET(req: Request) {
   if (!(await logado("painel"))) return sair();
+  const tel = new URL(req.url).searchParams.get("historico");
+  if (tel) return NextResponse.json({ pedidos: await pedidosDoCliente(tel) });
   const fidelidade = await lerFidelidade();
   const clientes = await listarClientes(Math.round(fidelidade.minimo * 100));
   return NextResponse.json({ clientes, fidelidade });
