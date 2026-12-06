@@ -1179,7 +1179,7 @@ export async function pedidosDoCliente(telefone: string): Promise<PedidoDoClient
   const fim = chave.replace(/^0/, "").slice(-9);
   if (fim.length < 6) return [];
   const [r, conta] = await Promise.all([
-    exec("SELECT * FROM pedidos WHERE telefone LIKE ? AND status != 'aguardando_pagamento' ORDER BY criado_em DESC LIMIT 500", [`%${fim}%`]),
+    exec("SELECT * FROM pedidos WHERE REPLACE(REPLACE(REPLACE(REPLACE(telefone, ' ', ''), '-', ''), '(', ''), ')', '') LIKE ? AND status != 'aguardando_pagamento' ORDER BY criado_em DESC LIMIT 500", [`%${fim}%`]),
     pedidosNaConta(),
   ]);
   return r.rows
