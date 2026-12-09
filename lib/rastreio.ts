@@ -16,6 +16,8 @@ export type AoVivo = {
   naFrente: number | null;
   /** Previsão de chegada (ISO), quando dá para estimar. */
   previsao: string | null;
+  /** A cozinha passou do tempo normal de preparo: em vez de uma contagem parada, mostra "saindo em instantes". */
+  quasePronto?: boolean;
   cozinha: { lat: number; lng: number };
   destino: { lat: number; lng: number } | null;
   entregador: { lat: number; lng: number; direcao: number | null; atualizadoEm: string } | null;
@@ -47,6 +49,7 @@ export async function situacaoAoVivo(p: Pedido): Promise<AoVivo> {
   let minutos: number | null = null;
   let naFrente: number | null = null;
   let previsao: string | null = null;
+  let quasePronto = false;
 
   const trajeto = p.retirada ? 0 : destino ? minutosAte(distanciaMetros(cozinha, destino), vel) : 15;
 
@@ -59,6 +62,8 @@ export async function situacaoAoVivo(p: Pedido): Promise<AoVivo> {
         ? Math.max(3, a.preparoMin - (Date.now() - new Date(p.preparoEm).getTime()) / 60000)
         : a.preparoMin + naFrente * (a.preparoMin / 2);
     previsao = new Date(base + (preparoRestante + trajeto) * 60000).toISOString();
+    // Passou do tempo de preparo: a conta ficaria parada em "3 min + trajeto"; melhor dizer a verdade.
+    if (p.status === "preparando" && p.preparoEm && Date.now() - new Date(p.preparoEm).getTime() > (a.preparoMin - 3) * 60000) quasePronto = true;
     // Reserva para mais tarde: o horário escolhido pelo cliente é a previsão.
     if (p.agendadoPara && new Date(p.agendadoPara).getTime() > Date.now() + (preparoRestante + trajeto) * 60000) previsao = p.agendadoPara;
   }
@@ -104,6 +109,7 @@ export async function situacaoAoVivo(p: Pedido): Promise<AoVivo> {
     entregueEm: p.entregueEm,
     naFrente,
     previsao,
+    quasePronto,
     cozinha,
     destino,
     entregador,

@@ -120,7 +120,10 @@ export default function Rastreio({ token, inicial, nome, jaAvaliado, en = false 
       } catch {}
       return;
     }
-    const m = manchete(ao, en);
+    const m0 = manchete(ao, en);
+  const m = ao.quasePronto && ao.status === "preparando" && !ao.retirada
+    ? { titulo: en ? "Finishing your order" : "Finalizando o seu pedido", texto: en ? "It's taking a few extra minutes in the kitchen. As soon as it leaves, this page shows the driver on the way and you get a WhatsApp message." : "Está levando uns minutinhos a mais na cozinha. Assim que sair, esta página mostra o entregador a caminho e você recebe um aviso no WhatsApp." }
+    : m0;
     try { navigator.vibrate?.(200); } catch {}
     try {
       if (notificar && Notification.permission === "granted") new Notification(m.titulo, { body: m.texto });
@@ -310,7 +313,13 @@ export default function Rastreio({ token, inicial, nome, jaAvaliado, en = false 
           <h2>{m.titulo}</h2>
           <p>{m.texto}</p>
         </div>
-        {ao.status !== "entregue" && minutosPrevisao != null && (
+        {ao.quasePronto && !ao.retirada ? (
+          <div className="previsao">
+            <span>{en ? "Almost ready" : "Quase pronto"}</span>
+            <strong>{en ? "Leaving soon" : "Saindo já já"}</strong>
+            <span>{en ? "this page updates when it leaves" : "a página avisa quando sair"}</span>
+          </div>
+        ) : ao.status !== "entregue" && minutosPrevisao != null && (
           minutosPrevisao > 90 ? (
             <div className="previsao">
               <span>{x(ao.retirada ? "Coleta marcada" : "Entrega marcada")}</span>
