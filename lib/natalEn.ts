@@ -88,7 +88,7 @@ const D: Record<string, string> = {
   "Maionese caseira completa": "Homemade Brazilian potato salad",
   "Salpicão de frango completo": "Chicken salpicão salad",
   "Salada tropical premium": "Premium tropical salad",
-  "Feijão tropeiro do Chef": "Chef's feijão tropeiro (Brazilian beans with bacon & farofa)",
+  "Tropeiro completo do Chef": "Chef's complete feijão tropeiro (Brazilian beans with bacon & farofa)",
   "1,5kg": "1.5kg",
   "Porção extra para a sua ceia.": "Extra portion for your feast.",
   "Escolha o tamanho: 1kg (£25) ou 2kg (£40).": "Choose the size: 1kg (£25) or 2kg (£40).",
