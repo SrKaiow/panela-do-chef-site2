@@ -118,6 +118,15 @@ const D: Record<string, string> = {
   "Limão": "Lime",
   "Uva": "Grape",
 
+  // Ponto da carne
+  "Como quer receber a carne?": "How would you like your meat?",
+  "Crua": "Raw",
+  "Pré-assada": "Part-roasted",
+  "Assada": "Fully roasted",
+  "Recomendado": "Recommended",
+  "Temperada, para você assar em casa": "Seasoned, ready for you to roast at home",
+  "Só finalizar 25 a 30 min no forno: chega quente e suculenta na mesa": "Just finish 25–30 min in the oven: hot and juicy on the table",
+  "Pronta para servir, sem usar o seu forno": "Ready to serve, no oven needed",
   // Datas e categorias
   "Quinta, 24/12 · véspera de Natal (à tarde)": "Thursday 24th December · Christmas Eve (afternoon)",
   "Ceia de Natal": "Christmas Feast",

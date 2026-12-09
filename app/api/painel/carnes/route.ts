@@ -30,9 +30,9 @@ function carnesDoPedido(itens: LinhaPedido[]): LinhaCarne[] {
     if (ehCarneNatal(l.itemId)) {
       out.push({ nome: l.nome, kg: l.qtd, detalhes: l.detalhes, origem: null });
     } else if (ehKitNatal(l.itemId)) {
-      const extra = l.detalhes.find((d) => /carne/i.test(d.split(":")[0]) && d.includes(": "));
+      const extra = l.detalhes.find((d) => /mais carne/i.test(d.split(":")[0]) && d.includes(": "));
       if (!extra) continue;
-      const recheio = l.detalhes.filter((d) => /^Recheio:/.test(d));
+      const recheio = l.detalhes.filter((d) => /^(Recheio|Como quer receber a carne\?):/.test(d));
       const kit = l.nome.split(" · ")[0];
       for (const [nome, q] of lerLista(extra.slice(extra.indexOf(": ") + 2))) {
         out.push({ nome, kg: q * l.qtd, detalhes: recheio, origem: kit });

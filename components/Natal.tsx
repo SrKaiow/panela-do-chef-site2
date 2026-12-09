@@ -3,7 +3,7 @@
 import { guardarMeuPedido } from "@/lib/meusPedidos";
 
 import { useEffect, useMemo, useState } from "react";
-import { formatar, precoUnitario, resumirEscolhas, type Cardapio, type Item, type LinhaCarrinho } from "@/lib/cardapio";
+import { formatar, precoUnitario, totalLinha as totalDaLinha, resumirEscolhas, type Cardapio, type Item, type LinhaCarrinho } from "@/lib/cardapio";
 import { FolhaItem, Fundo } from "./Loja";
 import { DESCONTO_KG_NO_KIT as DESCONTO_KG } from "@/lib/natal";
 import { emIngles, idiomaInicial, CHAVE_IDIOMA, type Idioma } from "@/lib/natalEn";
@@ -98,7 +98,7 @@ export default function Natal({
   }, [carrinho]);
 
   const itemPorId = (id: string) => cardapio.itens.find((i) => i.id === id);
-  const totalLinha = (l: Linha) => { const it = itemPorId(l.itemId); return it ? precoUnitario(cardapio, it, l.selecoes) * l.qtd : 0; };
+  const totalLinha = (l: Linha) => { const it = itemPorId(l.itemId); return it ? totalDaLinha(cardapio, it, l.selecoes, l.qtd) : 0; };
   const total = carrinho.reduce((s, l) => s + totalLinha(l), 0);
   const qtdItens = carrinho.reduce((s, l) => s + l.qtd, 0);
   const faltaPreco = carrinho.some((l) => { const it = itemPorId(l.itemId); return it ? precoUnitario(cardapio, it, l.selecoes) <= 0 : false; });
@@ -432,7 +432,7 @@ function Finalizar({
                 {det && <span className="dica"> · {t(det)}</span>}
               </div>
               <div className="natal-linha-dir">
-                <span>{unit > 0 ? formatar(unit * l.qtd) : L("a definir", "TBC")}</span>
+                <span>{unit > 0 && it ? formatar(totalDaLinha(cardapio, it, l.selecoes, l.qtd)) : L("a definir", "TBC")}</span>
                 <button type="button" className="natal-tirar" aria-label={`${L("Tirar", "Remove")} ${it ? t(it.nome) : "item"}`} onClick={() => setCarrinho((c) => c.filter((x) => x.chave !== l.chave))}>×</button>
               </div>
             </li>

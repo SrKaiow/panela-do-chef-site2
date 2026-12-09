@@ -14,6 +14,12 @@ export type Opcao = {
   padrao?: boolean;
   /** Selo "Mais pedido" na opção. */
   destaque?: boolean;
+  /** O preço desta opção é cobrado uma vez por item do carrinho, e não por unidade/kg (ex.: assar a carne). */
+  porPedido?: boolean;
+  /** Texto curto abaixo do nome (grupos com descrição aparecem como cartões lado a lado). */
+  descricao?: string;
+  /** Texto do selo de destaque no lugar de "Mais pedido" (ex.: "Recomendado"). */
+  selo?: string;
 };
 /** Regras padrão do grupo, usadas quando ele é colocado num item (cada item pode mudar min/max). */
 export type RegrasGrupo = { obrigatorio: boolean; varios: boolean; max: number; repetir: boolean };
@@ -142,6 +148,23 @@ export function precoLinha(cardapio: Cardapio, item: Item, selecoes: Record<stri
 }
 export const DETALHE_SO_ACAI = `Só açaí, sem adicionais (+£${TAXA_SO_ACAI.toFixed(2)})`;
 
+/** Soma das opções escolhidas que se cobram uma vez só, qualquer que seja a quantidade (pence). */
+export function extraFixo(cardapio: Cardapio, item: Item, selecoes: Record<string, string[]>) {
+  let t = 0;
+  for (const e of item.escolhas ?? []) {
+    const grupo = cardapio.adicionais[e.grupo];
+    for (const nome of selecoes[e.grupo] ?? []) {
+      const op = grupo?.opcoes.find((o) => o.nome === nome);
+      if (op?.porPedido && op.preco) t += emPence(op.preco);
+    }
+  }
+  return t;
+}
+/** Total de uma linha do carrinho: preço × quantidade, com as taxas "por pedido" contadas uma vez só. */
+export function totalLinha(cardapio: Cardapio, item: Item, selecoes: Record<string, string[]>, qtd: number) {
+  return precoLinha(cardapio, item, selecoes) * qtd - extraFixo(cardapio, item, selecoes) * Math.max(0, qtd - 1);
+}
+
 /** Confere o carrinho contra o cardápio e calcula os valores no servidor. */
 export function validarCarrinho(cardapio: Cardapio, linhas: LinhaCarrinho[]): { linhas: LinhaPedido[]; subtotal: number } {
   if (!Array.isArray(linhas) || linhas.length === 0) throw new Error("Seu carrinho está vazio.");
@@ -179,7 +202,7 @@ export function validarCarrinho(cardapio: Cardapio, linhas: LinhaCarrinho[]): { 
     if (soAcai(item, selecoes)) detalhes.push(DETALHE_SO_ACAI);
     const unitario = precoLinha(cardapio, item, selecoes);
     const obs = typeof l.obs === "string" ? l.obs.trim().slice(0, 150) : "";
-    resultado.push({ itemId: item.id, nome: item.nome, qtd, unitario, total: unitario * qtd, detalhes, obs: obs || undefined });
+    resultado.push({ itemId: item.id, nome: item.nome, qtd, unitario, total: totalLinha(cardapio, item, selecoes, qtd), detalhes, obs: obs || undefined });
   }
   return { linhas: resultado, subtotal: resultado.reduce((s, l) => s + l.total, 0) };
 }

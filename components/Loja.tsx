@@ -4,7 +4,7 @@ import { guardarMeuPedido } from "@/lib/meusPedidos";
 import AvisoFechando from "./AvisoFechando";
 
 import { useCallback, useEffect, useState } from "react";
-import { DETALHE_SO_ACAI, extrasPagos, emPence, formatar, precoLinha, resumirEscolhas, soAcai, TAXA_SO_ACAI, type Cardapio, type Item, type LinhaCarrinho } from "@/lib/cardapio";
+import { DETALHE_SO_ACAI, extrasPagos, emPence, formatar, precoLinha, totalLinha, resumirEscolhas, soAcai, TAXA_SO_ACAI, type Cardapio, type Item, type LinhaCarrinho } from "@/lib/cardapio";
 import type { AjustesPublicos } from "@/lib/ajustes";
 import { ALERGENICOS, nomeAlergenico } from "@/lib/alergenicos";
 import { DESCONTO_KG_NO_KIT } from "@/lib/natal";
@@ -78,7 +78,7 @@ export default function Loja({
   const qtdTotal = carrinho.reduce((s, l) => s + l.qtd, 0);
   const subtotal = carrinho.reduce((s, l) => {
     const item = itemPorId(l.itemId);
-    return item ? s + precoLinha(cardapio, item, l.selecoes) * l.qtd : s;
+    return item ? s + totalLinha(cardapio, item, l.selecoes, l.qtd) : s;
   }, 0);
 
   function adicionar(l: LinhaCarrinho) {
@@ -365,6 +365,28 @@ export function FolhaItem({ cardapio, item, onFechar, onAdicionar, t = (x: strin
                   );
                 })}
               </div>
+            ) : grupo.opcoes.some((o) => o.descricao) ? (
+              <div className="opcoes-cartoes">
+                {grupo.opcoes.map((op) => {
+                  const marcado = escolhidos.includes(op.nome);
+                  return (
+                    <button
+                      key={op.nome}
+                      type="button"
+                      className={"op-cartao" + (op.destaque ? " destaque" : "") + (op.esgotado ? " riscado" : "")}
+                      aria-pressed={marcado}
+                      disabled={op.esgotado || (cheio && !marcado)}
+                      onClick={() => alternar(e.grupo, op.nome, e.max)}
+                    >
+                      {op.destaque && <span className="op-selo">{op.selo ? t(op.selo) : L("Mais pedido", "Best seller")}</span>}
+                      <span className="op-check" aria-hidden="true">{marcado ? "✓" : ""}</span>
+                      <strong>{t(op.nome)}</strong>
+                      <small>{t(op.descricao ?? "")}</small>
+                      <em>{op.preco ? `+${formatar(emPence(op.preco))}` : L("Incluso", "Included")}</em>
+                    </button>
+                  );
+                })}
+              </div>
             ) : (
               <div className={"opcoes" + (grupo.opcoes.some((o) => o.imagem) ? " grade" : "")}>
                 {[...grupo.opcoes].sort((x, y) => Number(!!x.esgotado) - Number(!!y.esgotado)).map((op) => {
@@ -429,7 +451,7 @@ export function FolhaItem({ cardapio, item, onFechar, onAdicionar, t = (x: strin
           onClick={() => (semNada && !perguntaSoAcai ? setPerguntaSoAcai(true) : onAdicionar({ itemId: item.id, qtd, selecoes, obs: obs.trim() || undefined }))}
         >
           <span>{faltando.length ? `${L("Escolha", "Choose")}: ${t(cardapio.adicionais[faltando[0].grupo]?.nome ?? L("uma opção", "an option")).toLowerCase()}` : L("Adicionar", "Add")}</span>
-          <span className="preco">{formatar(unit * qtd)}</span>
+          <span className="preco">{formatar(totalLinha(cardapio, item, selecoes, qtd))}</span>
         </button>
       </div>
       {perguntaSoAcai && semNada && (
@@ -652,7 +674,7 @@ function FolhaCarrinho({
                     {l.obs && <div className="det">Obs.: {l.obs}</div>}
                   </div>
                   <div>
-                    <div className="preco" style={{ textAlign: "right", fontWeight: 700 }}>{formatar(precoLinha(cardapio, item, l.selecoes) * l.qtd)}</div>
+                    <div className="preco" style={{ textAlign: "right", fontWeight: 700 }}>{formatar(totalLinha(cardapio, item, l.selecoes, l.qtd))}</div>
                     <div className="acoes">
                       <button onClick={() => mudarQtd(l.chave, -1)} aria-label={`Tirar um ${item.nome}`}>−</button>
                       <span className="num">{l.qtd}</span>
@@ -903,7 +925,7 @@ function PedirDeNovo({ cardapio, carrinhoVazio, onAdicionar }: { cardapio: Carda
   if (!salvo || fechado || !carrinhoVazio) return null;
   const total = salvo.linhas.reduce((s, l) => {
     const item = cardapio.itens.find((i) => i.id === l.itemId)!;
-    return s + precoLinha(cardapio, item, l.selecoes) * l.qtd;
+    return s + totalLinha(cardapio, item, l.selecoes, l.qtd);
   }, 0);
   const resumo = salvo.linhas.map((l) => `${l.qtd}x ${cardapio.itens.find((i) => i.id === l.itemId)!.nome}`).join(", ");
   const nome = salvo.nome ? salvo.nome.charAt(0).toUpperCase() + salvo.nome.slice(1).toLowerCase() : "";

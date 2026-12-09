@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { Pedido } from "@/lib/db";
-import { formatar, precoLinha, resumirEscolhas, soAcai, DETALHE_SO_ACAI, type Cardapio, type Item, type LinhaCarrinho } from "@/lib/cardapio";
+import { formatar, precoLinha, totalLinha, resumirEscolhas, soAcai, DETALHE_SO_ACAI, type Cardapio, type Item, type LinhaCarrinho } from "@/lib/cardapio";
 import { FolhaItem } from "../Loja";
 
 /**
@@ -35,7 +35,7 @@ export default function EditarItens({ pedido, onFechar, onSalvo }: { pedido: Ped
   }, [cardapio, busca]);
 
   const itemPorId = (id: string) => cardapio?.itens.find((i) => i.id === id);
-  const precoNovo = (l: LinhaCarrinho) => { const it = itemPorId(l.itemId); return it && cardapio ? precoLinha(cardapio, it, l.selecoes) * l.qtd : 0; };
+  const precoNovo = (l: LinhaCarrinho) => { const it = itemPorId(l.itemId); return it && cardapio ? totalLinha(cardapio, it, l.selecoes, l.qtd) : 0; };
   const detalhe = (l: LinhaCarrinho) => {
     const it = itemPorId(l.itemId);
     if (!it) return "";
