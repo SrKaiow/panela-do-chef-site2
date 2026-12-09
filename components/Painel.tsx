@@ -433,6 +433,11 @@ export default function Painel({ secao, onNovos }: { secao: "pedidos" | "avaliac
                     <strong>📒 NA CONTA · {gbp(p.total)}</strong>
                     <span>Cliente paga depois: não cobrar na entrega</span>
                   </>
+                ) : p.pagamento === "dinheiro" && p.pago ? (
+                  <>
+                    <strong>✅ JÁ PAGO · {gbp(p.total)}</strong>
+                    <span>{/TRANSFER/.test(p.observacao ?? "") ? "Pago por transferência" : "Pagamento recebido"}: não cobrar</span>
+                  </>
                 ) : p.pagamento === "dinheiro" ? (
                   <>
                     <strong>DINHEIRO · cobrar {gbp(p.total)}</strong>

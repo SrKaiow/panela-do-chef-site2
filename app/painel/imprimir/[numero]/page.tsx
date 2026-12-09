@@ -62,7 +62,9 @@ export default async function Recibo(props: { params: Promise<{ numero: string }
       <div className="r-lr r-b r-tot"><span>TOTAL</span><span>{gbp(p.total)}</span></div>
       {linhaDupla}
 
-      {p.pagamento === "dinheiro" ? (
+      {p.pagamento === "dinheiro" && p.pago ? (
+        <div className="r-lr r-b"><span>PAGAMENTO</span><span>JÁ PAGO</span></div>
+      ) : p.pagamento === "dinheiro" ? (
         <>
           <div className="r-lr"><span>PAGAMENTO</span><span>CASH</span></div>
           <div className="r-lr r-b r-troco"><span>TROCO</span><span>{troco > 0 ? gbp(troco) : "SEM TROCO"}</span></div>

@@ -504,9 +504,11 @@ export async function pagoPorTransferencia(numero: number) {
     `UPDATE pedidos SET pago = 1,
        status = CASE WHEN status = 'aguardando_pagamento' THEN 'novo' ELSE status END,
        status_em = CASE WHEN status = 'aguardando_pagamento' THEN ? ELSE status_em END,
-       observacao = CASE WHEN observacao IS NULL OR observacao = '' THEN ? ELSE observacao || ' · ' || ? END
+       observacao = CASE
+         WHEN observacao LIKE '%PAGAMENTO POR TRANSFERÊNCIA (aguardando)%' THEN REPLACE(observacao, '🏦 PAGAMENTO POR TRANSFERÊNCIA (aguardando)', ?)
+         WHEN observacao IS NULL OR observacao = '' THEN ? ELSE observacao || ' · ' || ? END
      WHERE numero = ? AND pago = 0 AND status != 'cancelado'`,
-    [new Date().toISOString(), MARCA_PAGO_TRANSFERENCIA, MARCA_PAGO_TRANSFERENCIA, numero],
+    [new Date().toISOString(), MARCA_PAGO_TRANSFERENCIA, MARCA_PAGO_TRANSFERENCIA, MARCA_PAGO_TRANSFERENCIA, numero],
   );
   return (r.rowsAffected ?? 0) > 0;
 }
