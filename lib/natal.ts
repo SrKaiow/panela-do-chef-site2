@@ -12,9 +12,27 @@ export const CEIA = {
   /** Fecha às 22:00 de Londres do último dia (em dezembro Londres = UTC). Depois disso some o banner e a página /natal volta para o site. */
   encerraEm: "2026-12-20T22:00:00.000Z",
   raioMilhas: 7,
-  /** Dias/horários de entrega que o cliente pode escolher (valor = instante ISO, usado no pedido). */
-  datas: [{ valor: "2026-12-24T14:00:00.000Z", rotulo: "Quinta, 24/12 · véspera de Natal (à tarde)" }],
+  /** Dias/horários de entrega que o cliente pode escolher (valor = início da janela, ISO; usado no pedido). */
+  datas: janelasEntrega(),
 };
+
+/** Janelas de 1 hora, das 15h às 23h, de 19 a 24/12 (em dezembro Londres = UTC). */
+function janelasEntrega() {
+  const DIAS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
+  const out: { valor: string; rotulo: string; dia: string; hora: number }[] = [];
+  for (let d = 19; d <= 24; d++) {
+    for (let h = 15; h < 23; h++) {
+      const inicio = new Date(Date.UTC(2026, 11, d, h));
+      out.push({
+        valor: inicio.toISOString(),
+        dia: `2026-12-${d}`,
+        hora: h,
+        rotulo: `${DIAS[inicio.getUTCDay()]}, ${d}/12${d === 24 ? " (véspera de Natal)" : ""} · entre ${h}h e ${h + 1}h`,
+      });
+    }
+  }
+  return out;
+}
 
 export const encomendaAberta = (agora = Date.now()) => agora < Date.parse(CEIA.encerraEm);
 /** Itens de sobremesa da ceia (feitos pela parceira de doces). */

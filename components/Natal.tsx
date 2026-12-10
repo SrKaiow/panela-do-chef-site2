@@ -14,7 +14,7 @@ import { emIngles, idiomaInicial, CHAVE_IDIOMA, type Idioma } from "@/lib/natalE
  * Carrinho separado do cardápio do dia (outra data de entrega).
  */
 type Linha = LinhaCarrinho & { chave: string };
-type Data = { valor: string; rotulo: string };
+type Data = { valor: string; rotulo: string; dia?: string; hora?: number };
 type Cotacao = { ok: true; milhas: number } | { ok: false; motivo: string } | null;
 
 const CHAVE = "panela-carrinho-natal-v1";
@@ -342,7 +342,12 @@ function Finalizar({
   const [telefone, setTelefone] = useState("");
   const [endereco, setEndereco] = useState("");
   const [postcode, setPostcode] = useState("");
-  const [data, setData] = useState(datas[0]?.valor ?? "");
+  // A ceia precisa de pelo menos 24 h de preparo.
+  const livres = datas.filter((d) => Date.parse(d.valor) >= Date.now() + 24 * 3600_000);
+  const dias = [...new Set(livres.map((d) => d.dia ?? d.valor.slice(0, 10)))];
+  const [dia, setDia] = useState("");
+  const [data, setData] = useState("");
+  const nomeDia = (d: string) => new Date(d + "T12:00:00Z").toLocaleDateString(en ? "en-GB" : "pt-BR", { weekday: "short", timeZone: "UTC" }).replace(".", "");
   const [obs, setObs] = useState("");
   const [cotacao, setCotacao] = useState<Cotacao>(null);
   // Quanto o cliente economiza: promoção dos kits (de/por) + carne extra no preço de kit.
@@ -393,6 +398,7 @@ function Finalizar({
   async function pagar(e: React.FormEvent) {
     e.preventDefault();
     if (!pode) return;
+    if (!data) { setErro(L("Escolha o dia e o horário da entrega.", "Please choose the delivery day and time.")); document.querySelector(".natal-cal")?.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
     setEnviando(true);
     setErro("");
     try {
@@ -456,11 +462,32 @@ function Finalizar({
           </section>
         )}
 
-        <label className="campo">{L("Entrega", "Delivery")}
-          <select value={data} onChange={(e) => setData(e.target.value)} required>
-            {datas.map((d) => <option key={d.valor} value={d.valor}>{t(d.rotulo)}</option>)}
-          </select>
-        </label>
+        <fieldset className="natal-cal">
+          <legend>{L("Quando quer receber a sua encomenda?", "When would you like your order delivered?")}</legend>
+          <div className="natal-cal-dias" role="radiogroup" aria-label={L("Dia", "Day")}>
+            {dias.map((d) => (
+              <button key={d} type="button" role="radio" aria-checked={dia === d} className={dia === d ? "on" : ""} onClick={() => { setDia(d); setData(""); }}>
+                <small>{nomeDia(d)}</small>
+                <b>{Number(d.slice(8, 10))}</b>
+                <small>{L("dez", "Dec")}</small>
+                {d.endsWith("-24") && <i>🎄</i>}
+              </button>
+            ))}
+          </div>
+          {dia && (
+            <div className="natal-cal-horas" role="radiogroup" aria-label={L("Horário", "Time")}>
+              {livres.filter((x) => (x.dia ?? x.valor.slice(0, 10)) === dia).map((x) => {
+                const h = x.hora ?? new Date(x.valor).getUTCHours();
+                return (
+                  <button key={x.valor} type="button" role="radio" aria-checked={data === x.valor} className={data === x.valor ? "on" : ""} onClick={() => setData(x.valor)}>
+                    {en ? `${h > 12 ? h - 12 : h}–${h + 1 > 12 ? h - 11 : h + 1}pm` : `${h}h – ${h + 1}h`}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          {!dia && <p className="dica">{L("Escolha o dia e depois o horário (entregas de 19 a 24/12, das 15h às 23h).", "Pick a day, then a time slot (deliveries 19–24 December, 3pm to 11pm).")}</p>}
+        </fieldset>
         <label className="campo">{L("Nome", "Name")}<input required maxLength={80} value={nome} onChange={(e) => setNome(e.target.value)} autoComplete="name" /></label>
         <label className="campo">{L("Telefone (WhatsApp)", "Mobile number")}<input required type="tel" maxLength={30} value={telefone} onChange={(e) => setTelefone(e.target.value)} autoComplete="tel" /></label>
         <label className="campo">{L("Endereço (número e rua)", "Address (house number and street)")}<input required maxLength={160} value={endereco} onChange={(e) => setEndereco(e.target.value)} autoComplete="street-address" /></label>

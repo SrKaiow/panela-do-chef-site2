@@ -38,6 +38,7 @@ export async function POST(req: Request) {
       b.retirada = false;
       b.pagamento = "cartao";
       if (!CEIA.datas.some((d) => d.valor === b.agendadoPara)) throw new Error("Escolha o dia da entrega da ceia.");
+      if (Date.parse(b.agendadoPara) < Date.now() + 24 * 3600_000) throw new Error("Esse horário já não dá tempo de preparar. Escolha outro dia ou fale com a gente no WhatsApp.");
     }
 
     // Reserva de horário é só para coleta na porta; entrega é sempre "agora", com a cozinha aberta.
