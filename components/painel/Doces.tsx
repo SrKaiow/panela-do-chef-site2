@@ -37,7 +37,7 @@ function mensagem(p: PedidoDoce) {
     ``,
     ...p.doces.map(linhaTexto),
     ``,
-    `Valor: *${gbp(p.valor)}* ${p.pago ? "- já pago no site" : "- pagamento pendente"}`,
+    `Valor: *${gbp(p.valor)}* ${p.pago ? "- já pago" : "- pagamento pendente"}`,
     `Entrega: ${diaEntrega(p.agendadoPara)}`,
   ].join("\n");
 }

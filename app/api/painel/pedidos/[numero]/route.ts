@@ -1,7 +1,7 @@
 import { siteUrl } from "@/lib/site";
 import { NextResponse } from "next/server";
 import { logado } from "@/lib/auth";
-import { STATUS, mudarStatus, marcarPago, marcarAviso, type Status, pedirImpressao, fretePedido, editarItensPedido, pagoPorTransferencia } from "@/lib/db";
+import { STATUS, mudarStatus, marcarPago, marcarAviso, type Status, pedirImpressao, fretePedido, editarItensPedido, pagoPorTransferencia, exec } from "@/lib/db";
 import { getCardapio } from "@/lib/dados";
 import { validarCarrinho } from "@/lib/cardapio";
 import { aoMudarStatus } from "@/lib/avisos";
@@ -48,6 +48,7 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ numero: strin
     await aoMudarStatus(numero, b.status as Status, siteUrl(req));
   }
   if (typeof b.pago === "boolean") await marcarPago(numero, b.pago);
+  if (typeof b.nome === "string" && b.nome.trim()) await exec("UPDATE pedidos SET nome = ? WHERE numero = ?", [b.nome.trim().slice(0, 80), numero]);
   if (b.pagoTransferencia === true) await pagoPorTransferencia(numero);
   if (b.imprimirNaLoja === true) await pedirImpressao(numero);
   if (b.avisoManual === "saiu" || b.avisoManual === "chegando") await marcarAviso(numero, b.avisoManual);
