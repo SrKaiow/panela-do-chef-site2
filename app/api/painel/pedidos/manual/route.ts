@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { logado } from "@/lib/auth";
-import { criarPedido } from "@/lib/db";
+import { criarPedido, salvarPagamentoSquare } from "@/lib/db";
+import { criarPagamentoSquare } from "@/lib/square";
 import { getCardapio } from "@/lib/dados";
 import { validarCarrinho, type LinhaCarrinho } from "@/lib/cardapio";
 
@@ -15,7 +16,9 @@ export async function POST(req: Request) {
   const b = await req.json().catch(() => ({}));
   const nome = String(b.nome ?? "").trim().slice(0, 80);
   const telefone = String(b.telefone ?? "").trim().slice(0, 20);
-  if (!nome || telefone.replace(/\D/g, "").length < 10) return NextResponse.json({ erro: "Nome e telefone." }, { status: 400 });
+  const digitos = telefone.replace(/\D/g, "").length;
+  if (!nome || (digitos > 0 && digitos < 10)) return NextResponse.json({ erro: "Nome e telefone." }, { status: 400 });
+  const cartao = b.pagamento === "cartao";
   const cardapio = await getCardapio();
   const livre = { ...cardapio, itens: cardapio.itens.map((i) => ({ ...i, disponivel: true })) };
   let r;
@@ -33,8 +36,16 @@ export async function POST(req: Request) {
     postcode: retirada ? "" : String(b.postcode ?? "").toUpperCase().slice(0, 10),
     observacao: String(b.observacao ?? "").slice(0, 300) || null,
     itens: r.linhas, subtotal: r.subtotal, taxa, total: r.subtotal + taxa,
-    pagamento: b.pagamento === "cartao" ? "cartao" : "dinheiro", trocoPara: null, pago: !!b.pago,
-    status: "novo", lat: null, lng: null, agendadoPara, distanciaM: null, retirada,
+    pagamento: cartao ? "cartao" : "dinheiro", trocoPara: null, pago: !!b.pago,
+    status: cartao && !b.pago ? "aguardando_pagamento" : "novo", lat: null, lng: null, agendadoPara, distanciaM: null, retirada,
   });
-  return NextResponse.json({ numero, token, total: r.subtotal + taxa, itens: r.linhas });
+  // Cartão: link de pagamento da Square; quando a pessoa pagar, o pedido confirma sozinho (como no site).
+  let link: string | null = null;
+  if (cartao && !b.pago) {
+    const origem = new URL(req.url).origin;
+    const sq = await criarPagamentoSquare({ numero, linhas: r.linhas, taxa, total: r.subtotal + taxa, voltarPara: `${origem}/pedido/${token}?pago=1`, telefone: telefone || undefined, nome });
+    await salvarPagamentoSquare(numero, sq.orderId, sq.url);
+    link = sq.url;
+  }
+  return NextResponse.json({ numero, token, total: r.subtotal + taxa, itens: r.linhas, link });
 }
