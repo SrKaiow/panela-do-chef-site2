@@ -152,7 +152,7 @@ export default function Natal({
           </div>
           <span className="natal-sobre"><span aria-hidden="true">🎅</span> {L("Ceia de Natal · Panela do Chef", "Christmas Feast · Panela do Chef")}</span>
           <h1>{L("Monte o seu kit natalino", "Build your Christmas feast")}</h1>
-          <p>{L("Ceias completas, prontinhas para servir: kits, Chester, peru, pernil, carnes recheadas e porções. Você monta, paga no cartão e a gente entrega no dia.", "Brazilian Christmas dinner, ready to serve: feast kits, Chester, turkey, roast pork, stuffed roasts and sides. You choose, pay by card and we deliver on Christmas Eve.")}</p>
+          <p>{L("Ceias completas, prontinhas para servir: kits, Chester, peru, pernil, carnes recheadas e porções. Você monta, paga no cartão e escolhe o dia da entrega, de 19 a 24/12.", "Brazilian Christmas dinner, ready to serve: feast kits, Chester, turkey, roast pork, stuffed roasts and sides. You choose, pay by card and pick your delivery day, from 19 to 24 December.")}</p>
           <ul className="natal-selos">
             <li>🗓 {L("Encomendas até", "Order by")} <strong>{dataFim} {L("às 22h", "at 10pm")}</strong></li>
             <li>🚚 {L("Entrega", "")} <strong>{L("grátis", "Free delivery")}</strong></li>
