@@ -1195,3 +1195,20 @@ export async function pedidosDoCliente(telefone: string): Promise<PedidoDoClient
       itens: p.itens.map((l) => `${l.qtd}× ${l.nome}`),
     }));
 }
+
+export type PedidoDoDia = { numero: number; token: string; nome: string; telefone: string; endereco: string; postcode: string; retirada: boolean; status: string; total: number; criadoEm: string; saiuEm: string | null; entregueEm: string | null; agendadoPara: string | null; distanciaM: number | null; itens: string[] };
+
+/** Pedidos de um intervalo (feitos, saídos ou entregues nele), em ordem de horário. */
+export async function pedidosNoIntervalo(ini: string, fim: string): Promise<PedidoDoDia[]> {
+  const r = await exec(
+    `SELECT * FROM pedidos WHERE status != 'aguardando_pagamento' AND (
+       (criado_em >= ? AND criado_em < ?) OR (saiu_em >= ? AND saiu_em < ?) OR (entregue_em >= ? AND entregue_em < ?) OR (agendado_para >= ? AND agendado_para < ?)
+     ) ORDER BY criado_em ASC LIMIT 300`,
+    [ini, fim, ini, fim, ini, fim, ini, fim],
+  );
+  return r.rows.map((x) => linhaParaPedido(x as Record<string, unknown>)).map((p) => ({
+    numero: p.numero, token: p.token, nome: p.nome, telefone: p.telefone, endereco: p.endereco, postcode: p.postcode, retirada: !!p.retirada,
+    status: p.status, total: p.total, criadoEm: p.criadoEm, saiuEm: p.saiuEm ?? null, entregueEm: p.entregueEm ?? null,
+    agendadoPara: p.agendadoPara ?? null, distanciaM: p.distanciaM ?? null, itens: p.itens.map((l) => `${l.qtd}× ${l.nome}`),
+  }));
+}

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { logado } from "@/lib/auth";
-import { listarClientes, pedidosDoCliente, registrarResgate } from "@/lib/db";
+import { listarClientes, pedidosDoCliente, pedidosNoIntervalo, registrarResgate } from "@/lib/db";
+import { instanteLondres } from "@/lib/horario";
 import { lerFidelidade, salvarFidelidade } from "@/lib/fidelidade";
 
 export const dynamic = "force-dynamic";
@@ -9,6 +10,14 @@ const sair = () => NextResponse.json({ erro: "Entre de novo." }, { status: 401 }
 
 export async function GET(req: Request) {
   if (!(await logado("painel"))) return sair();
+  const dia = new URL(req.url).searchParams.get("dia");
+  if (dia && /^\d{4}-\d{2}-\d{2}$/.test(dia)) {
+    const [a, m, d] = dia.split("-").map(Number);
+    const amanha = new Date(Date.UTC(a, m - 1, d + 1));
+    const ini = instanteLondres(a, m, d, 0).toISOString();
+    const fim = instanteLondres(amanha.getUTCFullYear(), amanha.getUTCMonth() + 1, amanha.getUTCDate(), 0).toISOString();
+    return NextResponse.json({ pedidos: await pedidosNoIntervalo(ini, fim) });
+  }
   const tel = new URL(req.url).searchParams.get("historico");
   if (tel) return NextResponse.json({ pedidos: await pedidosDoCliente(tel) });
   const fidelidade = await lerFidelidade();

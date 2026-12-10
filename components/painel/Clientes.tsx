@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Cliente, EstatisticasVisitas } from "@/lib/db";
 import type { Fidelidade } from "@/lib/fidelidade";
 import HistoricoCliente from "./HistoricoCliente";
+import BuscaPorData from "./BuscaPorData";
 
 const gbp = (p: number) => "£" + (p / 100).toFixed(2);
 const dataCurta = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "Europe/London" });
@@ -186,6 +187,8 @@ export function Clientes({ avisar }: { avisar: (a: { tipo: "ok" | "erro"; texto:
           <button className="sq-btn" onClick={() => { setRascunho({ meta: String(meta), brinde: fid?.brinde ?? "", minimo: String(fid?.minimo ?? 10), voucher: fid?.voucher ?? "" }); setEditando(true); }}>Mudar regra</button>
         )}
       </section>
+
+      <BuscaPorData />
 
       <div className="sq-filtros">
         <label className="sq-busca">
