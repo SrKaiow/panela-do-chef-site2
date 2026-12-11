@@ -23,7 +23,7 @@ const CHAVE_CLIENTE = "panela-cliente";
 const SECOES: { prefixo: string; titulo: string; sub: string; tituloEn: string; subEn: string; porKg?: boolean; doces?: boolean }[] = [
   { prefixo: "natal-kit-", titulo: "Kits completos", sub: "A ceia completa, já com as carnes. Escolha pelo número de pessoas e, se quiser, adicione mais carne.", tituloEn: "Complete feast kits", subEn: "The whole Christmas dinner, meat included. Pick by the number of guests and add extra meat if you like." },
   { prefixo: "natal-doce-", titulo: "Doces de Natal", sub: "A ceia não termina sem sobremesa: chocotone, pudim, morango na travessa, mousses e brigadeiros.", tituloEn: "Christmas desserts", subEn: "No feast is complete without dessert: chocotone, pudim, strawberry trifle, mousses and brigadeiros.", doces: true },
-  { prefixo: "natal-recheado-", titulo: "Recheados de Natal", sub: "Preço por kg: no + e − você escolhe quantos kg. Nos recheados, escolha o recheio: calabresa, bacon, queijo, cenoura, linguicinha ou o tempero do Chef.", tituloEn: "Stuffed Christmas roasts", subEn: "Priced per kg: use + and − to choose how many kg. For stuffed roasts, pick the filling: calabresa sausage, bacon, cheese, carrot, pork sausage or the Chef's seasoning.", porKg: true },
+  { prefixo: "natal-recheado-", titulo: "Recheados de Natal", sub: "Preço por kg: no + e − você escolhe quantos kg. Lagarto, picanha e frango recheado são vendidos por peça inteira (~2,5kg), para a carne ficar suculenta. Nos recheados, escolha o recheio: calabresa, bacon, queijo, cenoura, linguicinha ou o tempero do Chef.", tituloEn: "Stuffed Christmas roasts", subEn: "Priced per kg: use + and − to choose how many kg. Silverside, picanha and stuffed chicken are sold as a whole piece (~2.5kg) so they stay juicy. For stuffed roasts, pick the filling: calabresa sausage, bacon, cheese, carrot, pork sausage or the Chef's seasoning.", porKg: true },
   { prefixo: "natal-porcao-", titulo: "Porções extras", sub: "Quer mais acompanhamento? Some à sua ceia.", tituloEn: "Extra sides", subEn: "Want more sides? Add them to your feast." },
 ];
 
@@ -276,7 +276,7 @@ export default function Natal({
                         <span className={"natal-preco" + (semPreco(cardapio, i) ? " a-definir" : "")}>
                           {kits && i.precoAntigo ? <small className="natal-por">{L("por apenas", "now only")}</small> : null}
                           {semPreco(cardapio, i) ? (s.porKg ? L("Sob consulta", "On request") : L("Preço a definir", "Price TBC")) : formatar(precoUnitario(cardapio, i, {}))}
-                          {s.porKg && !semPreco(cardapio, i) && <small>/kg</small>}
+                          {s.porKg && !semPreco(cardapio, i) && <small>{i.pecaKg ? L(`/peça ~${String(i.pecaKg).replace(".", ",")}kg`, `/piece ~${i.pecaKg}kg`) : "/kg"}</small>}
                           {i.precoAntigo ? <s className="natal-antigo">{formatar(Math.round(i.precoAntigo * 100))}</s> : null}
                         </span>
                         <span className="natal-mais" aria-hidden="true">+</span>
@@ -434,7 +434,7 @@ function Finalizar({
           {linhas.map(({ l, it, unit, det }) => (
             <li key={l.chave} className="linha">
               <div>
-                <span className="nome">{l.itemId.startsWith("natal-recheado-") ? `${l.qtd}kg` : `${l.qtd}×`} {it ? t(it.nome) : l.itemId}</span>
+                <span className="nome">{l.itemId.startsWith("natal-recheado-") && !it?.pecaKg ? `${l.qtd}kg` : `${l.qtd}×`} {it ? t(it.nome) : l.itemId}</span>
                 {det && <span className="dica"> · {t(det)}</span>}
               </div>
               <div className="natal-linha-dir">

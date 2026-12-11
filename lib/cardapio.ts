@@ -47,6 +47,8 @@ export function extrasPagos(cardapio: Cardapio, e: Escolha, escolhidos: string[]
   return Math.max(0, semPreco - e.gratis);
 }
 export type Item = {
+  /** Vendido por peça inteira de mais ou menos este tanto de kg (em vez de por kg). */
+  pecaKg?: number;
   id: string;
   nome: string;
   categoria: string;

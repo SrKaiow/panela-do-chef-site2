@@ -28,7 +28,9 @@ function carnesDoPedido(itens: LinhaPedido[]): LinhaCarne[] {
   const out: LinhaCarne[] = [];
   for (const l of itens) {
     if (ehCarneNatal(l.itemId)) {
-      out.push({ nome: l.nome, kg: l.qtd, detalhes: l.detalhes, origem: null });
+      // Peça inteira (~2,5kg): o nome do item diz o peso aproximado de cada peça.
+      const peca = l.nome.match(/peça inteira ~?([\d,.]+)\s*kg/i);
+      out.push({ nome: l.nome, kg: peca ? l.qtd * Number(peca[1].replace(",", ".")) : l.qtd, detalhes: l.detalhes, origem: null });
     } else if (ehKitNatal(l.itemId)) {
       const extra = l.detalhes.find((d) => /mais carne/i.test(d.split(":")[0]) && d.includes(": "));
       if (!extra) continue;
