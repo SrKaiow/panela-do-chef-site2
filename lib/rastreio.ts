@@ -1,6 +1,6 @@
 import { entregaAtualDe, lerLocal, listarPorStatus, ordemParadas, pedidosNaFrente, type Pedido, type Status } from "./db";
 import { distanciaMetros, direcaoGraus, minutosAte } from "./entrega";
-import { rotaCarro } from "./rota";
+import { rotaCarro, rotaEstimada } from "./rota";
 import { getAjustes } from "./dados";
 
 export type AoVivo = {
@@ -28,6 +28,8 @@ export type AoVivo = {
   naFila: boolean;
   /** "Your stop": em que parada do carro está este pedido (1 = a próxima) e quantas paradas há no total. */
   parada: number | null;
+  /** Na fila: posição aproximada do carro (~300 m, para não mostrar a casa de outro cliente). */
+  entregadorPerto: { lat: number; lng: number; atualizadoEm: string } | null;
   totalParadas: number | null;
   /** Imprevisto avisado pelo entregador (só enquanto o pedido está no carro). */
   imprevisto: { motivo: string; minutos: number; em: string; lat: number | null; lng: number | null } | null;
@@ -108,7 +110,33 @@ export async function situacaoAoVivo(p: Pedido): Promise<AoVivo> {
     }
   }
 
-  if (naFila || (p.retirada && p.status === "saiu")) previsao = null;
+  let entregadorPerto: AoVivo["entregadorPerto"] = null;
+  if (naFila) {
+    const local = await lerLocal();
+    const recente = local && Date.now() - new Date(local.atualizadoEm).getTime() < 45 * 60 * 1000 ? local : null;
+    if (recente) {
+      const g = 0.003; // grade de ~300 m
+      entregadorPerto = { lat: Math.round(recente.lat / g) * g, lng: Math.round(recente.lng / g) * g, atualizadoEm: recente.atualizadoEm };
+    }
+    // Tempo estimado mesmo na fila: do carro, passando pelas paradas da frente (≈3 min em cada), até esta casa.
+    if (parada != null && destino) {
+      const noCarro = (await listarPorStatus(["saiu"])).filter((x) => !x.retirada);
+      const ordem = ordemParadas(noCarro, recente ?? cozinha);
+      const frente = noCarro.filter((x) => (ordem.get(x.numero) ?? 99) < parada! && x.lat != null && x.lng != null)
+        .sort((a, b) => ordem.get(a.numero)! - ordem.get(b.numero)!);
+      let ponto: { lat: number; lng: number } = recente ?? cozinha;
+      let total = 0;
+      for (const x of frente) {
+        total += rotaEstimada(ponto, { lat: x.lat!, lng: x.lng! }, vel).minutos + 3;
+        ponto = { lat: x.lat!, lng: x.lng! };
+      }
+      total += rotaEstimada(ponto, destino, vel).minutos + extra;
+      minutos = Math.max(1, Math.round(total));
+      previsao = new Date(Date.now() + minutos * 60000).toISOString();
+    }
+  }
+
+  if (p.retirada && p.status === "saiu") previsao = null;
 
   return {
     status: p.status,
@@ -131,6 +159,7 @@ export async function situacaoAoVivo(p: Pedido): Promise<AoVivo> {
     naFila,
     parada,
     totalParadas,
+    entregadorPerto,
     imprevisto: p.retirada ? null : imprevisto,
     retirada: p.retirada,
     postcodeCozinha: a.entrega.cozinha.postcode,

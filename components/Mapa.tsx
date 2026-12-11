@@ -47,7 +47,15 @@ const MOTO = `
 
 const pino = (classe: string, conteudo: string) => `<div class="pino ${classe}">${conteudo}</div>`;
 
-export default function Mapa({ entregador, destino, cozinha, alerta }: { entregador: Entregador | null; destino: Ponto | null; cozinha?: Ponto | null; alerta?: (Ponto & { icone: string }) | null }) {
+export default function Mapa({ entregador, destino, cozinha, alerta, bolha, detalhe, semLinha }: {
+  entregador: Entregador | null; destino: Ponto | null; cozinha?: Ponto | null; alerta?: (Ponto & { icone: string }) | null;
+  /** Balão fixo em cima do carro (ex.: "2 paradas de você"), como na Amazon. */
+  bolha?: string | null;
+  /** Texto que abre ao tocar no carro. */
+  detalhe?: string | null;
+  /** Sem a linha tracejada até a casa (o carro ainda está em outra entrega). */
+  semLinha?: boolean;
+}) {
   const marcaAlerta = useRef<any>(null);
   const caixa = useRef<HTMLDivElement>(null);
   const mapa = useRef<any>(null);
@@ -118,15 +126,30 @@ export default function Mapa({ entregador, destino, cozinha, alerta }: { entrega
           keyboard: false,
         }).addTo(mapa.current);
         posAtual.current = { lat: entregador.lat, lng: entregador.lng };
-        if (destino) {
-          linha.current = L.polyline([[entregador.lat, entregador.lng], [destino.lat, destino.lng]], {
-            color: "#FFD814", weight: 4, opacity: 0.85, dashArray: "2 10", lineCap: "round",
-          }).addTo(mapa.current);
-        }
       } else {
         deslizar({ lat: entregador.lat, lng: entregador.lng });
       }
       girar(entregador.direcao);
+      // Linha tracejada só quando o carro vem para esta casa.
+      if (destino && !semLinha && !linha.current) {
+        const de = posAtual.current ?? entregador;
+        linha.current = L.polyline([[de.lat, de.lng], [destino.lat, destino.lng]], {
+          color: "#FFD814", weight: 4, opacity: 0.85, dashArray: "2 10", lineCap: "round",
+        }).addTo(mapa.current);
+      } else if (semLinha && linha.current) {
+        linha.current.remove();
+        linha.current = null;
+      }
+      // Balão "N paradas de você" e o texto ao tocar.
+      if (bolha) {
+        if (moto.current.getTooltip()) moto.current.setTooltipContent(bolha);
+        else moto.current.bindTooltip(bolha, { permanent: true, direction: "top", offset: [0, -22], className: "bolha-paradas", interactive: true });
+      } else if (moto.current.getTooltip()) moto.current.unbindTooltip();
+      if (detalhe) {
+        if (moto.current.getPopup()) moto.current.setPopupContent(detalhe);
+        else moto.current.bindPopup(detalhe, { className: "popup-paradas", offset: [0, -18], closeButton: false, maxWidth: 240 });
+        moto.current.getTooltip()?.getElement?.()?.addEventListener("click", () => moto.current?.openPopup());
+      } else if (moto.current.getPopup()) moto.current.unbindPopup();
     }
     // Imprevisto (trânsito, acidente, obras): mancha vermelha no lugar avisado pelo entregador.
     if (marcaAlerta.current) { marcaAlerta.current.remove(); marcaAlerta.current = null; }
@@ -152,7 +175,7 @@ export default function Mapa({ entregador, destino, cozinha, alerta }: { entrega
     const L = (window as any).L;
     if (L) atualizar(L);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [entregador?.lat, entregador?.lng, entregador?.direcao, destino?.lat, destino?.lng, alerta?.lat, alerta?.lng, alerta?.icone]);
+  }, [entregador?.lat, entregador?.lng, entregador?.direcao, destino?.lat, destino?.lng, alerta?.lat, alerta?.lng, alerta?.icone, bolha, detalhe, semLinha]);
 
   return <div ref={caixa} className="mapa" role="img" aria-label="Mapa com o carro do entregador, a cozinha e o seu endereço" />;
 }

@@ -229,6 +229,8 @@ export default function Rastreio({ token, inicial, nome, jaAvaliado, en = false 
 
   const atual = ORDEM.indexOf(ao.status);
   const m = manchete(ao);
+  /** Quantas entregas o carro faz antes desta ("N stops away"). */
+  const faltam = ao.parada != null ? ao.parada - 1 : null;
   const minutosPrevisao = ao.previsao ? Math.max(1, Math.round((new Date(ao.previsao).getTime() - Date.now()) / 60000)) : null;
   const etapas: { id: Status; nome: string; em: string | null }[] = [
     { id: "novo", nome: x("Pedido enviado"), em: ao.criadoEm },
@@ -358,7 +360,7 @@ export default function Rastreio({ token, inicial, nome, jaAvaliado, en = false 
                 ))}
               </div>
             )}
-            <span>{en ? `Stop ${ao.parada} of ${ao.totalParadas} · updates live` : `Parada ${ao.parada} de ${ao.totalParadas} · atualiza sozinho`}</span>
+            <span>{en ? `Stop ${ao.parada} of ${ao.totalParadas}` : `Parada ${ao.parada} de ${ao.totalParadas}`}{minutosPrevisao != null ? (en ? ` · about ${minutosPrevisao} min` : ` · aproximadamente ${minutosPrevisao} min`) : ""}{en ? " · updates live" : " · atualiza sozinho"}</span>
           </div>
         </div>
       )}
@@ -420,11 +422,22 @@ export default function Rastreio({ token, inicial, nome, jaAvaliado, en = false 
                   ? `O entregador está a ${km(ao.distancia)}${ao.minutos != null ? ` · cerca de ${Math.max(1, Math.round(ao.minutos))} min` : ""}`
                   : x("O entregador está a caminho")
                 : ao.naFila
-                  ? x("O entregador está terminando outra entrega. Você é um dos próximos.")
+                  ? (faltam != null && faltam >= 2
+                    ? en ? `The driver is ${faltam} stops away` : `O entregador está a ${faltam} paradas de você`
+                    : en ? "You're next! The driver is finishing a delivery nearby" : "Você será a próxima! O entregador está finalizando uma entrega por perto")
+                    + (minutosPrevisao != null ? (en ? ` · about ${minutosPrevisao} min` : ` · aproximadamente ${minutosPrevisao} min`) : "")
                   : x("Aguardando a localização do entregador...")}
             </strong>
           </div>
-          <Mapa entregador={ao.entregador} destino={ao.destino} cozinha={ao.cozinha} alerta={ao.imprevisto?.lat != null ? { lat: ao.imprevisto.lat, lng: ao.imprevisto.lng!, icone: ICONE_IMPREVISTO[ao.imprevisto.motivo] ?? "⚠️" } : null} />
+          <Mapa
+            bolha={ao.naFila ? (faltam != null && faltam >= 2 ? (en ? `${faltam} stops away` : `A ${faltam} paradas de você`) : (en ? "You're next!" : "Você será a próxima!")) + (minutosPrevisao != null ? ` · ~${minutosPrevisao} min` : "") : ao.entregador ? (en ? "On the way to you" : "Indo até você") : null}
+            detalhe={ao.naFila
+              ? faltam != null && faltam >= 2
+                ? (en ? `The driver is around here making deliveries. There are ${faltam} stops before yours.` : `O entregador está por esta região fazendo entregas. Faltam ${faltam} paradas antes da sua.`)
+                : (en ? "The driver is around here finishing a delivery. Yours is next!" : "O entregador está por esta região finalizando uma entrega. A próxima é a sua!")
+              : null}
+            semLinha={ao.naFila}
+            entregador={ao.entregador ?? ao.entregadorPerto} destino={ao.destino} cozinha={ao.cozinha} alerta={ao.imprevisto?.lat != null ? { lat: ao.imprevisto.lat, lng: ao.imprevisto.lng!, icone: ICONE_IMPREVISTO[ao.imprevisto.motivo] ?? "⚠️" } : null} />
           {podeNotificar && !notificar && (
             <button type="button" className="secundario" onClick={pedirNotificacao}>
               {x("Me avise aqui também quando estiver chegando")}
