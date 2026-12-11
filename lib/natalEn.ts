@@ -48,7 +48,7 @@ const D: Record<string, string> = {
   "Picanha recheada": "Stuffed picanha",
   "Lagarto recheado": "Stuffed silverside (lagarto)",
   "peça inteira ~2,5kg": "whole piece ~2.5kg",
-  "Peça inteira de aproximadamente 2,5kg, recheada e temperada. Serve de 6 a 8 pessoas.": "Whole piece of about 2.5kg, stuffed and seasoned. Serves 6 to 8.",
+  "Peça inteira de aproximadamente 2,5kg, recheada e temperada.": "Whole piece of about 2.5kg, stuffed and seasoned.",
   "Cupim inteiro marinado": "Whole marinated beef hump (cupim)",
   "Preço por kg: escolha quantos kg no + e −.": "Price per kg: use + and − to choose how many kg.",
   "Sob consulta: fale com a gente no WhatsApp.": "Price on request: message us on WhatsApp.",
