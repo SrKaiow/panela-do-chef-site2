@@ -3,7 +3,7 @@ import { emPence, validarCarrinho } from "@/lib/cardapio";
 import { getAjustes, getCardapio, cartaoConfigurado, provedorCartao } from "@/lib/dados";
 import { criarPagamentoSquare } from "@/lib/square";
 import { estadoLoja, horariosParaAgendar } from "@/lib/horario";
-import { avisoAtivo, pausaEfetiva } from "@/lib/ajustes";
+import { avisoAtivo, pausaEfetiva, soColetaAtiva } from "@/lib/ajustes";
 import { criarPedido, salvarPagamentoSquare, salvarSessaoStripe } from "@/lib/db";
 import { stripe } from "@/lib/stripe";
 import { siteUrl } from "@/lib/site";
@@ -47,6 +47,7 @@ export async function POST(req: Request) {
     if (natal) {
       // encomenda: não depende da cozinha estar aberta agora
     } else if (b.retirada !== true) {
+      if (soColetaAtiva(ajustes)) throw new Error("Hoje estamos funcionando somente com coleta. Escolha \"Coletar\" e retire o seu pedido na porta.");
       if (!estado.aberto) throw new Error("A entrega é só com a cozinha aberta. Para deixar reservado para mais tarde, escolha \"Coletar\".");
     } else if (typeof b.agendadoPara === "string" && b.agendadoPara) {
       const valido = horariosParaAgendar(ajustes.horarios, new Date(), 2, avisoAtivo(ajustes)?.ate).some((h) => h.valor === b.agendadoPara);

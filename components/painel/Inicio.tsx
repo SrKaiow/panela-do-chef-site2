@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { Cardapio } from "@/lib/cardapio";
-import { DIAS, avisoAtivo, pausaEfetiva, type Ajustes } from "@/lib/ajustes";
+import { DIAS, avisoAtivo, pausaEfetiva, soColetaAtiva, type Ajustes } from "@/lib/ajustes";
 import { emLondres, estadoLoja } from "@/lib/horario";
 import type { Pedido } from "@/lib/db";
 import type { Salvar } from "./Admin";
@@ -51,6 +51,19 @@ export default function Inicio({ cardapio, ajustes, salvarAjustes, ir }: { carda
     setSalvando(false);
   }
 
+  const soColeta = soColetaAtiva(ajustes);
+  async function alternarSoColeta() {
+    setSalvando(true);
+    if (soColeta) await salvarAjustes({ ...ajustes, soColeta: null });
+    else {
+      // Liga até o fim do dia de hoje (meia-noite de Londres).
+      const [y, m, d] = new Date().toLocaleDateString("en-CA", { timeZone: "Europe/London" }).split("-").map(Number);
+      const ate = new Date(Date.UTC(y, m - 1, d + 1) - londresOffsetMs());
+      await salvarAjustes({ ...ajustes, soColeta: { de: new Date().toISOString(), ate: ate.toISOString() } });
+    }
+    setSalvando(false);
+  }
+
   const diaHoje = new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/London" });
 
   return (
@@ -77,6 +90,21 @@ export default function Inicio({ cardapio, ajustes, salvarAjustes, ir }: { carda
         </div>
         <button className={"sq-btn " + (fechadaPorVoce ? "sq-btn-primario" : "sq-btn-perigo")} onClick={alternarPausa} disabled={salvando}>
           {fechadaPorVoce ? (aviso ? "Tirar o aviso e reabrir" : "Reabrir a cozinha") : "Fechar a cozinha agora"}
+        </button>
+      </section>
+
+      <section className={"sq-cartao sq-loja " + (soColeta ? "fechada" : "aberta")}>
+        <div>
+          <span className="sq-rotulo">Delivery</span>
+          <strong>{soColeta ? "Hoje só coleta · delivery desligado" : "Delivery ligado"}</strong>
+          <span className="sq-sub">
+            {soColeta && ajustes.soColeta
+              ? `O site mostra "Hoje somente coleta" e não aceita entrega até ${new Date(ajustes.soColeta.ate).toLocaleString("pt-BR", { weekday: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" })}. Depois volta sozinho.`
+              : "Dia de evento? Deixe só coleta: o cliente pede pelo site e retira na porta. Volta sozinho à meia-noite."}
+          </span>
+        </div>
+        <button className={"sq-btn " + (soColeta ? "sq-btn-primario" : "sq-btn-perigo")} onClick={alternarSoColeta} disabled={salvando}>
+          {soColeta ? "Ligar o delivery de novo" : "Só coleta hoje"}
         </button>
       </section>
 
@@ -143,4 +171,12 @@ export default function Inicio({ cardapio, ajustes, salvarAjustes, ir }: { carda
       </div>
     </div>
   );
+}
+
+/** Diferença entre Londres e UTC agora (0 no inverno, 1 h no verão). */
+function londresOffsetMs() {
+  const agora = new Date();
+  const l = new Date(agora.toLocaleString("en-US", { timeZone: "Europe/London" }));
+  const u = new Date(agora.toLocaleString("en-US", { timeZone: "UTC" }));
+  return l.getTime() - u.getTime();
 }

@@ -8,6 +8,7 @@ import { NaCozinha, SobreChef } from "@/components/Historia";
 import { getAjustes, getCardapio, provedorCartao } from "@/lib/dados";
 import { avisoAtivo, pausaEfetiva, publicos, telefoneBonito, whatsappInternacional } from "@/lib/ajustes";
 import AvisoFechadoHoje from "@/components/AvisoFechadoHoje";
+import SoColeta from "@/components/SoColeta";
 import { estadoLoja, horariosParaAgendar } from "@/lib/horario";
 
 import Avaliacoes, { type Depoimento } from "@/components/Avaliacoes";
@@ -41,6 +42,7 @@ export default async function Home() {
 
   return (
     <>
+      {loja.soColeta && <SoColeta />}
       <ContarVisita />
       <PessoasOnline />
       <PedidoAndamento />

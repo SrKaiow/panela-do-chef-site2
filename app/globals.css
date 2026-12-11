@@ -1239,3 +1239,10 @@ img.af-boneco { width: 58px; height: 58px; flex: none; border-radius: 50%; objec
 .leaflet-tooltip.bolha-paradas::before { border-top-color: #fff; }
 .popup-paradas .leaflet-popup-content-wrapper { border-radius: 14px; font: 600 13px/1.35 var(--fonte-texto); }
 .popup-paradas .leaflet-popup-content { margin: 10px 14px; }
+
+/* Dia só de coleta */
+.so-coleta-faixa { position: sticky; top: 0; z-index: 60; display: grid; gap: 2px; text-align: center; padding: 10px 14px; background: var(--ouro); color: #000; }
+.so-coleta-faixa strong { font-size: 1rem; font-weight: 900; }
+.so-coleta-faixa span { font-size: .82rem; font-weight: 600; }
+.so-coleta-aviso { display: grid; gap: 4px; padding: 12px 14px; border-radius: 14px; background: color-mix(in srgb, var(--ouro) 16%, transparent); border: 1px solid var(--ouro); }
+.so-coleta-aviso span { font-size: .85rem; opacity: .85; }

@@ -497,7 +497,7 @@ function FolhaCarrinho({
   const [cotacao, setCotacao] = useState<Cotacao | null>(null);
   const [cotando, setCotando] = useState(false);
   /** Entrega em casa ou o cliente vem buscar na porta (sem taxa). */
-  const [modo, setModo] = useState<"entrega" | "coleta">("entrega");
+  const [modo, setModo] = useState<"entrega" | "coleta">(loja.soColeta ? "coleta" : "entrega");
   const coleta = modo === "coleta";
   /** Coleta: localização do celular conferida (precisa estar dentro do raio). */
   const [local, setLocal] = useState<{ lat: number; lng: number; milhas: number } | null>(null);
@@ -702,14 +702,20 @@ function FolhaCarrinho({
         <form onSubmit={enviar} style={{ display: "grid", gap: 14 }}>
           {/* campo-isca contra robôs: escondido de pessoas */}
           <input className="isca" tabIndex={-1} autoComplete="off" aria-hidden="true" name="site" value={form.site} onChange={mudar("site")} />
-          <div className="modo-entrega" role="radiogroup" aria-label="Entrega ou coleta">
+          {loja.soColeta && (
+            <div className="so-coleta-aviso" role="status">
+              <strong>🛍️ Hoje estamos funcionando somente com coleta</strong>
+              <span>O delivery está desligado hoje. Faça o pedido e retire na porta (Epsom, KT17 1JW). Pague com cartão aqui no site ou na hora da coleta.</span>
+            </div>
+          )}
+          {!loja.soColeta && <div className="modo-entrega" role="radiogroup" aria-label="Entrega ou coleta">
             <button type="button" role="radio" aria-checked={!coleta} className={!coleta ? "ligado" : ""} onClick={() => setModo("entrega")}>
               Entrega<small>levamos até você</small>
             </button>
             <button type="button" role="radio" aria-checked={coleta} className={coleta ? "ligado" : ""} onClick={() => setModo("coleta")}>
               Coletar<small>na porta · sem taxa</small>
             </button>
-          </div>
+          </div>}
           <label className="campo" htmlFor="f-nome">Nome
             <input id="f-nome" required maxLength={80} autoComplete="name" value={form.nome} onChange={mudar("nome")} />
           </label>
