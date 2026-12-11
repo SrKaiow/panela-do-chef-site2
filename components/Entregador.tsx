@@ -24,6 +24,9 @@ type PedidoRota = {
   temCoordenadas: boolean;
   /** A entrega que está sendo feita agora (o cliente vê o carro e recebe o aviso de 1 min). */
   atual: boolean;
+  /** Parada do carro (1 = a próxima), na mesma ordem que o cliente vê. */
+  parada?: number | null;
+  totalParadas?: number;
   atraso: { minutos: number; motivo: string; em: string } | null;
   waSaiu: string;
   waChegando: string;
@@ -242,7 +245,7 @@ export default function Entregador() {
   }
 
   const prontos = pedidos.filter((p) => p.status !== "saiu");
-  const emRota = pedidos.filter((p) => p.status === "saiu").sort((a, b) => Number(b.atual) - Number(a.atual) || (a.distancia ?? 1e9) - (b.distancia ?? 1e9));
+  const emRota = pedidos.filter((p) => p.status === "saiu").sort((a, b) => Number(b.atual) - Number(a.atual) || (a.parada ?? 1e9) - (b.parada ?? 1e9) || (a.distancia ?? 1e9) - (b.distancia ?? 1e9));
   const segundos = ultimoEnvio ? Math.round((agora - ultimoEnvio) / 1000) : null;
 
   return (
@@ -309,7 +312,7 @@ export default function Entregador() {
             <article key={p.numero} className={"pedido st-saiu" + (pertinho ? " pertinho" : "")}>
               <header>
                 <div>
-                  <h2>#{p.numero} · {p.nome}</h2>
+                  <h2>{p.parada != null && <span className="parada-tag">Parada {p.parada}{p.totalParadas ? `/${p.totalParadas}` : ""}</span>}#{p.numero} · {p.nome}</h2>
                   <span className="sub">{p.endereco}, <strong>{p.postcode}</strong></span>
                 </div>
                 {p.distancia != null && (
@@ -350,7 +353,7 @@ export default function Entregador() {
               )}
               {p.avisadoChegando && <div className="ok-aviso">Cliente avisado que você está chegando ✓</div>}
 
-              {p.atual ? <div className="ok-aviso">🚗 Indo para este cliente agora · ele vê você no mapa</div> : <div className="sub">Esperando a vez · o cliente ainda não vê o carro</div>}
+              {p.atual ? <div className="ok-aviso">🚗 Indo para este cliente agora · ele vê você no mapa</div> : <div className="sub">Esperando a vez · o cliente vê que é a parada {p.parada ?? "?"}</div>}
 
               <footer>
                 {p.atual ? (

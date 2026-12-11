@@ -546,6 +546,42 @@ export function entregaAtualDe(lista: Pedido[]): number | null {
   return noCarro.length === 1 ? noCarro[0].numero : null;
 }
 
+/**
+ * Ordem das paradas do carro (como "your stop" da Amazon): a entrega atual é a parada 1;
+ * as outras seguem pela mais perto da anterior. Sem localização vão para o fim.
+ */
+export function ordemParadas(lista: Pedido[], partida: { lat: number; lng: number } | null): Map<number, number> {
+  const noCarro = lista.filter((p) => p.status === "saiu" && !p.retirada);
+  const atual = entregaAtualDe(noCarro);
+  const ordem: Pedido[] = [];
+  let resto = [...noCarro].sort((a, b) => a.numero - b.numero);
+  let ponto = partida;
+  if (atual != null) {
+    const a = resto.find((p) => p.numero === atual)!;
+    ordem.push(a);
+    resto = resto.filter((p) => p !== a);
+    if (a.lat != null && a.lng != null) ponto = { lat: a.lat, lng: a.lng };
+  }
+  const d = (x: { lat: number; lng: number }, y: { lat: number; lng: number }) => {
+    const r = Math.PI / 180, k = Math.cos(((x.lat + y.lat) / 2) * r);
+    return ((x.lat - y.lat) ** 2 + ((x.lng - y.lng) * k) ** 2);
+  };
+  const comLocal = resto.filter((p) => p.lat != null && p.lng != null);
+  const semLocal = resto.filter((p) => p.lat == null || p.lng == null);
+  while (comLocal.length) {
+    let i = 0;
+    if (ponto) {
+      let melhor = Infinity;
+      comLocal.forEach((p, j) => { const v = d(ponto!, { lat: p.lat!, lng: p.lng! }); if (v < melhor) { melhor = v; i = j; } });
+    }
+    const [p] = comLocal.splice(i, 1);
+    ordem.push(p);
+    ponto = { lat: p.lat!, lng: p.lng! };
+  }
+  ordem.push(...semLocal);
+  return new Map(ordem.map((p, i) => [p.numero, i + 1]));
+}
+
 /** Imprevisto no caminho: soma minutos em todos os pedidos que estão no carro (todos vão atrasar). */
 export async function registrarAtraso(minutos: number, motivo: string, onde: { lat: number; lng: number } | null) {
   await exec(

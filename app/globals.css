@@ -1217,3 +1217,19 @@ img.af-boneco { width: 58px; height: 58px; flex: none; border-radius: 50%; objec
 .natal-cal-horas button { padding: 10px 4px; border-radius: 10px; border: 1.5px solid var(--linha); background: var(--bg); color: var(--texto); font: inherit; font-weight: 700; font-size: .85rem; cursor: pointer; }
 .natal-cal button.on { background: var(--ouro); border-color: var(--ouro); color: #000; }
 .natal-cal button.on small { color: #000; }
+
+/* "Your stop" (página do pedido) */
+.paradas { display: flex; align-items: center; gap: 16px; padding: 14px 16px; border-radius: 16px; background: var(--superficie-2); border: 1px solid color-mix(in srgb, var(--ouro) 35%, transparent); }
+.paradas-num { min-width: 78px; padding: 8px 10px; border-radius: 14px; background: var(--ouro); color: var(--noite); display: grid; place-items: center; text-align: center; line-height: 1; }
+.paradas-num small { font-size: .7rem; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; }
+.paradas-num strong { font-family: var(--fonte-titulo); font-size: 2.4rem; font-weight: 400; margin-top: 4px; }
+.paradas-txt { display: grid; gap: 6px; min-width: 0; }
+.paradas-txt > strong { font-size: 1.05rem; }
+.paradas-txt > span { font-size: .8rem; opacity: .7; }
+.paradas-trilha { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.paradas-trilha span { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: .75rem; font-weight: 800; }
+.paradas-trilha .antes { background: color-mix(in srgb, var(--ouro) 25%, transparent); color: var(--ouro); }
+.paradas-trilha .voce { background: var(--ouro); color: var(--noite); width: 32px; height: 32px; font-size: 1rem; }
+.paradas-trilha .depois { border: 1px dashed color-mix(in srgb, currentColor 30%, transparent); opacity: .5; }
+/* Parada no card do entregador */
+.parada-tag { display: inline-block; margin-right: 8px; padding: 2px 9px; border-radius: 999px; background: var(--ouro, #f5c400); color: #111; font-size: .8rem; font-weight: 800; vertical-align: middle; }

@@ -50,7 +50,7 @@ function mancheteBase(ao: AoVivo): { titulo: string; texto: string } {
     case "preparando":
       return { titulo: "A cozinha começou o seu pedido agora", texto: "Tá na panela! Assim que ficar pronto, sai para entrega." };
     case "saiu":
-      if (ao.naFila) return { titulo: "Seu pedido está no carro", texto: "O entregador está fazendo uma entrega antes da sua. Quando ele vier até você, o carro aparece no mapa com o tempo de chegada." };
+      if (ao.naFila) return { titulo: "Seu pedido está no carro", texto: "O entregador está fazendo outras entregas antes da sua. Quando ele vier até você, o carro aparece no mapa com o tempo de chegada." };
       return { titulo: "Saiu para entrega", texto: ao.saiuEm ? `Saiu da cozinha às ${hora(ao.saiuEm)}. Acompanhe o carro no mapa.` : "O entregador está a caminho." };
     case "entregue":
       return { titulo: "Pedido entregue", texto: "Bom apetite! Obrigado por pedir na Panela do Chef." };
@@ -59,7 +59,7 @@ function mancheteBase(ao: AoVivo): { titulo: string; texto: string } {
   }
 }
 
-const EN: Record<string, string> = {"Pedido reservado!": "Order booked!", "Pedido enviado para a cozinha": "Order sent to the kitchen", "Aguardando o Chef aceitar. Leva só um instante.": "Waiting for the Chef to accept. It only takes a moment.", "Pedido aceito!": "Order accepted!", "O Chef aceitou o seu pedido. Já já a cozinha começa.": "The Chef has accepted your order. The kitchen will start shortly.", "A cozinha começou o seu pedido agora": "The kitchen has started your order", "Tá na panela! Assim que ficar pronto, sai para entrega.": "It's cooking! As soon as it's ready, it goes out for delivery.", "Seu pedido está no carro": "Your order is in the car", "O entregador está fazendo uma entrega antes da sua. Quando ele vier até você, o carro aparece no mapa com o tempo de chegada.": "The driver is making one delivery before yours. When he heads to you, the car shows on the map with the arrival time.", "Saiu para entrega": "Out for delivery", "O entregador está a caminho.": "The driver is on the way.", "Pedido entregue": "Order delivered", "Bom apetite! Obrigado por pedir na Panela do Chef.": "Enjoy your meal! Thank you for ordering from Panela do Chef.", "Pedido enviado": "Order sent", "A cozinha começou": "Kitchen started", "Pronto para coletar": "Ready to collect", "Retirado": "Collected", "Entregue": "Delivered", "Seu pedido está chegando!": "Your order is arriving!", "Falta mais ou menos 1 minuto. Já pode ir até a porta!": "About 1 minute away. Head to the door!", "Ok, estou indo": "OK, on my way", "🔔 Alarme ligado": "🔔 Alert on", "Quer saber a hora de ir para a porta?": "Want to know when to go to the door?", "Ligue o alarme: quando o entregador estiver a 1 minuto, o celular toca e vibra sozinho.": "Turn on the alert: when the driver is 1 minute away, your phone rings and vibrates.", "🔔 Ligar alarme de chegada": "🔔 Turn on arrival alert", "Seu pedido está na porta em ~1 minuto!": "Your order will be at your door in ~1 minute!", "Pode ir até a porta.": "You can head to the door.", "Entrega marcada": "Delivery booked", "Chega em": "Arrives in", "Me avise aqui também quando estiver chegando": "Notify me here too when it's arriving", "Você também recebe um aviso no WhatsApp quando faltar cerca de 1 minuto.": "You'll also get a WhatsApp message when it's about 1 minute away.", "Me avise quando o pedido mudar de etapa": "Notify me when my order status changes", "Como estava? Avalie seu pedido": "How was it? Review your order", "O entregador está a caminho": "The driver is on the way", "O entregador está terminando outra entrega. Você é um dos próximos.": "The driver is finishing another delivery. You're one of the next.", "Aguardando a localização do entregador...": "Waiting for the driver's location...", "Seu pedido já está na fila da cozinha. O Chef prepara tudo na hora, na ordem de chegada.": "Your order is in the kitchen queue. The Chef cooks everything fresh, in order.", "pedidos na sua frente na cozinha": "orders ahead of yours in the kitchen"};
+const EN: Record<string, string> = {"Pedido reservado!": "Order booked!", "Pedido enviado para a cozinha": "Order sent to the kitchen", "Aguardando o Chef aceitar. Leva só um instante.": "Waiting for the Chef to accept. It only takes a moment.", "Pedido aceito!": "Order accepted!", "O Chef aceitou o seu pedido. Já já a cozinha começa.": "The Chef has accepted your order. The kitchen will start shortly.", "A cozinha começou o seu pedido agora": "The kitchen has started your order", "Tá na panela! Assim que ficar pronto, sai para entrega.": "It's cooking! As soon as it's ready, it goes out for delivery.", "Seu pedido está no carro": "Your order is in the car", "O entregador está fazendo outras entregas antes da sua. Quando ele vier até você, o carro aparece no mapa com o tempo de chegada.": "The driver is making other deliveries before yours. When he heads to you, the car shows on the map with the arrival time.", "Saiu para entrega": "Out for delivery", "O entregador está a caminho.": "The driver is on the way.", "Pedido entregue": "Order delivered", "Bom apetite! Obrigado por pedir na Panela do Chef.": "Enjoy your meal! Thank you for ordering from Panela do Chef.", "Pedido enviado": "Order sent", "A cozinha começou": "Kitchen started", "Pronto para coletar": "Ready to collect", "Retirado": "Collected", "Entregue": "Delivered", "Seu pedido está chegando!": "Your order is arriving!", "Falta mais ou menos 1 minuto. Já pode ir até a porta!": "About 1 minute away. Head to the door!", "Ok, estou indo": "OK, on my way", "🔔 Alarme ligado": "🔔 Alert on", "Quer saber a hora de ir para a porta?": "Want to know when to go to the door?", "Ligue o alarme: quando o entregador estiver a 1 minuto, o celular toca e vibra sozinho.": "Turn on the alert: when the driver is 1 minute away, your phone rings and vibrates.", "🔔 Ligar alarme de chegada": "🔔 Turn on arrival alert", "Seu pedido está na porta em ~1 minuto!": "Your order will be at your door in ~1 minute!", "Pode ir até a porta.": "You can head to the door.", "Entrega marcada": "Delivery booked", "Chega em": "Arrives in", "Me avise aqui também quando estiver chegando": "Notify me here too when it's arriving", "Você também recebe um aviso no WhatsApp quando faltar cerca de 1 minuto.": "You'll also get a WhatsApp message when it's about 1 minute away.", "Me avise quando o pedido mudar de etapa": "Notify me when my order status changes", "Como estava? Avalie seu pedido": "How was it? Review your order", "O entregador está a caminho": "The driver is on the way", "O entregador está terminando outra entrega. Você é um dos próximos.": "The driver is finishing another delivery. You're one of the next.", "Aguardando a localização do entregador...": "Waiting for the driver's location...", "Seu pedido já está na fila da cozinha. O Chef prepara tudo na hora, na ordem de chegada.": "Your order is in the kitchen queue. The Chef cooks everything fresh, in order.", "pedidos na sua frente na cozinha": "orders ahead of yours in the kitchen"};
 
 const NOME_IMPREVISTO: Record<string, string> = { transito: "Muito trânsito no caminho", acidente: "Acidente no caminho", obras: "Obras / desvio no caminho" };
 const ICONE_IMPREVISTO: Record<string, string> = { transito: "🚦", acidente: "💥", obras: "🚧" };
@@ -335,6 +335,33 @@ export default function Rastreio({ token, inicial, nome, jaAvaliado, en = false 
           )
         )}
       </div>
+
+      {/* "Your stop", como na Amazon: em que parada do carro está o pedido e quantas entregas faltam antes. */}
+      {ao.status === "saiu" && !ao.retirada && ao.parada != null && ao.totalParadas != null && (
+        <div className="paradas" role="status">
+          <div className="paradas-num">
+            <small>{en ? "Your stop" : "Sua parada"}</small>
+            <strong className="num">{ao.parada}</strong>
+          </div>
+          <div className="paradas-txt">
+            <strong>
+              {ao.parada === 1
+                ? en ? "You're the next stop!" : "Você é a próxima parada!"
+                : en
+                  ? `${ao.parada - 1} ${ao.parada - 1 === 1 ? "stop" : "stops"} before yours`
+                  : `${ao.parada - 1} ${ao.parada - 1 === 1 ? "entrega" : "entregas"} antes da sua`}
+            </strong>
+            {ao.totalParadas > 1 && (
+              <div className="paradas-trilha" aria-hidden="true">
+                {Array.from({ length: ao.totalParadas }, (_, i) => (
+                  <span key={i} className={i + 1 < ao.parada! ? "antes" : i + 1 === ao.parada ? "voce" : "depois"}>{i + 1 === ao.parada ? "🏠" : i + 1}</span>
+                ))}
+              </div>
+            )}
+            <span>{en ? `Stop ${ao.parada} of ${ao.totalParadas} · updates live` : `Parada ${ao.parada} de ${ao.totalParadas} · atualiza sozinho`}</span>
+          </div>
+        </div>
+      )}
 
       {/* O número da fila só aparece quando a cozinha está cheia (3+). Com pouco movimento, não mostra número:
           a mensagem fica neutra e ninguém lê "você é o próximo" no primeiro pedido do dia. */}

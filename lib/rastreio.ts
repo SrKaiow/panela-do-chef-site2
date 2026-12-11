@@ -1,4 +1,4 @@
-import { entregaAtual, lerLocal, pedidosNaFrente, type Pedido, type Status } from "./db";
+import { entregaAtualDe, lerLocal, listarPorStatus, ordemParadas, pedidosNaFrente, type Pedido, type Status } from "./db";
 import { distanciaMetros, direcaoGraus, minutosAte } from "./entrega";
 import { rotaCarro } from "./rota";
 import { getAjustes } from "./dados";
@@ -26,6 +26,9 @@ export type AoVivo = {
   chegando: boolean;
   /** No carro, mas o entregador está fazendo outra entrega antes desta. */
   naFila: boolean;
+  /** "Your stop": em que parada do carro está este pedido (1 = a próxima) e quantas paradas há no total. */
+  parada: number | null;
+  totalParadas: number | null;
   /** Imprevisto avisado pelo entregador (só enquanto o pedido está no carro). */
   imprevisto: { motivo: string; minutos: number; em: string; lat: number | null; lng: number | null } | null;
   /** Cliente vem buscar na porta: "saiu" = pronto para coletar, "entregue" = retirado. */
@@ -69,7 +72,16 @@ export async function situacaoAoVivo(p: Pedido): Promise<AoVivo> {
   }
 
   // A posição do entregador só aparece enquanto o pedido está a caminho, e se for recente.
-  const naFila = !p.retirada && p.status === "saiu" && (await entregaAtual()) !== p.numero;
+  let parada: number | null = null;
+  let totalParadas: number | null = null;
+  let naFila = false;
+  if (!p.retirada && p.status === "saiu") {
+    const noCarro = await listarPorStatus(["saiu"]);
+    naFila = entregaAtualDe(noCarro) !== p.numero;
+    const ordem = ordemParadas(noCarro, (await lerLocal()) ?? cozinha);
+    parada = ordem.get(p.numero) ?? null;
+    totalParadas = ordem.size || null;
+  }
   const imprevisto = p.status === "saiu" && p.atraso && Date.now() - new Date(p.atraso.em).getTime() < 90 * 60000 ? p.atraso : null;
   // Os minutos a mais vão sendo "gastos" com o tempo: passados 10 min de um atraso de 10, a conta volta a ser só pela distância.
   const extra = imprevisto ? Math.max(0, imprevisto.minutos - (Date.now() - new Date(imprevisto.em).getTime()) / 60000) : 0;
@@ -117,6 +129,8 @@ export async function situacaoAoVivo(p: Pedido): Promise<AoVivo> {
     minutos,
     chegando: !p.retirada && !naFila && (p.avisadoChegando || (distancia != null && distancia <= a.entrega.avisoChegandoMetros)),
     naFila,
+    parada,
+    totalParadas,
     imprevisto: p.retirada ? null : imprevisto,
     retirada: p.retirada,
     postcodeCozinha: a.entrega.cozinha.postcode,

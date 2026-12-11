@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { logado } from "@/lib/auth";
-import { entregaAtualDe, listarPorStatus, lerLocal, pedidosNaConta } from "@/lib/db";
+import { entregaAtualDe, listarPorStatus, lerLocal, ordemParadas, pedidosNaConta } from "@/lib/db";
 import { rotaCarro, rotaEstimada } from "@/lib/rota";
 import { getAjustes } from "@/lib/dados";
 import { linkWhatsapp, mensagens, whatsappAutomatico } from "@/lib/whatsapp";
@@ -20,6 +20,7 @@ export async function GET(req: Request) {
     pedidosNaConta().catch(() => new Set<number>()),
   ]);
   const atual = entregaAtualDe(todos);
+  const paradas = ordemParadas(todos, local ?? ajustes.entrega.cozinha);
   // Coleta na porta não passa pelo entregador.
   const pedidos = todos.filter((p) => !p.retirada);
   const nome = (n: string) => n.trim().split(/\s+/)[0] || n;
@@ -57,6 +58,8 @@ export async function GET(req: Request) {
         avisadoChegando: p.avisadoChegando,
         temCoordenadas: p.lat != null,
         atual: p.numero === atual,
+        parada: paradas.get(p.numero) ?? null,
+        totalParadas: paradas.size,
         atraso: p.atraso,
         waSaiu: linkWhatsapp(p.telefone, mensagens.saiu(nome(p.nome), `${siteUrl(req)}/pedido/${p.token}`)),
         waChegando: linkWhatsapp(p.telefone, mensagens.chegando(nome(p.nome))),
