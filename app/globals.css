@@ -1241,8 +1241,13 @@ img.af-boneco { width: 58px; height: 58px; flex: none; border-radius: 50%; objec
 .popup-paradas .leaflet-popup-content { margin: 10px 14px; }
 
 /* Dia só de coleta */
-.so-coleta-faixa { position: sticky; top: 0; z-index: 60; display: grid; gap: 2px; text-align: center; padding: 10px 14px; background: var(--ouro); color: #000; }
+.so-coleta-faixa { position: sticky; top: 0; z-index: 60; width: 100%; border: 0; cursor: pointer; font: inherit; display: grid; gap: 2px; text-align: center; padding: 10px 14px; background: var(--ouro); color: #000; }
 .so-coleta-faixa strong { font-size: 1rem; font-weight: 900; }
 .so-coleta-faixa span { font-size: .82rem; font-weight: 600; }
 .so-coleta-aviso { display: grid; gap: 4px; padding: 12px 14px; border-radius: 14px; background: color-mix(in srgb, var(--ouro) 16%, transparent); border: 1px solid var(--ouro); }
 .so-coleta-aviso span { font-size: .85rem; opacity: .85; }
+
+.so-coleta-confirma { display: flex; gap: 12px; align-items: flex-start; padding: 14px; border-radius: 14px; border: 2px solid var(--brasa); background: color-mix(in srgb, var(--brasa) 14%, transparent); font-size: .92rem; line-height: 1.35; cursor: pointer; }
+.so-coleta-confirma.ok { border-color: var(--ouro); background: color-mix(in srgb, var(--ouro) 14%, transparent); }
+.so-coleta-confirma input { width: 24px; height: 24px; flex: none; margin-top: 2px; accent-color: var(--ouro); }
+.coleta-alerta { padding: 12px 14px; border-radius: 14px; background: var(--ouro); color: #000; font-weight: 600; line-height: 1.35; }

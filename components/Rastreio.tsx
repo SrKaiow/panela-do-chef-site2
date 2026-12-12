@@ -399,6 +399,11 @@ export default function Rastreio({ token, inicial, nome, jaAvaliado, en = false 
       </ol>
 
       {ao.retirada && ao.status !== "entregue" && (
+        <div className="coleta-alerta" role="status">
+          🛍️ <strong>{en ? "This order is for COLLECTION." : "Este pedido é para COLETAR."}</strong> {en ? "No driver will come to you: please pick it up at our door." : "Nenhum entregador vai até você: venha buscar na nossa porta."}
+        </div>
+      )}
+      {ao.retirada && ao.status !== "entregue" && (
         <div className="coleta-local">
           <strong>Onde coletar</strong>
           <span>Na porta da Panela do Chef · {ao.postcodeCozinha}</span>

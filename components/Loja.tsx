@@ -498,6 +498,8 @@ function FolhaCarrinho({
   const [cotando, setCotando] = useState(false);
   /** Entrega em casa ou o cliente vem buscar na porta (sem taxa). */
   const [modo, setModo] = useState<"entrega" | "coleta">(loja.soColeta ? "coleta" : "entrega");
+  /** Dia só de coleta: o cliente confirma que vem buscar (não tem entrega). */
+  const [vouBuscar, setVouBuscar] = useState(false);
   const coleta = modo === "coleta";
   /** Coleta: localização do celular conferida (precisa estar dentro do raio). */
   const [local, setLocal] = useState<{ lat: number; lng: number; milhas: number } | null>(null);
@@ -848,8 +850,14 @@ function FolhaCarrinho({
           {foraDaArea && cotacao && !cotacao.ok && <p className="erro fora-area" role="alert">{cotacao.motivo}</p>}
           {erro && <p className="erro" role="alert">{erro}</p>}
           {!enviando && pagamento === "dinheiro" && !troco && <p className="dica" style={{ textAlign: "center" }}>Para continuar, escolha acima se vai pagar o valor exato ou se precisa de troco.</p>}
-          <button className="principal" type="submit" disabled={enviando || nenhumPagamento || foraDaArea || (!coleta && !estado.aberto) || (coleta && !estado.aberto && !quando) || (pagamento === "dinheiro" && !troco)}>
-            <span>{enviando ? "Enviando..." : pagamento === "cartao" ? "Ir para o pagamento" : coleta && quando ? "Reservar pedido" : "Fazer pedido"}</span>
+          {loja.soColeta && (
+            <label className={"so-coleta-confirma" + (vouBuscar ? " ok" : "")}>
+              <input type="checkbox" required checked={vouBuscar} onChange={(e) => setVouBuscar(e.target.checked)} />
+              <span><strong>Entendi: hoje NÃO tem entrega.</strong> Eu vou buscar o meu pedido na porta da Panela do Chef (Epsom, KT17 1JW).</span>
+            </label>
+          )}
+          <button className="principal" type="submit" disabled={enviando || (loja.soColeta && !vouBuscar) || nenhumPagamento || foraDaArea || (!coleta && !estado.aberto) || (coleta && !estado.aberto && !quando) || (pagamento === "dinheiro" && !troco)}>
+            <span>{enviando ? "Enviando..." : loja.soColeta ? (pagamento === "cartao" ? "Pagar e vou buscar" : "Fazer pedido para buscar") : pagamento === "cartao" ? "Ir para o pagamento" : coleta && quando ? "Reservar pedido" : "Fazer pedido"}</span>
             <span className="preco">{formatar(total)}</span>
           </button>
           <button type="button" className="secundario" onClick={() => setEtapa("carrinho")}>← Voltar ao carrinho</button>
