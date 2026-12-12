@@ -1251,3 +1251,4 @@ img.af-boneco { width: 58px; height: 58px; flex: none; border-radius: 50%; objec
 .so-coleta-confirma.ok { border-color: var(--ouro); background: color-mix(in srgb, var(--ouro) 14%, transparent); }
 .so-coleta-confirma input { width: 24px; height: 24px; flex: none; margin-top: 2px; accent-color: var(--ouro); }
 .coleta-alerta { padding: 12px 14px; border-radius: 14px; background: var(--ouro); color: #000; font-weight: 600; line-height: 1.35; }
+a.aviso-hoje-ok { display: block; text-decoration: none; text-align: center; box-sizing: border-box; }
