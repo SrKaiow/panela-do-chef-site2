@@ -364,6 +364,7 @@ export async function mudarStatus(numero: number, status: Status) {
  * Quantos pedidos estão na frente deste na cozinha: os que chegaram antes e ainda não saíram.
  * Pedidos agendados para mais tarde só entram na fila quando chega a hora deles.
  */
+/** Pedidos na frente na cozinha. Encomendas da Ceia de Natal não entram na conta (são para outro dia). */
 export async function pedidosNaFrente(p: Pedido) {
   const agora = new Date().toISOString();
   const r = await exec(
@@ -371,7 +372,8 @@ export async function pedidosNaFrente(p: Pedido) {
      WHERE status IN ('novo','confirmado','preparando')
        AND numero <> ?
        AND COALESCE(agendado_para, criado_em) < ?
-       AND COALESCE(agendado_para, criado_em) <= ?`,
+       AND COALESCE(agendado_para, criado_em) <= ?
+       AND itens NOT LIKE '%"itemId":"natal-%'`,
     [p.numero, p.agendadoPara ?? p.criadoEm, agora],
   );
   return Number(r.rows[0]?.n ?? 0);
