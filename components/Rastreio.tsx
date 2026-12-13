@@ -400,7 +400,7 @@ export default function Rastreio({ token, inicial, nome, jaAvaliado, en = false 
 
       {ao.retirada && ao.status !== "entregue" && (
         <div className="coleta-alerta" role="status">
-          🛍️ <strong>{en ? "This order is for COLLECTION." : "Este pedido é para COLETAR."}</strong> {en ? "No driver will come to you: please pick it up at our door." : "Nenhum entregador vai até você: venha buscar na nossa porta."}
+          🛍️ <strong>{en ? "Your order is for collection 😊" : "Seu pedido é para retirada 😊"}</strong> {en ? "We'll have it ready with care. Just come by our door in Epsom whenever it's ready, we'll be happy to see you!" : "Vamos preparar com todo carinho. É só passar na nossa porta em Epsom quando estiver pronto, vai ser um prazer te receber!"}
         </div>
       )}
       {ao.retirada && ao.status !== "entregue" && (
