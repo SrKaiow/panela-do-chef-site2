@@ -330,7 +330,7 @@ export default function Rastreio({ token, inicial, nome, jaAvaliado, en = false 
             </div>
           ) : (
             <div className="previsao">
-              <span>{x(ao.retirada ? "Pronto em" : "Chega em")}</span>
+              <span>{ao.retirada ? (en ? "Estimated time" : "Tempo estimado") : x("Chega em")}</span>
               <strong className="num">~{minutosPrevisao} min</strong>
               <span>{en ? "around" : "por volta das"} {hora(ao.previsao)}</span>
             </div>
@@ -398,6 +398,13 @@ export default function Rastreio({ token, inicial, nome, jaAvaliado, en = false 
         })}
       </ol>
 
+      {ao.retirada && ["novo", "confirmado", "preparando"].includes(ao.status) && ao.previsao && (
+        <p className="coleta-tempo">
+          ⏱️ {en
+            ? "This is an estimated time. If your order is ready before then, the kitchen will get in touch with you to arrange the collection."
+            : "Este é um tempo estimado. Se o seu pedido ficar pronto antes desse horário, a cozinha entrará em contato com você para combinar a coleta."}
+        </p>
+      )}
       {ao.retirada && ao.status !== "entregue" && (
         <div className="coleta-alerta" role="status">
           🛍️ <strong>{en ? "Your order is for collection 😊" : "Seu pedido é para retirada 😊"}</strong> {en ? "We'll have it ready with care. Just come by our door in Epsom whenever it's ready, we'll be happy to see you!" : "Vamos preparar com todo carinho. É só passar na nossa porta em Epsom quando estiver pronto, vai ser um prazer te receber!"}
