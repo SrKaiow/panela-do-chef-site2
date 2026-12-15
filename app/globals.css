@@ -1263,3 +1263,5 @@ a.aviso-hoje-ok { display: block; text-decoration: none; text-align: center; box
 .natal-avulsas-card span { opacity: .9; }
 .natal-avulsas-card div { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 4px; }
 .natal-avulsas-card a { padding: 10px 16px; border-radius: 999px; background: #f0d49a; color: #10261a; font-weight: 800; text-decoration: none; }
+
+.obs-aviso { display: block; margin-top: 6px; font-size: .78rem; opacity: .75; font-weight: 500; }

@@ -436,6 +436,7 @@ export function FolhaItem({ cardapio, item, onFechar, onAdicionar, t = (x: strin
         <label className="campo" htmlFor="obs-item">
           {L("Alguma observação?", "Any notes?")}
           <input id="obs-item" maxLength={150} value={obs} onChange={(e) => setObs(e.target.value)} placeholder={L("Ex.: sem cebola, bem passado", "E.g. no onion, well done")} />
+          <span className="dica obs-aviso">{L("Use só para tirar algo ou pedir um preparo. Ingredientes a mais são adicionais pagos: escolha acima, nas opções.", "Only to remove something or ask for a preparation. Extra ingredients are paid add-ons: pick them above.")}</span>
         </label>
       )}
 
