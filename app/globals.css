@@ -1265,3 +1265,15 @@ a.aviso-hoje-ok { display: block; text-decoration: none; text-align: center; box
 .natal-avulsas-card a { padding: 10px 16px; border-radius: 999px; background: #f0d49a; color: #10261a; font-weight: 800; text-decoration: none; }
 
 .obs-aviso { display: block; margin-top: 6px; font-size: .78rem; opacity: .75; font-weight: 500; }
+
+/* Festas: neve em dezembro, fogos no Ano Novo (components/Festas.tsx) */
+.festa-tela { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 9998; }
+.festa-faixa { position: fixed; left: 50%; top: 10px; transform: translateX(-50%); z-index: 9999; pointer-events: none; padding: 8px 16px; border-radius: 999px; background: rgba(0,0,0,.78); color: #FFD814; font-weight: 800; font-size: .9rem; max-width: 92vw; text-align: center; box-shadow: 0 6px 20px rgba(0,0,0,.4); animation: festa-some 1s ease 9s forwards; }
+@keyframes festa-some { to { opacity: 0; } }
+/* Carrinho de Natal */
+html[data-festa="natal"] .barra button { background: linear-gradient(135deg, #c8102e, #e23a3a); color: #fff; box-shadow: 0 0 0 3px #ffffff inset, 0 10px 24px rgba(200,16,46,.45); }
+html[data-festa="natal"] .barra button .qtd { background: #fff; color: #c8102e; }
+html[data-festa="natal"] .barra button > span:first-child::before { content: "🎅 "; }
+html[data-festa="natal"] .folha > header > h2::after { content: " 🎄"; }
+html[data-festa="anoNovo"] .barra button > span:first-child::before { content: "🥂 "; }
+html[data-festa="anoNovo"] .folha > header > h2::after { content: " 🎆"; }

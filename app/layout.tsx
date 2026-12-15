@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Anton, Figtree, Yellowtail } from "next/font/google";
 import "./globals.css";
+import Festas from "@/components/Festas";
 
 // Fontes baixadas na hora do build e servidas pelo próprio site (mais rápido, sem chamar o Google).
 const anton = Anton({ weight: "400", subsets: ["latin"], variable: "--f-anton", display: "swap" });
@@ -26,7 +27,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="pt-BR" className={`${anton.variable} ${yellowtail.variable} ${figtree.variable}`}>
-      <body>{children}</body>
+      <body>{children}<Festas /></body>
     </html>
   );
 }
