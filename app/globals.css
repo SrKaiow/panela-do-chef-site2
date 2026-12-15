@@ -1256,3 +1256,10 @@ a.aviso-hoje-ok { display: block; text-decoration: none; text-align: center; box
 .coleta-tempo { margin: 0; padding: 12px 14px; border-radius: 14px; background: var(--superficie-2); font-size: .9rem; line-height: 1.4; border-left: 4px solid var(--ouro); }
 
 .natal-peso { margin: 6px 0 10px; padding: 10px 12px; border-radius: 12px; border-left: 4px solid var(--ouro); background: color-mix(in srgb, var(--ouro) 12%, transparent); font-size: .88rem; line-height: 1.4; font-weight: 600; }
+
+.natal-atalhos a.avulso { background: #f0d49a; color: #10261a; border-color: #f0d49a; }
+.natal-avulsas-card { display: grid; gap: 8px; margin: 18px 0; padding: 16px; border-radius: 18px; border: 2px solid #f0d49a; background: rgba(240, 212, 154, 0.12); text-align: center; }
+.natal-avulsas-card strong { font-size: 1.15rem; }
+.natal-avulsas-card span { opacity: .9; }
+.natal-avulsas-card div { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 4px; }
+.natal-avulsas-card a { padding: 10px 16px; border-radius: 999px; background: #f0d49a; color: #10261a; font-weight: 800; text-decoration: none; }

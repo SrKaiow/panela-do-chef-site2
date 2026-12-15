@@ -22,9 +22,9 @@ const CHAVE_CLIENTE = "panela-cliente";
 
 const SECOES: { prefixo: string; titulo: string; sub: string; tituloEn: string; subEn: string; porKg?: boolean; doces?: boolean }[] = [
   { prefixo: "natal-kit-", titulo: "Kits completos", sub: "A ceia completa, já com as carnes. Escolha pelo número de pessoas e, se quiser, adicione mais carne.", tituloEn: "Complete feast kits", subEn: "The whole Christmas dinner, meat included. Pick by the number of guests and add extra meat if you like." },
+  { prefixo: "natal-recheado-", titulo: "Carnes avulsas · Recheados de Natal", sub: "Preço por kg: no + e − você escolhe quantos kg. Lagarto, picanha e frango recheado são vendidos por peça inteira (~2,5kg), para a carne ficar suculenta. Nos recheados, escolha o recheio: calabresa, bacon, queijo, cenoura, linguicinha ou o tempero do Chef.", tituloEn: "Roasts sold separately · Stuffed Christmas roasts", subEn: "Priced per kg: use + and − to choose how many kg. Silverside, picanha and stuffed chicken are sold as a whole piece (~2.5kg) so they stay juicy. For stuffed roasts, pick the filling: calabresa sausage, bacon, cheese, carrot, pork sausage or the Chef's seasoning.", porKg: true },
+  { prefixo: "natal-porcao-", titulo: "Porções avulsas", sub: "Compre só o acompanhamento que quiser, sem precisar de kit, ou some à sua ceia.", tituloEn: "Sides sold separately", subEn: "Buy just the sides you want, no kit needed, or add them to your feast." },
   { prefixo: "natal-doce-", titulo: "Doces de Natal", sub: "A ceia não termina sem sobremesa: chocotone, pudim, morango na travessa, mousses e brigadeiros.", tituloEn: "Christmas desserts", subEn: "No feast is complete without dessert: chocotone, pudim, strawberry trifle, mousses and brigadeiros.", doces: true },
-  { prefixo: "natal-recheado-", titulo: "Recheados de Natal", sub: "Preço por kg: no + e − você escolhe quantos kg. Lagarto, picanha e frango recheado são vendidos por peça inteira (~2,5kg), para a carne ficar suculenta. Nos recheados, escolha o recheio: calabresa, bacon, queijo, cenoura, linguicinha ou o tempero do Chef.", tituloEn: "Stuffed Christmas roasts", subEn: "Priced per kg: use + and − to choose how many kg. Silverside, picanha and stuffed chicken are sold as a whole piece (~2.5kg) so they stay juicy. For stuffed roasts, pick the filling: calabresa sausage, bacon, cheese, carrot, pork sausage or the Chef's seasoning.", porKg: true },
-  { prefixo: "natal-porcao-", titulo: "Porções extras", sub: "Quer mais acompanhamento? Some à sua ceia.", tituloEn: "Extra sides", subEn: "Want more sides? Add them to your feast." },
 ];
 
 /** O peso das carnes é cru: ao assar, a carne perde peso (evita reclamação depois). */
@@ -180,10 +180,10 @@ export default function Natal({
 
       {aberta && (
         <nav className="natal-atalhos" aria-label={L("Ir para", "Go to")}>
-          <a href="#natal-kits">Kits</a>
-          <a href="#natal-doces">{L("Doces", "Desserts")}</a>
-          <a href="#natal-carnes">{L("Carnes", "Roasts")}</a>
-          <a href="#natal-porcoes">{L("Porções", "Sides")}</a>
+          <a href="#natal-kits">🎁 {L("Kits completos", "Full kits")}</a>
+          <a className="avulso" href="#natal-carnes">🥩 {L("Carnes avulsas", "Roasts only")}</a>
+          <a className="avulso" href="#natal-porcoes">🥗 {L("Porções avulsas", "Sides only")}</a>
+          <a href="#natal-doces">🍰 {L("Doces", "Desserts")}</a>
         </nav>
       )}
 
@@ -192,6 +192,16 @@ export default function Natal({
       )}
 
       <main className="miolo natal-cardapio">
+        {aberta && (
+          <div className="natal-avulsas-card">
+            <strong>{L("Não quer kit? Monte do seu jeito!", "Don't want a kit? Build your own!")}</strong>
+            <span>{L("Você pode comprar as carnes e as porções avulsas, sem precisar de kit.", "You can buy roasts and sides on their own, no kit needed.")}</span>
+            <div>
+              <a href="#natal-carnes">🥩 {L("Ver carnes avulsas", "See roasts")}</a>
+              <a href="#natal-porcoes">🥗 {L("Ver porções avulsas", "See sides")}</a>
+            </div>
+          </div>
+        )}
         {aberta && kitsLista.length > 0 && (
           <section id="natal-quiz" className="natal-quiz">
             <span className="natal-quiz-pergunta">{L("Pra quantas pessoas é a sua ceia?", "How many people are you feeding?")}</span>
