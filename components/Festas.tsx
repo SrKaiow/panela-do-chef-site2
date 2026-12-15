@@ -13,6 +13,53 @@ function festaDe(agora: Date): Festa {
   return null;
 }
 
+/** Desenha um cristal de neve (6 braços com ramos de gelo) numa imagem pequena. */
+function cristal(px: number, semente: number): HTMLCanvasElement {
+  const c = document.createElement("canvas");
+  c.width = c.height = px * 2;
+  const g = c.getContext("2d")!;
+  g.translate(px, px);
+  let s = semente * 9301 + 49297;
+  const rnd = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+  const R = px * 0.9;
+  // ramos deste cristal (iguais nos 6 braços, como na natureza)
+  const qtdRamos = 3 + Math.floor(rnd() * 3);
+  const ramos = Array.from({ length: qtdRamos }, (_, i) => ({
+    pos: 0.22 + (i / qtdRamos) * 0.62 + rnd() * 0.06,
+    comp: (0.18 + rnd() * 0.22) * (1 - i / (qtdRamos + 1.5)),
+    ang: 0.9 + rnd() * 0.25,
+  }));
+  const grad = g.createLinearGradient(0, 0, R, 0);
+  grad.addColorStop(0, "rgba(255,255,255,1)");
+  grad.addColorStop(1, "rgba(200,230,255,0.95)");
+  g.lineCap = "round";
+  g.shadowColor = "rgba(180,220,255,0.9)";
+  g.shadowBlur = px * 0.12;
+  for (let b = 0; b < 6; b++) {
+    g.save();
+    g.rotate((b * Math.PI) / 3);
+    g.strokeStyle = grad;
+    g.lineWidth = px * 0.06;
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(R, 0); g.stroke();
+    g.lineWidth = px * 0.04;
+    for (const r of ramos) {
+      const x = r.pos * R, l = r.comp * R;
+      for (const lado of [-1, 1]) {
+        g.beginPath(); g.moveTo(x, 0); g.lineTo(x + Math.cos(r.ang) * l, lado * Math.sin(r.ang) * l); g.stroke();
+      }
+    }
+    // pontinha em forma de lança
+    g.beginPath(); g.moveTo(R * 0.9, 0); g.lineTo(R * 0.82, R * 0.05); g.moveTo(R * 0.9, 0); g.lineTo(R * 0.82, -R * 0.05); g.stroke();
+    g.restore();
+  }
+  // miolo hexagonal brilhante
+  g.fillStyle = "rgba(255,255,255,0.95)";
+  g.beginPath();
+  for (let i = 0; i < 6; i++) { const a = (i * Math.PI) / 3; g.lineTo(Math.cos(a) * px * 0.13, Math.sin(a) * px * 0.13); }
+  g.closePath(); g.fill();
+  return c;
+}
+
 /** Fica fora do painel, da tela do entregador e da impressão. */
 const FORA = /^\/(painel|entregador|imprimir)/;
 
@@ -53,20 +100,33 @@ export default function Festas() {
 
     let desenhar: (t: number) => void;
     if (ativa === "natal") {
-      const n = Math.round(Math.min(90, Math.max(35, (w * h) / 14000)));
-      const flocos = Array.from({ length: n }, () => ({
-        x: Math.random() * w, y: Math.random() * h, r: 1 + Math.random() * 3,
-        v: 0.35 + Math.random() * 1.1, fase: Math.random() * 6.28, a: 0.45 + Math.random() * 0.5,
-      }));
+      // Cristais de neve de verdade: 6 braços com ramos (como a foto), desenhados uma vez e girando ao cair.
+      const sprites = Array.from({ length: 6 }, (_, k) => cristal(64 + (k % 3) * 24, k));
+      const n = Math.round(Math.min(70, Math.max(28, (w * h) / 16000)));
+      const flocos = Array.from({ length: n }, () => {
+        const grande = Math.random() < 0.45;
+        return {
+          x: Math.random() * w, y: Math.random() * h,
+          tam: grande ? 18 + Math.random() * 22 : 7 + Math.random() * 9,
+          v: 0.35 + Math.random() * 0.9, fase: Math.random() * 6.28,
+          rot: Math.random() * 6.28, giro: (Math.random() - 0.5) * 0.012,
+          a: grande ? 0.75 + Math.random() * 0.25 : 0.55 + Math.random() * 0.35,
+          img: sprites[Math.floor(Math.random() * sprites.length)],
+        };
+      });
       desenhar = (t) => {
         ctx.clearRect(0, 0, w, h);
         for (const f of flocos) {
-          f.y += f.v;
-          f.x += Math.sin(t / 1400 + f.fase) * 0.45;
-          if (f.y > h + 5) { f.y = -5; f.x = Math.random() * w; }
+          f.y += f.v * (0.6 + f.tam / 40);
+          f.x += Math.sin(t / 1600 + f.fase) * 0.5;
+          f.rot += f.giro;
+          if (f.y > h + f.tam) { f.y = -f.tam; f.x = Math.random() * w; }
           ctx.globalAlpha = f.a;
-          ctx.fillStyle = "#ffffff";
-          ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.283); ctx.fill();
+          ctx.save();
+          ctx.translate(f.x, f.y);
+          ctx.rotate(f.rot);
+          ctx.drawImage(f.img, -f.tam / 2, -f.tam / 2, f.tam, f.tam);
+          ctx.restore();
         }
         ctx.globalAlpha = 1;
       };
