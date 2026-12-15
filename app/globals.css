@@ -1254,3 +1254,5 @@ img.af-boneco { width: 58px; height: 58px; flex: none; border-radius: 50%; objec
 a.aviso-hoje-ok { display: block; text-decoration: none; text-align: center; box-sizing: border-box; }
 
 .coleta-tempo { margin: 0; padding: 12px 14px; border-radius: 14px; background: var(--superficie-2); font-size: .9rem; line-height: 1.4; border-left: 4px solid var(--ouro); }
+
+.natal-peso { margin: 6px 0 10px; padding: 10px 12px; border-radius: 12px; border-left: 4px solid var(--ouro); background: color-mix(in srgb, var(--ouro) 12%, transparent); font-size: .88rem; line-height: 1.4; font-weight: 600; }

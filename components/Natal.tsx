@@ -27,6 +27,11 @@ const SECOES: { prefixo: string; titulo: string; sub: string; tituloEn: string; 
   { prefixo: "natal-porcao-", titulo: "Porções extras", sub: "Quer mais acompanhamento? Some à sua ceia.", tituloEn: "Extra sides", subEn: "Want more sides? Add them to your feast." },
 ];
 
+/** O peso das carnes é cru: ao assar, a carne perde peso (evita reclamação depois). */
+const AVISO_PESO = (en: boolean) => en
+  ? "Please note: meat weights are raw weights, before roasting. Meat naturally loses some weight (water and fat) when roasted, so the cooked piece will weigh less."
+  : "Importante: o peso das carnes é o peso cru, antes de assar. Ao assar, a carne perde naturalmente parte do peso (água e gordura), então a peça pronta pesa menos.";
+
 const semPreco = (c: Cardapio, i: Item) => i.preco <= 0 && precoUnitario(c, i, {}) <= 0;
 const GRUPO_CARNE_KIT = "natal-carne-kit";
 /** Quantos kg de carne foram para dentro dos kits (cada kg sai £2 mais barato que avulso). */
@@ -228,6 +233,7 @@ export default function Natal({
               {s.doces && <span className="natal-doces-selo">🍰 {L("Não esqueça a sobremesa", "Don't forget dessert")}</span>}
               <h2>{en ? s.tituloEn : s.titulo}</h2>
               <p className="dica">{en ? s.subEn : s.sub}</p>
+              {(s.porKg || kits) && <p className="natal-peso">⚖️ {AVISO_PESO(en)}</p>}
               {s.doces && (
                 <a className="natal-credito" href="https://www.instagram.com/dlauradocesartesanais/" target="_blank" rel="noopener noreferrer">
                   <span aria-hidden="true">♥</span> {L("Doces artesanais por", "Handmade desserts by")} <b>@dlauradocesartesanais</b>
@@ -502,6 +508,7 @@ function Finalizar({
         {cotacao && !cotacao.ok && !fora && <p className="erro">{cotacao.motivo}</p>}
         <label className="campo">{L("Observação", "Notes")} <span className="dica">{L("(opcional)", "(optional)")}</span><textarea maxLength={300} value={obs} onChange={(e) => setObs(e.target.value)} placeholder={L("Ex.: tocar a campainha do fundo", "E.g. please use the back door")} /></label>
 
+        {carrinho.some((l) => l.itemId.startsWith("natal-recheado-") || l.itemId.startsWith("natal-kit-")) && <p className="natal-peso">⚖️ {AVISO_PESO(en)}</p>}
         {economiaTotal > 0 && <p className="natal-ok">🎉 {L("Você está economizando", "You're saving")} <strong>{formatar(economiaTotal)}</strong> {L("nesta ceia!", "on this feast!")}</p>}
         <div className="totais">
           <div><span>{L("Entrega", "Delivery")}</span><span>{L("Grátis", "Free")}</span></div>
