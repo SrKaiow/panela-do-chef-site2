@@ -142,6 +142,7 @@ export default function Loja({
                 <span className="risco" aria-hidden="true" />
                 <span className="conta">{disponiveis} {disponiveis === 1 ? "opção" : "opções"}</span>
               </div>
+              {cat.aviso && <p className="secao-aviso" role="status">{cat.aviso}</p>}
               <div className="lista">
                 {itens.map((item) => (
                   <button key={item.id} className="item" disabled={!item.disponivel} onClick={() => setAberto(item)}>

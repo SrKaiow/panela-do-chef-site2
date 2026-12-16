@@ -1277,3 +1277,5 @@ html[data-festa="natal"] .barra button > span:first-child::before { content: "�
 html[data-festa="natal"] .folha > header > h2::after { content: " 🎄"; }
 html[data-festa="anoNovo"] .barra button > span:first-child::before { content: "🥂 "; }
 html[data-festa="anoNovo"] .folha > header > h2::after { content: " 🎆"; }
+
+.secao-aviso { margin: 0 0 14px; padding: 14px 16px; border-radius: 16px; background: color-mix(in srgb, #7b3fa0 22%, transparent); border: 1px solid #a66cc9; font-weight: 700; line-height: 1.4; text-align: center; }

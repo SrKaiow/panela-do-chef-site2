@@ -73,7 +73,7 @@ export type Item = {
   /** Esgotado só por hoje: no dia indicado (AAAA-MM-DD, horário de Londres) volta sozinho. */
   voltaEm?: string;
 };
-export type Categoria = { id: string; nome: string };
+export type Categoria = { id: string; nome: string; /** Recado em destaque no topo da seção (ex.: "nosso açaí esgotou"). */ aviso?: string | null };
 export type Cardapio = {
   categorias: Categoria[];
   adicionais: Record<string, GrupoAdicional>;
