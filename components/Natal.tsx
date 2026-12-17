@@ -240,7 +240,12 @@ export default function Natal({
           const kits = s.prefixo === "natal-kit-";
           return (
             <section key={s.prefixo} id={n === 0 ? "natal-kits" : s.doces ? "natal-doces" : s.porKg ? "natal-carnes" : s.prefixo === "natal-porcao-" ? "natal-porcoes" : undefined} className={"natal-secao" + (s.doces ? " natal-doces" : "")}>
-              {s.doces && <span className="natal-doces-selo">🍰 {L("Não esqueça a sobremesa", "Don't forget dessert")}</span>}
+              {s.doces && itens.every((i) => !i.disponivel) ? (
+                <div className="natal-doces-encerrado" role="status">
+                  <strong>🚫 {L("Pedidos de sobremesas encerrados", "Dessert orders are closed")}</strong>
+                  <span>{L("As encomendas de doces de Natal já foram encerradas. Obrigado a todos que pediram! 💛", "Christmas dessert orders are now closed. Thank you to everyone who ordered! 💛")}</span>
+                </div>
+              ) : s.doces && <span className="natal-doces-selo">🍰 {L("Não esqueça a sobremesa", "Don't forget dessert")}</span>}
               <h2>{en ? s.tituloEn : s.titulo}</h2>
               <p className="dica">{en ? s.subEn : s.sub}</p>
               {(s.porKg || kits) && <p className="natal-peso">⚖️ {AVISO_PESO(en)}</p>}
