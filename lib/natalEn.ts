@@ -63,6 +63,8 @@ const D: Record<string, string> = {
   "Pudim tradicional": "Traditional pudim (Brazilian flan)",
   "Pudim de leite tradicional com calda de caramelo. Tamanho único.": "Classic milk flan with caramel sauce. One size.",
   "Mousse na travessa": "Mousse dish",
+  "Mousse de maracujá na travessa": "Passion fruit mousse dish",
+  "Travessa de 1kg de mousse de maracujá, feita pelo Chef. Cremosa e geladinha, perfeita para fechar a ceia.": "1kg dish of passion fruit mousse, made by the Chef. Creamy and chilled, perfect to finish the feast.",
   "Travessa de 1kg. Escolha o sabor: maracujá, morango, limão ou chocolate.": "1kg dish. Choose your flavour: passion fruit, strawberry, lime or chocolate.",
   "Mini cesta de Natal": "Mini Christmas hamper",
   "1 caixa com 3 pães de mel": "1 box of 3 honey cakes (pão de mel)",

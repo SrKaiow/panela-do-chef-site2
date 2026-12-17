@@ -24,7 +24,7 @@ const SECOES: { prefixo: string; titulo: string; sub: string; tituloEn: string; 
   { prefixo: "natal-kit-", titulo: "Kits completos", sub: "A ceia completa, já com as carnes. Escolha pelo número de pessoas e, se quiser, adicione mais carne.", tituloEn: "Complete feast kits", subEn: "The whole Christmas dinner, meat included. Pick by the number of guests and add extra meat if you like." },
   { prefixo: "natal-recheado-", titulo: "Carnes avulsas · Recheados de Natal", sub: "Preço por kg: no + e − você escolhe quantos kg. Lagarto, picanha e frango recheado são vendidos por peça inteira (~2,5kg), para a carne ficar suculenta. Nos recheados, escolha o recheio: calabresa, bacon, queijo, cenoura, linguicinha ou o tempero do Chef.", tituloEn: "Roasts sold separately · Stuffed Christmas roasts", subEn: "Priced per kg: use + and − to choose how many kg. Silverside, picanha and stuffed chicken are sold as a whole piece (~2.5kg) so they stay juicy. For stuffed roasts, pick the filling: calabresa sausage, bacon, cheese, carrot, pork sausage or the Chef's seasoning.", porKg: true },
   { prefixo: "natal-porcao-", titulo: "Porções avulsas", sub: "Compre só o acompanhamento que quiser, sem precisar de kit, ou some à sua ceia.", tituloEn: "Sides sold separately", subEn: "Buy just the sides you want, no kit needed, or add them to your feast." },
-  { prefixo: "natal-doce-", titulo: "Doces de Natal", sub: "A ceia não termina sem sobremesa: chocotone, pudim, morango na travessa, mousses e brigadeiros.", tituloEn: "Christmas desserts", subEn: "No feast is complete without dessert: chocotone, pudim, strawberry trifle, mousses and brigadeiros.", doces: true },
+  { prefixo: "natal-doce-", titulo: "Doces de Natal", sub: "A ceia não termina sem sobremesa: mousse de maracujá na travessa, feita pelo Chef.", tituloEn: "Christmas desserts", subEn: "No feast is complete without dessert: passion fruit mousse dish, made by the Chef.", doces: true },
 ];
 
 /** O peso das carnes é cru: ao assar, a carne perde peso (evita reclamação depois). */
@@ -249,11 +249,6 @@ export default function Natal({
               <h2>{en ? s.tituloEn : s.titulo}</h2>
               <p className="dica">{en ? s.subEn : s.sub}</p>
               {(s.porKg || kits) && <p className="natal-peso">⚖️ {AVISO_PESO(en)}</p>}
-              {s.doces && (
-                <a className="natal-credito" href="https://www.instagram.com/dlauradocesartesanais/" target="_blank" rel="noopener noreferrer">
-                  <span aria-hidden="true">♥</span> {L("Doces artesanais por", "Handmade desserts by")} <b>@dlauradocesartesanais</b>
-                </a>
-              )}
               <div className={kits ? "natal-kits" + (podio ? " podio" : "") : "natal-grade"}>
                 {itens.map((i, pos) => {
                   const [nome, pessoas] = t(i.nome).split(" · ");
@@ -469,7 +464,7 @@ function Finalizar({
         {!temDoce(carrinho) && doces.length > 0 && (
           <section className="natal-sem-doce" aria-label={L("Sobremesa", "Dessert")}>
             <strong>🍰 {L("Sua ceia está sem sobremesa!", "Your feast has no dessert!")}</strong>
-            <span>{L("Feche a noite com um doce artesanal da @dlauradocesartesanais:", "Finish the night with a handmade dessert by @dlauradocesartesanais:")}</span>
+            <span>{L("Feche a noite com a mousse de maracujá do Chef:", "Finish the night with the Chef's passion fruit mousse:")}</span>
             <div className="natal-sem-doce-lista">
               {doces.map((d) => (
                 <button key={d.id} type="button" onClick={() => escolherDoce(d)}>
