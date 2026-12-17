@@ -16,12 +16,13 @@ export const CEIA = {
   datas: janelasEntrega(),
 };
 
-/** Janelas de 1 hora, das 15h às 23h, de 19 a 24/12 (em dezembro Londres = UTC). */
+/** Janelas de 1 hora, das 15h às 23h, de 19 a 23/12; no dia 24 só das 15h às 20h (em dezembro Londres = UTC). */
 function janelasEntrega() {
   const DIAS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
   const out: { valor: string; rotulo: string; dia: string; hora: number }[] = [];
   for (let d = 19; d <= 24; d++) {
-    for (let h = 15; h < 23; h++) {
+    const fim = d === 24 ? 20 : 23;
+    for (let h = 15; h < fim; h++) {
       const inicio = new Date(Date.UTC(2026, 11, d, h));
       out.push({
         valor: inicio.toISOString(),

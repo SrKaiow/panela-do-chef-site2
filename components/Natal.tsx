@@ -530,7 +530,7 @@ function Finalizar({
               })}
             </div>
           )}
-          {!dia && <p className="dica">{L("Escolha o dia e depois o horário (entregas de 19 a 24/12, das 15h às 23h).", "Pick a day, then a time slot (deliveries 19–24 December, 3pm to 11pm).")}</p>}
+          {!dia && <p className="dica">{L("Escolha o dia e depois o horário (entregas de 19 a 23/12 das 15h às 23h; dia 24 das 15h às 20h).", "Pick a day, then a time slot (deliveries 19–23 December 3pm to 11pm; 24 December 3pm to 8pm).")}</p>}
         </fieldset>
         <label className="campo">{L("Nome", "Name")}<input required maxLength={80} value={nome} onChange={(e) => setNome(e.target.value)} autoComplete="name" /></label>
         <label className="campo">{L("Telefone (WhatsApp)", "Mobile number")}<input required type="tel" maxLength={30} value={telefone} onChange={(e) => setTelefone(e.target.value)} autoComplete="tel" /></label>
