@@ -233,6 +233,9 @@ export default function Natal({
         )}
         {SECOES.map((s, n) => {
           const brutos = cardapio.itens.filter((i) => i.id.startsWith(s.prefixo));
+          // Doces: os disponíveis primeiro (em destaque), os esgotados depois.
+          if (s.doces) brutos.sort((a, b) => Number(b.disponivel) - Number(a.disponivel));
+          const docesSobrando = s.doces ? brutos.filter((i) => i.disponivel).length : 0;
           // Kits em pódio: o de melhor custo-benefício no meio, o anterior à esquerda, o seguinte à direita; o resto embaixo.
           const itens = s.prefixo === "natal-kit-" && melhorKit ? ordemPodio(brutos, melhorKit.id) : brutos;
           const podio = s.prefixo === "natal-kit-" && melhorKit && itens.length >= 3;
@@ -246,6 +249,13 @@ export default function Natal({
                   <span>{L("As encomendas de doces de Natal já foram encerradas. Obrigado a todos que pediram! 💛", "Christmas dessert orders are now closed. Thank you to everyone who ordered! 💛")}</span>
                 </div>
               ) : s.doces && <span className="natal-doces-selo">🍰 {L("Não esqueça a sobremesa", "Don't forget dessert")}</span>}
+              {s.doces && docesSobrando > 0 && docesSobrando < brutos.length && (
+                <p className="natal-doces-aviso" role="status">
+                  {docesSobrando === 1
+                    ? L("⚠️ Os outros doces já esgotaram. Só resta a mousse de maracujá: garanta a sua!", "⚠️ All other desserts are sold out. Only the passion fruit mousse is left: get yours!")
+                    : L("⚠️ Alguns doces já esgotaram. Garanta o seu enquanto ainda tem!", "⚠️ Some desserts are sold out. Get yours while they last!")}
+                </p>
+              )}
               <h2>{en ? s.tituloEn : s.titulo}</h2>
               <p className="dica">{en ? s.subEn : s.sub}</p>
               {(s.porKg || kits) && <p className="natal-peso">⚖️ {AVISO_PESO(en)}</p>}
@@ -254,7 +264,7 @@ export default function Natal({
                   const [nome, pessoas] = t(i.nome).split(" · ");
                   const premium = /premium/i.test(i.nome);
                   return (
-                    <button key={i.id} id={kits ? "kit-" + i.id : undefined} type="button" className={"natal-cartao" + (kits ? " kit" : "") + (kits && melhorKit?.id === i.id ? " melhor" : "") + (kits && indicado === i.id ? " indicado" : "") + (podio && pos === 1 ? " centro" : "") + (podio && pos > 2 ? " baixo" : "") + (premium ? " premium" : "") + (s.doces ? " doce" : "") + (i.destaque ? " mais-pedido" : "")} onClick={() => {
+                    <button key={i.id} id={kits ? "kit-" + i.id : undefined} type="button" className={"natal-cartao" + (kits ? " kit" : "") + (kits && melhorKit?.id === i.id ? " melhor" : "") + (kits && indicado === i.id ? " indicado" : "") + (podio && pos === 1 ? " centro" : "") + (podio && pos > 2 ? " baixo" : "") + (premium ? " premium" : "") + (s.doces ? " doce" : "") + (i.destaque && i.disponivel ? " mais-pedido" : "") + (s.doces && i.disponivel && docesSobrando === 1 ? " unico" : "") + (!i.disponivel ? " esgotado" : "")} onClick={() => {
                       if (!aberta) return;
                       if (s.porKg && semPreco(cardapio, i)) { window.open(`https://wa.me/${whatsapp}?text=${encodeURIComponent(en ? `Hi! I'd like to know the price of the ${t(i.nome)} for the Christmas Feast.` : `Oi! Quero saber o preço do ${i.nome} para a Ceia de Natal.`)}`, "_blank"); return; }
                       setAberto(i);
@@ -268,7 +278,9 @@ export default function Natal({
                       {s.doces && (i.imagem
                         ? <img className="natal-doce-foto" src={i.imagem} alt={t(i.nome)} loading="lazy" />
                         : <span className="natal-doce-emoji" aria-hidden="true">{EMOJI_DOCE[i.id] ?? "🍰"}</span>)}
-                      {i.destaque && <span className="natal-mais-pedido">⭐ {L("Mais pedido", "Best seller")}</span>}
+                      {!i.disponivel ? <span className="natal-esgotado-selo">{L("Esgotado", "Sold out")}</span>
+                        : s.doces && docesSobrando === 1 ? <span className="natal-mais-pedido">✨ {L("Último disponível", "Last one available")}</span>
+                        : i.destaque && <span className="natal-mais-pedido">⭐ {L("Mais pedido", "Best seller")}</span>}
                       {kits && indicado === i.id ? <span className="natal-melhor indicado">{L("Ideal pra você", "Perfect for you")}</span>
                         : kits && melhorKit?.id === i.id && <span className="natal-melhor">{L("Melhor custo-benefício", "Best value")}</span>}
                       {kits && economia(i) > 0 && <span className="natal-economia">{L("Economize", "Save")} {formatar(economia(i))}</span>}
@@ -295,7 +307,7 @@ export default function Natal({
                           {s.porKg && !semPreco(cardapio, i) && <small>{i.pecaKg ? L(`/peça ~${String(i.pecaKg).replace(".", ",")}kg`, `/piece ~${i.pecaKg}kg`) : "/kg"}</small>}
                           {i.precoAntigo ? <s className="natal-antigo">{formatar(Math.round(i.precoAntigo * 100))}</s> : null}
                         </span>
-                        <span className="natal-mais" aria-hidden="true">+</span>
+                        {i.disponivel ? <span className="natal-mais" aria-hidden="true">+</span> : <span className="natal-mais esgotado" aria-hidden="true">✕</span>}
                       </span>
                     </button>
                   );

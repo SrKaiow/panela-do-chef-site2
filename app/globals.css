@@ -1283,3 +1283,10 @@ html[data-festa="anoNovo"] .folha > header > h2::after { content: " 🎆"; }
 .natal-doces-encerrado { display: grid; gap: 6px; margin-bottom: 16px; padding: 16px 18px; border-radius: 18px; background: #c8102e; color: #fff; text-align: center; box-shadow: 0 0 0 3px #ffd814 inset, 0 10px 26px rgba(200,16,46,.4); }
 .natal-doces-encerrado strong { font-size: 1.25rem; font-weight: 900; text-transform: uppercase; letter-spacing: .02em; }
 .natal-doces-encerrado span { font-size: .92rem; opacity: .95; }
+
+.natal-doces-aviso { margin: 0 0 14px; padding: 12px 14px; border-radius: 14px; background: #ffd814; color: #2a1a00; font-weight: 800; text-align: center; line-height: 1.35; }
+.natal-cartao.esgotado { opacity: .45; filter: grayscale(.85); }
+.natal-cartao.esgotado .natal-mais { background: #555; color: #ddd; }
+.natal-esgotado-selo { position: absolute; top: 12px; right: 12px; z-index: 2; padding: 5px 12px; border-radius: 999px; background: #c8102e; color: #fff; font-weight: 900; font-size: .8rem; text-transform: uppercase; letter-spacing: .04em; }
+.natal-cartao.unico { grid-column: 1 / -1; box-shadow: 0 0 0 3px #ffd814, 0 14px 36px rgba(255,216,20,.35); transform: none; }
+.natal-cartao.esgotado { position: relative; }
