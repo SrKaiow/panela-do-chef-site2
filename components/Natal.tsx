@@ -422,11 +422,27 @@ function Finalizar({
 
   const fora = cotacao && !cotacao.ok && cotacao.motivo === "fora";
   const pode = aberta && cartao && !faltaPreco && !!cotacao?.ok && nome.trim() && telefone.trim() && endereco.trim() && data && !enviando && carrinho.length > 0;
+  /** O que falta para pagar (o botão fica ativo e explica, em vez de ficar cinza sem dizer nada). */
+  const falta = !aberta ? L("As encomendas da ceia estão encerradas.", "Feast orders are closed.")
+    : !cartao ? L("Pagamento por cartão indisponível no momento. Fale com a gente no WhatsApp.", "Card payment is unavailable right now. Please message us on WhatsApp.")
+    : carrinho.length === 0 ? L("Seu carrinho está vazio.", "Your basket is empty.")
+    : faltaPreco ? L("Ainda estamos fechando os preços da ceia.", "We're still finalising prices.")
+    : !nome.trim() ? L("Falta o seu nome.", "Please enter your name.")
+    : !telefone.trim() ? L("Falta o seu telefone.", "Please enter your phone number.")
+    : !endereco.trim() ? L("Falta o endereço de entrega.", "Please enter your delivery address.")
+    : !cotacao?.ok ? L("Confira o postcode: precisamos dele para confirmar a entrega.", "Please check your postcode so we can confirm delivery.")
+    : !data ? L("Escolha o dia e o horário da entrega lá em cima, no calendário. 📅", "Pick the delivery day and time in the calendar above. 📅")
+    : "";
+  useEffect(() => { setErro(""); }, [falta]);
 
   async function pagar(e: React.FormEvent) {
     e.preventDefault();
-    if (!pode) return;
-    if (!data) { setErro(L("Escolha o dia e o horário da entrega.", "Please choose the delivery day and time.")); document.querySelector(".natal-cal")?.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
+    if (enviando) return;
+    if (!pode) {
+      setErro(falta);
+      if (!data && falta.includes("📅")) document.querySelector(".natal-cal")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
     setEnviando(true);
     setErro("");
     try {
@@ -538,7 +554,8 @@ function Finalizar({
         </div>
         {faltaPreco && <p className="erro">{L("Ainda estamos fechando os preços da ceia. Volte em breve ou fale com a gente no WhatsApp.", "We're still finalising feast prices. Check back soon or message us on WhatsApp.")}</p>}
         {erro && <p className="erro" role="alert">{erro}</p>}
-        <button className="principal" type="submit" disabled={!pode}>
+        {!erro && falta && carrinho.length > 0 && aberta && <p className="natal-falta">👉 {falta}</p>}
+        <button className={"principal" + (pode ? "" : " incompleto")} type="submit" disabled={enviando || !aberta}>
           <span>{enviando ? L("Fechando a encomenda...", "Placing your order...") : L("Pagar com cartão", "Pay by card")}</span><span>{faltaPreco ? "" : formatar(total)}</span>
         </button>
         <p className="dica">{L("Pagamento no cartão (Apple Pay / Google Pay) na próxima tela. A encomenda só é confirmada depois do pagamento.", "Pay by card (Apple Pay / Google Pay) on the next screen. Your order is confirmed once payment goes through.")}</p>
