@@ -1,11 +1,12 @@
 import { siteUrl } from "@/lib/site";
 import { NextResponse } from "next/server";
 import { logado } from "@/lib/auth";
-import { STATUS, mudarStatus, marcarPago, marcarAviso, type Status, pedirImpressao, fretePedido, editarItensPedido, pagoPorTransferencia, exec } from "@/lib/db";
+import { STATUS, mudarStatus, registrarCancelamento, buscarPorNumero, marcarPago, marcarAviso, type Status, pedirImpressao, fretePedido, editarItensPedido, pagoPorTransferencia, exec } from "@/lib/db";
 import { getCardapio } from "@/lib/dados";
 import { validarCarrinho } from "@/lib/cardapio";
 import { aoMudarStatus } from "@/lib/avisos";
 import { coordenadasDoPostcode } from "@/lib/entrega";
+import { reembolsarPedidoSquare, registrarErroSquare, ErroSquare } from "@/lib/square";
 
 export const dynamic = "force-dynamic";
 
@@ -42,6 +43,27 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ numero: strin
       return NextResponse.json({ erro: e instanceof Error ? e.message : "Não consegui mudar o frete." }, { status: 400 });
     }
     return NextResponse.json({ ok: true });
+  }
+  // Cancelar com motivo e, se pago no cartão, reembolsar na Square primeiro (se o reembolso falhar, nada é cancelado).
+  if (b.cancelar && typeof b.cancelar === "object") {
+    const motivo = String(b.cancelar.motivo ?? "").trim().slice(0, 200) || "Sem motivo informado";
+    const p = await buscarPorNumero(numero);
+    if (!p) return NextResponse.json({ erro: "Pedido não encontrado." }, { status: 404 });
+    let reembolso = null;
+    if (b.cancelar.reembolsar === true && p.pagamento === "cartao" && p.pago) {
+      try {
+        reembolso = await reembolsarPedidoSquare({ numero, orderId: p.squarePedido, criadoEm: p.criadoEm, total: p.total, motivo });
+      } catch (e) {
+        await registrarErroSquare("reembolso", e);
+        const det = e instanceof ErroSquare ? (e.detalhes as { errors?: { detail?: string }[] })?.errors?.[0]?.detail : null;
+        const msg = e instanceof ErroSquare ? `A Square recusou o reembolso${det ? `: ${det}` : ""}.` : e instanceof Error ? e.message : "Não consegui reembolsar.";
+        return NextResponse.json({ erro: `${msg} O pedido NÃO foi cancelado.` }, { status: 400 });
+      }
+    }
+    await registrarCancelamento(numero, motivo, reembolso);
+    await mudarStatus(numero, "cancelado");
+    await aoMudarStatus(numero, "cancelado", siteUrl(req));
+    return NextResponse.json({ ok: true, reembolso });
   }
   // Mudar entrega/coleta, endereço e dia combinado depois (pedido lançado pelo painel).
   if (b.entrega && typeof b.entrega === "object") {

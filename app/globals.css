@@ -1293,3 +1293,14 @@ html[data-festa="anoNovo"] .folha > header > h2::after { content: " 🎆"; }
 
 .natal-falta { margin: 0 0 10px; padding: 10px 12px; border-radius: 12px; background: rgba(255,216,20,.14); border: 1px solid #ffd814; color: #ffe88a; font-weight: 700; font-size: .9rem; }
 button.principal.incompleto { opacity: .75; }
+
+.cancelar-caixa { flex-basis: 100%; display: grid; gap: 10px; padding: 14px; border-radius: 14px; border: 2px solid #d93025; background: #fff5f4; color: #222; }
+.cancelar-motivos { display: flex; flex-wrap: wrap; gap: 6px; }
+.cancelar-motivos .chip { border: 1px solid #ccc; background: #fff; border-radius: 999px; padding: 7px 12px; font: inherit; font-size: .85rem; cursor: pointer; color: #222; }
+.cancelar-motivos .chip.ativo { background: #d93025; border-color: #d93025; color: #fff; font-weight: 700; }
+.cancelar-outro { padding: 10px; border-radius: 10px; border: 1px solid #ccc; font: inherit; }
+.cancelar-reembolso { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 10px; background: #e9f6ee; border: 1px solid #9fd3b2; font-size: .88rem; line-height: 1.35; }
+.cancelar-reembolso input { width: 20px; height: 20px; flex: none; margin-top: 1px; }
+.cancelar-nota { margin: 0; font-size: .85rem; color: #555; }
+.cancelar-acoes { display: flex; gap: 8px; flex-wrap: wrap; }
+.cancelado-info { flex-basis: 100%; display: grid; gap: 4px; padding: 10px 12px; border-radius: 10px; background: #f4f4f4; font-size: .88rem; }

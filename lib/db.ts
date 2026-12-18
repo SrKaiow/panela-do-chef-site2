@@ -38,6 +38,8 @@ async function preparar(c: Client) {
     "atraso_min INTEGER NOT NULL DEFAULT 0", "atraso_motivo TEXT", "atraso_em TEXT", "atraso_lat REAL", "atraso_lng REAL",
     // Frete tirado pela loja (pence): o pedido fica com entrega grátis e o ticket mostra o valor riscado.
     "frete_removido INTEGER NOT NULL DEFAULT 0",
+    // Cancelamento: motivo escolhido no painel e o reembolso feito na Square (JSON).
+    "cancel_motivo TEXT", "reembolso TEXT",
   ]) {
     try { await c.execute(`ALTER TABLE pedidos ADD COLUMN ${col}`); } catch {}
   }
@@ -219,7 +221,11 @@ export async function exec(sql: string, args: (string | number | null)[] = []) {
 export const STATUS = ["aguardando_pagamento", "novo", "confirmado", "preparando", "saiu", "entregue", "cancelado"] as const;
 export type Status = (typeof STATUS)[number];
 
+export type Reembolso = { valor: number; status: string; em: string; ids: string[] };
+
 export type Pedido = {
+  cancelMotivo?: string | null;
+  reembolso?: Reembolso | null;
   numero: number;
   token: string;
   criadoEm: string;
@@ -290,6 +296,8 @@ function linhaParaPedido(r: Record<string, unknown>): Pedido {
     statusEm: (r.status_em as string) ?? null,
     stripeSessao: (r.stripe_sessao as string) ?? null,
     squarePedido: (r.square_pedido as string) ?? null,
+    cancelMotivo: (r.cancel_motivo as string) ?? null,
+    reembolso: r.reembolso ? (JSON.parse(String(r.reembolso)) as Reembolso) : null,
     linkPagamento: (r.link_pagamento as string) ?? null,
     lat: numOuNull(r.lat),
     lng: numOuNull(r.lng),
@@ -310,7 +318,7 @@ function linhaParaPedido(r: Record<string, unknown>): Pedido {
   };
 }
 
-type NovoPedido = Omit<Pedido, "numero" | "token" | "criadoEm" | "stripeSessao" | "squarePedido" | "linkPagamento" | "statusEm" | "avisadoSaiu" | "avisadoChegando" | "aceitoEm" | "preparoEm" | "saiuEm" | "entregueEm" | "aCaminhoEm" | "atraso" | "imprimirPedido" | "naConta" | "freteRemovido">;
+type NovoPedido = Omit<Pedido, "cancelMotivo" | "reembolso" | "numero" | "token" | "criadoEm" | "stripeSessao" | "squarePedido" | "linkPagamento" | "statusEm" | "avisadoSaiu" | "avisadoChegando" | "aceitoEm" | "preparoEm" | "saiuEm" | "entregueEm" | "aCaminhoEm" | "atraso" | "imprimirPedido" | "naConta" | "freteRemovido">;
 
 export async function criarPedido(p: NovoPedido) {
   const token = randomBytes(12).toString("base64url");
@@ -350,6 +358,11 @@ const COLUNA_DO_STATUS: Partial<Record<Status, string>> = {
   saiu: "saiu_em",
   entregue: "entregue_em",
 };
+
+/** Guarda o motivo do cancelamento e o reembolso feito (se houve). */
+export async function registrarCancelamento(numero: number, motivo: string, reembolso: Reembolso | null) {
+  await exec("UPDATE pedidos SET cancel_motivo = ?, reembolso = COALESCE(?, reembolso) WHERE numero = ?", [motivo.slice(0, 200), reembolso ? JSON.stringify(reembolso) : null, numero]);
+}
 
 export async function mudarStatus(numero: number, status: Status) {
   const agora = new Date().toISOString();

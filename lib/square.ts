@@ -302,3 +302,64 @@ export async function tentativasSquare(criadoEm: string, totalPence: number): Pr
       pedidoSquare: p.order_id ?? null,
     }));
 }
+
+
+type PagamentoCompleto = { id: string; status: string; order_id?: string; created_at?: string; amount_money?: { amount: number }; refunded_money?: { amount: number } };
+
+/** Pagamentos concluídos deste pedido na Square (pelo pedido salvo e, se preciso, procurando pela referência). */
+async function pagamentosDoPedido(numero: number, orderId: string | null, criadoEm: string, total: number): Promise<PagamentoCompleto[]> {
+  const achados = new Map<string, PagamentoCompleto>();
+  if (orderId) {
+    const d = await chamar<{ order?: { tenders?: { payment_id?: string }[] } }>(`/v2/orders/${encodeURIComponent(orderId)}`).catch(() => ({ order: undefined }));
+    for (const t of d.order?.tenders ?? []) {
+      if (!t.payment_id) continue;
+      const p = await chamar<{ payment: PagamentoCompleto }>(`/v2/payments/${encodeURIComponent(t.payment_id)}`);
+      if (p.payment.status === "COMPLETED") achados.set(p.payment.id, p.payment);
+    }
+  }
+  if (achados.size === 0) {
+    // Link de pagamento: a Square pode registrar o pagamento num pedido com outro id. Procura pelo valor e confere a referência.
+    const ini = new Date(new Date(criadoEm).getTime() - 5 * 60_000).toISOString();
+    const fim = new Date(Math.min(Date.now(), new Date(criadoEm).getTime() + 7 * 86_400_000)).toISOString();
+    const loc = process.env.SQUARE_LOCATION_ID ? `&location_id=${encodeURIComponent(process.env.SQUARE_LOCATION_ID)}` : "";
+    const d = await chamar<{ payments?: PagamentoCompleto[] }>(`/v2/payments?begin_time=${encodeURIComponent(ini)}&end_time=${encodeURIComponent(fim)}&sort_order=ASC&limit=100${loc}`);
+    for (const p of d.payments ?? []) {
+      if (p.status !== "COMPLETED" || p.amount_money?.amount !== total || !p.order_id) continue;
+      const info = await infoPedidoSquare(p.order_id).catch(() => null);
+      if (info?.numero === numero) achados.set(p.id, p);
+    }
+  }
+  return [...achados.values()];
+}
+
+/**
+ * Reembolsa na Square tudo o que foi pago neste pedido (devolve no mesmo cartão / Apple Pay / Google Pay).
+ * Seguro repetir: usa chave fixa por pagamento e desconta o que já foi devolvido.
+ */
+export async function reembolsarPedidoSquare(p: { numero: number; orderId: string | null; criadoEm: string; total: number; motivo: string }) {
+  const pagamentos = await pagamentosDoPedido(p.numero, p.orderId, p.criadoEm, p.total);
+  if (!pagamentos.length) throw new Error("Não achei o pagamento deste pedido na Square. Faça o reembolso pelo app da Square.");
+  let valor = 0;
+  const ids: string[] = [];
+  let status = "COMPLETED";
+  for (const pg of pagamentos) {
+    const falta = (pg.amount_money?.amount ?? 0) - (pg.refunded_money?.amount ?? 0);
+    if (falta <= 0) continue;
+    const r = await chamar<{ refund?: { id: string; status: string; amount_money?: { amount: number } } }>("/v2/refunds", {
+      method: "POST",
+      body: {
+        idempotency_key: `reemb-${p.numero}-${pg.id}`.slice(0, 45),
+        payment_id: pg.id,
+        amount_money: dinheiro(falta),
+        reason: `Panela do Chef #${p.numero}: ${p.motivo}`.slice(0, 192),
+      },
+    });
+    if (r.refund) {
+      valor += r.refund.amount_money?.amount ?? falta;
+      ids.push(r.refund.id);
+      if (r.refund.status !== "COMPLETED") status = r.refund.status;
+    }
+  }
+  if (!ids.length) throw new Error("Este pedido já foi reembolsado na Square.");
+  return { valor, status, ids, em: new Date().toISOString() };
+}

@@ -75,7 +75,9 @@ export default async function PaginaPedido(props: { params: Promise<{ token: str
             {cancelado ? L("Pedido cancelado", "Order cancelled") : confirmando ? L("Confirmando o pagamento...", "Confirming your payment...") : aguardando ? L(`Falta só pagar: ${formatar(pedido.total)}`, `Last step: pay ${formatar(pedido.total)}`) : pedido.agendadoPara && ["novo", "confirmado"].includes(pedido.status) ? L(`Pedido nº ${pedido.numero} reservado!`, `Order #${pedido.numero} booked!`) : L(`Pedido nº ${pedido.numero} recebido!`, `Order #${pedido.numero} received!`)}
           </h1>
           <p className="slogan" style={{ margin: 0 }}>
-            {cancelado
+            {cancelado && pedido.reembolso
+              ? L(`Este pedido foi cancelado e devolvemos ${formatar(pedido.reembolso.valor)} no mesmo cartão que você usou. O valor costuma aparecer na sua conta em 3 a 5 dias úteis. Desculpe o transtorno! 🙏`, `This order was cancelled and we've refunded ${formatar(pedido.reembolso.valor)} to the card you used. It usually shows in your account within 3 to 5 working days. Sorry for the trouble! 🙏`)
+              : cancelado
               ? L("Este pedido foi cancelado. Se tiver dúvida, fale com a gente no WhatsApp.", "This order was cancelled. Any questions? Message us on WhatsApp.")
               : confirmando
                 ? L("Só um instante: estamos confirmando com o banco. Esta página atualiza sozinha.", "Just a moment: we're confirming with your bank. This page refreshes by itself.")

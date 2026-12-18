@@ -528,9 +528,15 @@ export default function Painel({ secao, onNovos }: { secao: "pedidos" | "avaliac
                   <button className="btn" onClick={() => atualizar(p.numero, { pago: !p.pago })}>{p.pago ? "Dinheiro recebido ✓" : "Marcar dinheiro recebido"}</button>
                 )}
                 {p.status !== "cancelado" && p.status !== "entregue" && (
-                  <CancelarBotao onConfirmar={() => atualizar(p.numero, { status: "cancelado" })} />
+                  <CancelarBotao p={p} onFeito={carregar} />
                 )}
-                {p.status === "cancelado" && <button className="btn" onClick={() => atualizar(p.numero, { status: "novo" })}>Reabrir</button>}
+                {p.status === "cancelado" && (p.cancelMotivo || p.reembolso) && (
+                  <div className="cancelado-info">
+                    {p.cancelMotivo && <span>❌ Motivo: {p.cancelMotivo}</span>}
+                    {p.reembolso && <span>💸 Reembolsado £{(p.reembolso.valor / 100).toFixed(2)} na Square em {new Date(p.reembolso.em).toLocaleString("pt-BR", { timeZone: "Europe/London", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}{p.reembolso.status !== "COMPLETED" ? " (processando)" : ""}</span>}
+                  </div>
+                )}
+                {p.status === "cancelado" && !p.reembolso && <button className="btn" onClick={() => atualizar(p.numero, { status: "novo" })}>Reabrir</button>}
               </footer>
             </article>
           ))}
@@ -540,14 +546,65 @@ export default function Painel({ secao, onNovos }: { secao: "pedidos" | "avaliac
   );
 }
 
-function CancelarBotao({ onConfirmar }: { onConfirmar: () => void }) {
-  const [confirmando, setConfirmando] = useState(false);
-  if (!confirmando) return <button className="btn perigo" onClick={() => setConfirmando(true)}>Cancelar</button>;
+const MOTIVOS = [
+  "Cliente pediu reembolso: demora na entrega",
+  "Cliente desistiu do pedido",
+  "Item esgotado",
+  "Fora da área de entrega",
+  "Pedido duplicado",
+  "Cozinha fechada / sem tempo de atender",
+];
+
+/** Cancelar com motivo; se foi pago no cartão (Square), devolve o dinheiro ao cliente na hora. */
+function CancelarBotao({ p, onFeito }: { p: Pedido; onFeito: () => void }) {
+  const [aberto, setAberto] = useState(false);
+  const [motivo, setMotivo] = useState("");
+  const [outro, setOutro] = useState("");
+  const pagoCartao = p.pagamento === "cartao" && p.pago;
+  const [reembolsar, setReembolsar] = useState(true);
+  const [enviando, setEnviando] = useState(false);
+  const [erro, setErro] = useState("");
+  const valor = `£${(p.total / 100).toFixed(2)}`;
+  const texto = motivo === "Outro" ? outro.trim() : motivo;
+  if (!aberto) return <button className="btn perigo" onClick={() => setAberto(true)}>Cancelar</button>;
+  async function confirmar() {
+    if (!texto) { setErro("Escolha o motivo do cancelamento."); return; }
+    setEnviando(true); setErro("");
+    const r = await fetch(`/api/painel/pedidos/${p.numero}`, {
+      method: "PATCH", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ cancelar: { motivo: texto, reembolsar: pagoCartao && reembolsar } }),
+    });
+    const d = await r.json().catch(() => ({}));
+    setEnviando(false);
+    if (!r.ok) { setErro(d.erro ?? "Não consegui cancelar. Tente de novo."); return; }
+    setAberto(false);
+    onFeito();
+  }
   return (
-    <>
-      <button className="btn perigo cheio" onClick={onConfirmar}>Confirmar cancelamento</button>
-      <button className="btn" onClick={() => setConfirmando(false)}>Voltar</button>
-    </>
+    <div className="cancelar-caixa">
+      <strong>Por que está cancelando o pedido #{p.numero}?</strong>
+      <div className="cancelar-motivos">
+        {[...MOTIVOS, "Outro"].map((m) => (
+          <button key={m} type="button" className={"chip" + (motivo === m ? " ativo" : "")} onClick={() => setMotivo(m)}>{m}</button>
+        ))}
+      </div>
+      {motivo === "Outro" && <input className="cancelar-outro" maxLength={150} placeholder="Escreva o motivo" value={outro} onChange={(e) => setOutro(e.target.value)} />}
+      {pagoCartao ? (
+        <label className="cancelar-reembolso">
+          <input type="checkbox" checked={reembolsar} onChange={(e) => setReembolsar(e.target.checked)} />
+          <span><b>Devolver {valor} no cartão do cliente</b> (Square). O dinheiro volta no mesmo cartão / Apple Pay / Google Pay, normalmente em 3 a 5 dias úteis.</span>
+        </label>
+      ) : p.pago ? (
+        <p className="cancelar-nota">Pago em dinheiro/transferência: a devolução é com você, fora do site.</p>
+      ) : null}
+      {erro && <p className="erro">{erro}</p>}
+      <div className="cancelar-acoes">
+        <button className="btn perigo cheio" onClick={confirmar} disabled={enviando}>
+          {enviando ? "Cancelando..." : pagoCartao && reembolsar ? `Cancelar e reembolsar ${valor}` : "Confirmar cancelamento"}
+        </button>
+        <button className="btn" onClick={() => setAberto(false)} disabled={enviando}>Voltar</button>
+      </div>
+    </div>
   );
 }
 
