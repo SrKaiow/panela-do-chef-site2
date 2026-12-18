@@ -232,7 +232,7 @@ export default function Natal({
           </section>
         )}
         {SECOES.map((s, n) => {
-          const brutos = cardapio.itens.filter((i) => i.id.startsWith(s.prefixo));
+          const brutos = cardapio.itens.filter((i) => i.id.startsWith(s.prefixo) && !i.oculto);
           // Doces: os disponíveis primeiro (em destaque), os esgotados depois.
           if (s.doces) brutos.sort((a, b) => Number(b.disponivel) - Number(a.disponivel));
           const docesSobrando = s.doces ? brutos.filter((i) => i.disponivel).length : 0;

@@ -49,6 +49,8 @@ export function extrasPagos(cardapio: Cardapio, e: Escolha, escolhidos: string[]
 export type Item = {
   /** Vendido por peça inteira de mais ou menos este tanto de kg (em vez de por kg). */
   pecaKg?: number;
+  /** Item feito sob medida para um cliente (ex.: 1,5kg): não aparece no site, só em pedido lançado pelo painel. */
+  oculto?: boolean;
   id: string;
   nome: string;
   categoria: string;
