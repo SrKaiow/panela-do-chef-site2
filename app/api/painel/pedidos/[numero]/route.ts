@@ -5,6 +5,7 @@ import { STATUS, mudarStatus, marcarPago, marcarAviso, type Status, pedirImpress
 import { getCardapio } from "@/lib/dados";
 import { validarCarrinho } from "@/lib/cardapio";
 import { aoMudarStatus } from "@/lib/avisos";
+import { coordenadasDoPostcode } from "@/lib/entrega";
 
 export const dynamic = "force-dynamic";
 
@@ -41,6 +42,21 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ numero: strin
       return NextResponse.json({ erro: e instanceof Error ? e.message : "Não consegui mudar o frete." }, { status: 400 });
     }
     return NextResponse.json({ ok: true });
+  }
+  // Mudar entrega/coleta, endereço e dia combinado depois (pedido lançado pelo painel).
+  if (b.entrega && typeof b.entrega === "object") {
+    const e = b.entrega;
+    const retirada = !!e.retirada;
+    const postcode = retirada ? "" : String(e.postcode ?? "").toUpperCase().trim().slice(0, 10);
+    const pos = retirada || !postcode ? null : await coordenadasDoPostcode(postcode).catch(() => null);
+    const agendado = typeof e.agendadoPara === "string" && !isNaN(Date.parse(e.agendadoPara)) ? new Date(e.agendadoPara).toISOString() : null;
+    await exec(
+      "UPDATE pedidos SET retirada = ?, endereco = ?, postcode = ?, lat = ?, lng = ?, agendado_para = COALESCE(?, agendado_para), observacao = COALESCE(?, observacao) WHERE numero = ?",
+      [retirada ? 1 : 0, retirada ? "Coleta na loja" : String(e.endereco ?? "").slice(0, 120), postcode, pos?.lat ?? null, pos?.lng ?? null, agendado,
+        typeof e.observacao === "string" ? e.observacao.slice(0, 300) : null, numero],
+    );
+    if (typeof e.telefone === "string" && e.telefone.trim()) await exec("UPDATE pedidos SET telefone = ? WHERE numero = ?", [e.telefone.trim().slice(0, 20), numero]);
+    return NextResponse.json({ ok: true, pos });
   }
   if (b.status !== undefined) {
     if (!STATUS.includes(b.status)) return NextResponse.json({ erro: "Status inválido." }, { status: 400 });
