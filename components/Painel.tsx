@@ -536,6 +536,7 @@ export default function Painel({ secao, onNovos }: { secao: "pedidos" | "avaliac
                     {p.reembolso && <span>💸 Reembolsado £{(p.reembolso.valor / 100).toFixed(2)} na Square em {new Date(p.reembolso.em).toLocaleString("pt-BR", { timeZone: "Europe/London", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}{p.reembolso.status !== "COMPLETED" ? " (processando)" : ""}</span>}
                   </div>
                 )}
+                {p.status === "cancelado" && !p.reembolso && p.pagamento === "cartao" && p.pago && <CancelarBotao p={p} onFeito={carregar} jaCancelado />}
                 {p.status === "cancelado" && !p.reembolso && <button className="btn" onClick={() => atualizar(p.numero, { status: "novo" })}>Reabrir</button>}
               </footer>
             </article>
@@ -556,7 +557,7 @@ const MOTIVOS = [
 ];
 
 /** Cancelar com motivo; se foi pago no cartão (Square), devolve o dinheiro ao cliente na hora. */
-function CancelarBotao({ p, onFeito }: { p: Pedido; onFeito: () => void }) {
+function CancelarBotao({ p, onFeito, jaCancelado }: { p: Pedido; onFeito: () => void; jaCancelado?: boolean }) {
   const [aberto, setAberto] = useState(false);
   const [motivo, setMotivo] = useState("");
   const [outro, setOutro] = useState("");
@@ -566,7 +567,7 @@ function CancelarBotao({ p, onFeito }: { p: Pedido; onFeito: () => void }) {
   const [erro, setErro] = useState("");
   const valor = `£${(p.total / 100).toFixed(2)}`;
   const texto = motivo === "Outro" ? outro.trim() : motivo;
-  if (!aberto) return <button className="btn perigo" onClick={() => setAberto(true)}>Cancelar</button>;
+  if (!aberto) return <button className="btn perigo" onClick={() => setAberto(true)}>{jaCancelado ? `💸 Reembolsar ${valor}` : "Cancelar"}</button>;
   async function confirmar() {
     if (!texto) { setErro("Escolha o motivo do cancelamento."); return; }
     setEnviando(true); setErro("");
@@ -582,7 +583,7 @@ function CancelarBotao({ p, onFeito }: { p: Pedido; onFeito: () => void }) {
   }
   return (
     <div className="cancelar-caixa">
-      <strong>Por que está cancelando o pedido #{p.numero}?</strong>
+      <strong>{jaCancelado ? `Motivo do reembolso do pedido #${p.numero}:` : `Por que está cancelando o pedido #${p.numero}?`}</strong>
       <div className="cancelar-motivos">
         {[...MOTIVOS, "Outro"].map((m) => (
           <button key={m} type="button" className={"chip" + (motivo === m ? " ativo" : "")} onClick={() => setMotivo(m)}>{m}</button>
