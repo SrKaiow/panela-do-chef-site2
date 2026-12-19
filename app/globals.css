@@ -1307,3 +1307,12 @@ button.principal.incompleto { opacity: .75; }
 
 .aviso-atualizado { position: fixed; left: 50%; top: 12px; transform: translateX(-50%); z-index: 10000; width: min(92vw, 460px); padding: 12px 16px; border: 0; border-radius: 16px; background: #ffd814; color: #111; font: inherit; font-size: .92rem; line-height: 1.35; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,.45); cursor: pointer; animation: aviso-pulsa 1.6s ease-in-out infinite; }
 @keyframes aviso-pulsa { 50% { transform: translateX(-50%) scale(1.03); } }
+
+.cupom-caixa { display: grid; gap: 6px; }
+.cupom-abrir { justify-self: start; background: none; border: 1px dashed var(--ouro); color: var(--ouro); border-radius: 12px; padding: 10px 14px; font: inherit; font-weight: 700; cursor: pointer; }
+.cupom-linha { display: flex; gap: 8px; }
+.cupom-linha input { flex: 1; padding: 12px; border-radius: 12px; border: 1px solid #444; background: #111; color: #fff; font: inherit; text-transform: uppercase; letter-spacing: .05em; }
+.cupom-linha button { padding: 0 18px; border: 0; border-radius: 12px; background: var(--ouro); color: #111; font: inherit; font-weight: 800; cursor: pointer; }
+.cupom-ok { padding: 10px 14px; border-radius: 12px; background: rgba(46,160,90,.18); border: 1px solid #2ea05a; color: #bff0cf; font-weight: 600; }
+.cupom-ok button { margin-left: 8px; background: none; border: 0; color: #fff; text-decoration: underline; cursor: pointer; font: inherit; }
+.totais .desconto { color: #6be09a; font-weight: 700; }

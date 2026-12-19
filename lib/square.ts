@@ -75,6 +75,9 @@ export async function criarPagamentoSquare(p: {
   nome?: string;
   endereco?: string;
   postcode?: string;
+  /** Desconto do cupom (pence) e o código. */
+  desconto?: number;
+  cupom?: string | null;
 }) {
   const itens = itensSquare(p.linhas, p.taxa);
 
@@ -89,6 +92,7 @@ export async function criarPagamentoSquare(p: {
         reference_id: String(p.numero),
         line_items: itens,
         metadata: { numero: String(p.numero) },
+        ...descontosSquare(p.desconto, p.cupom),
       },
       checkout_options: {
         redirect_url: p.voltarPara,
@@ -236,7 +240,13 @@ export async function garantirDominioApplePay(dominio: string) {
  * da Square e não aceita pagamento de fora: a Square autorizava e devolvia na hora).
  * Mesmo pedido do site = mesmo pedido na Square (idempotente).
  */
-export async function criarPedidoCarteira(p: { numero: number; linhas: LinhaPedido[]; taxa: number }) {
+/** Desconto de cupom no pedido da Square (valor fixo no pedido todo). */
+function descontosSquare(desconto?: number, cupom?: string | null) {
+  if (!desconto || desconto <= 0) return {};
+  return { discounts: [{ uid: "cupom", name: `Cupom ${cupom ?? ""}`.trim(), amount_money: dinheiro(desconto), scope: "ORDER" }] };
+}
+
+export async function criarPedidoCarteira(p: { numero: number; linhas: LinhaPedido[]; taxa: number; desconto?: number; cupom?: string | null }) {
   const d = await chamar<{ order: { id: string; total_money?: { amount: number } } }>("/v2/orders", {
     method: "POST",
     body: {
@@ -246,6 +256,7 @@ export async function criarPedidoCarteira(p: { numero: number; linhas: LinhaPedi
         reference_id: String(p.numero),
         line_items: itensSquare(p.linhas, p.taxa),
         metadata: { numero: String(p.numero) },
+        ...descontosSquare(p.desconto, p.cupom),
       },
     },
   });

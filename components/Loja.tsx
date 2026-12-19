@@ -590,7 +590,19 @@ function FolhaCarrinho({
   const primeiraFaixa = [...loja.faixas].sort((a, b) => a.ateMilhas - b.ateMilhas)[0];
   const taxa = coleta ? 0 : cotacao && cotacao.ok ? cotacao.taxa : null;
   const minimo = emPence(loja.pedidoMinimo);
-  const total = subtotal + (taxa ?? 0);
+  // Cupom de desconto (ex.: CHEFKAIO): conferido no servidor e de novo ao fazer o pedido.
+  const [cupomTexto, setCupomTexto] = useState("");
+  const [cupom, setCupom] = useState<{ codigo: string; pct: number } | null>(null);
+  const [cupomErro, setCupomErro] = useState("");
+  const [cupomAberto, setCupomAberto] = useState(false);
+  async function aplicarCupom() {
+    setCupomErro("");
+    const r = await fetch(`/api/cupom?codigo=${encodeURIComponent(cupomTexto)}`).then((x) => x.json()).catch(() => null);
+    if (r?.ok) { setCupom({ codigo: r.codigo, pct: r.pct }); setCupomTexto(r.codigo); }
+    else { setCupom(null); setCupomErro(r?.erro ?? "Não consegui conferir o cupom."); }
+  }
+  const desconto = cupom ? Math.round((subtotal * cupom.pct) / 100) : 0;
+  const total = subtotal + (taxa ?? 0) - desconto;
   const foraDaArea = !coleta && !!cotacao && !cotacao.ok;
   const abaixoMinimo = !coleta && minimo > 0 && subtotal < minimo;
   const nenhumPagamento = !pagamentos.dinheiro && !pagamentos.cartao;
@@ -637,6 +649,7 @@ function FolhaCarrinho({
           retirada: coleta,
           local: localEnvio,
           agendadoPara: coleta ? quando || null : null,
+          cupom: cupom?.codigo ?? null,
           itens: carrinho.map(({ itemId, qtd, selecoes, obs }) => ({ itemId, qtd, selecoes, obs })),
         }),
       });
@@ -843,7 +856,20 @@ function FolhaCarrinho({
             </div>
           )}
 
-          <Totais subtotal={subtotal} taxa={taxa} total={total} coleta={coleta} />
+          <div className="cupom-caixa">
+            {cupom ? (
+              <div className="cupom-ok">🎟️ Cupom <b>{cupom.codigo}</b> aplicado: <b>−{cupom.pct}%</b> <button type="button" onClick={() => { setCupom(null); setCupomTexto(""); }}>tirar</button></div>
+            ) : cupomAberto ? (
+              <div className="cupom-linha">
+                <input value={cupomTexto} onChange={(e) => setCupomTexto(e.target.value)} placeholder="Digite o cupom" autoCapitalize="characters" maxLength={30} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); aplicarCupom(); } }} />
+                <button type="button" onClick={aplicarCupom} disabled={!cupomTexto.trim()}>Aplicar</button>
+              </div>
+            ) : (
+              <button type="button" className="cupom-abrir" onClick={() => setCupomAberto(true)}>🎟️ Tem um cupom de desconto?</button>
+            )}
+            {cupomErro && <p className="erro">{cupomErro}</p>}
+          </div>
+          <Totais subtotal={subtotal} taxa={taxa} total={total} coleta={coleta} desconto={desconto} cupom={cupom?.codigo} />
           <label className="salvar-dados">
             <input type="checkbox" checked={salvarDados} onChange={(e) => setSalvarDados(e.target.checked)} />
             <span>
@@ -883,10 +909,11 @@ function notasSugeridas(totalPence: number) {
   return [...v].filter((n) => n > t).sort((a, b) => a - b).slice(0, 4);
 }
 
-function Totais({ subtotal, taxa, total, coleta }: { subtotal: number; taxa: number | null; total: number; coleta?: boolean }) {
+function Totais({ subtotal, taxa, total, coleta, desconto, cupom }: { subtotal: number; taxa: number | null; total: number; coleta?: boolean; desconto?: number; cupom?: string }) {
   return (
     <div className="totais preco">
       <div><span>Subtotal</span><span>{formatar(subtotal)}</span></div>
+      {desconto ? <div className="desconto"><span>Cupom {cupom}</span><span>−{formatar(desconto)}</span></div> : null}
       {coleta ? <div><span>Coleta na porta</span><span>Grátis</span></div> : <div><span>Entrega</span><span>{taxa == null ? "pelo postcode" : taxa ? formatar(taxa) : "Grátis"}</span></div>}
       <div className="total"><span>Total</span><span>{formatar(total)}</span></div>
     </div>

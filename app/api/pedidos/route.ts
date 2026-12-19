@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
+import { acharCupom, descontoCupom, normalizarCupom } from "@/lib/cupons";
 import { emPence, validarCarrinho } from "@/lib/cardapio";
 import { getAjustes, getCardapio, cartaoConfigurado, provedorCartao } from "@/lib/dados";
 import { criarPagamentoSquare } from "@/lib/square";
 import { estadoLoja, horariosParaAgendar } from "@/lib/horario";
 import { avisoAtivo, pausaEfetiva, soColetaAtiva } from "@/lib/ajustes";
-import { criarPedido, salvarPagamentoSquare, salvarSessaoStripe } from "@/lib/db";
+import { criarPedido, registrarCupom, salvarPagamentoSquare, salvarSessaoStripe } from "@/lib/db";
 import { stripe } from "@/lib/stripe";
 import { siteUrl } from "@/lib/site";
 import { avisarLojaNovoPedido } from "@/lib/avisoLoja";
@@ -117,7 +118,12 @@ export async function POST(req: Request) {
         taxa = cotacao.taxa;
       }
     }
-    const total = subtotal + taxa;
+    // Cupom (ex.: CHEFKAIO 5%): desconto só nos itens, não vale para a ceia.
+    const cupom = !natal && b.cupom ? acharCupom(ajustes.cupons, b.cupom) : null;
+    if (b.cupom && !natal && !cupom) throw new Error("Esse cupom não é válido. Confira o código ou tire o cupom.");
+    const desconto = cupom ? descontoCupom(subtotal, cupom.pct) : 0;
+    if (cupom && pagamento === "cartao" && provedorCartao() !== "square") throw new Error("Cupom disponível só com pagamento em dinheiro no momento.");
+    const total = subtotal + taxa - desconto;
 
     let trocoPara: number | null = null;
     if (pagamento === "dinheiro" && b.trocoPara != null && b.trocoPara !== "") {
@@ -130,7 +136,7 @@ export async function POST(req: Request) {
       nome, telefone, endereco, postcode,
       observacao: natal
         ? [`🎄 CEIA DE NATAL · entrega ${CEIA.datas.find((d) => d.valor === agendadoPara)?.rotulo ?? ""}`, observacaoCliente].filter(Boolean).join(" · ")
-        : semLocal ? ["⚠ COLETA SEM LOCALIZAÇÃO CONFIRMADA", observacaoCliente].filter(Boolean).join(" · ") : observacaoCliente,
+        : [semLocal ? "⚠ COLETA SEM LOCALIZAÇÃO CONFIRMADA" : null, cupom ? `🎟️ CUPOM ${normalizarCupom(cupom.codigo)} (−${cupom.pct}%: −£${(desconto / 100).toFixed(2)})` : null, observacaoCliente].filter(Boolean).join(" · ") || null,
       lat: coords.lat, lng: coords.lng, agendadoPara, distanciaM, retirada,
       itens: linhas, subtotal, taxa, total, pagamento, trocoPara,
       pago: false,
@@ -138,6 +144,7 @@ export async function POST(req: Request) {
       status: pagamento === "dinheiro" ? "novo" : "aguardando_pagamento",
     });
 
+    if (cupom) await registrarCupom(numero, normalizarCupom(cupom.codigo), desconto);
     const origem = siteUrl(req);
     if (pagamento === "dinheiro") {
       await avisarLojaNovoPedido(numero, origem);
@@ -150,7 +157,9 @@ export async function POST(req: Request) {
         numero,
         linhas,
         taxa,
-        total: subtotal + taxa,
+        total,
+        desconto,
+        cupom: cupom ? normalizarCupom(cupom.codigo) : null,
         voltarPara: `${origem}/pedido/${token}?pago=1`,
         telefone,
         nome,

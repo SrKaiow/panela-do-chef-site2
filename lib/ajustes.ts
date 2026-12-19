@@ -17,6 +17,8 @@ export type Ajustes = {
   aviso?: AvisoFechado | null;
   /** Dia só de coleta: entrega desligada nesse intervalo (ISO). */
   soColeta?: { de: string; ate: string } | null;
+  /** Cupons de desconto (ex.: CHEFKAIO 5%). */
+  cupons?: import("./cupons").Cupom[];
   /** Um intervalo por dia, ["12:00","22:00"]; null = fechado. Índice 0 = domingo. */
   horarios: ([string, string] | null)[];
   /** Minutos médios de preparo de um pedido; usado na previsão e na fila. */

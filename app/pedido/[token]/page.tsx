@@ -125,6 +125,7 @@ export default async function PaginaPedido(props: { params: Promise<{ token: str
           <div className="totais preco" style={{ marginTop: 8 }}>
             <div><span>Subtotal</span><span>{formatar(pedido.subtotal)}</span></div>
             <div><span>{pedido.retirada ? L("Coleta na porta", "Collection") : L("Entrega", "Delivery")}</span><span>{pedido.freteRemovido > 0 ? <><s style={{ opacity: 0.6, marginRight: 6 }}>{formatar(pedido.freteRemovido)}</s>{L("Grátis", "Free")}</> : pedido.taxa ? formatar(pedido.taxa) : L("Grátis", "Free")}</span></div>
+            {pedido.desconto ? <div><span>{L("Cupom", "Coupon")} {pedido.cupom}</span><span>−{formatar(pedido.desconto)}</span></div> : null}
             <div className="total"><span>Total</span><span>{formatar(pedido.total)}</span></div>
             <div style={{ color: "var(--texto-2)" }}><span>{L("Pagamento", "Payment")}</span><span>{pedido.pagamento === "dinheiro" ? (pedido.retirada ? L("Dinheiro na coleta", "Cash on collection") : L("Dinheiro na entrega", "Cash on delivery")) : pedido.pago ? L("Pago no site", "Paid online") : L("Pagamento pendente", "Payment pending")}</span></div>
           </div>

@@ -27,7 +27,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ token: string 
   // Pedido próprio na Square (com os itens), separado do pedido do link de pagamento.
   let orderId: string | null = null;
   try {
-    const o = await criarPedidoCarteira({ numero: p.numero, linhas: p.itens, taxa: p.taxa });
+    const o = await criarPedidoCarteira({ numero: p.numero, linhas: p.itens, taxa: p.taxa, desconto: p.desconto, cupom: p.cupom });
     if (o?.id && (o.total_money?.amount ?? p.total) === p.total) orderId = o.id;
   } catch (e) {
     await registrarErroSquare("criar pedido carteira", e);
