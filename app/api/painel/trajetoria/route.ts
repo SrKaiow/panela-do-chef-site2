@@ -1,21 +1,102 @@
 import { NextResponse } from "next/server";
 import { logado } from "@/lib/auth";
 import { historicoPedidosSquare } from "@/lib/square";
+import { exec, lerConfig, salvarConfig } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
+/** Início do site novo: antes disso os pedidos vêm da Square (site antigo + maquininha); depois, do nosso banco. */
+const INICIO_SITE_NOVO = "2026-11-18T00:00:00Z";
+/** Número da própria loja: não entra como cliente. */
+const DA_LOJA = new Set(["7511505131"]);
+
+export type ClienteTrajetoria = {
+  telefone: string;
+  nome: string;
+  pedidos: number;
+  valor: number; // pence
+  primeiro: string;
+  ultimo: string;
+  favoritos: [string, number][];
+  antigo: number;
+  novo: number;
+};
+
+const chave = (t: string | null | undefined) => (t ?? "").replace(/\D/g, "").slice(-10);
+
 /**
- * Histórico de pedidos da Square desde dez/2025 (só leitura, só para o dono logado no painel).
- * Base para a "Sua trajetória 2026". ?de=AAAA-MM-DD muda o início; ?pagina=N (500 por página).
+ * "Sua trajetória 2026": junta o histórico da Square (site antigo + maquininha) com os pedidos do site novo, por telefone.
+ * Só para o dono logado. GET = último resultado salvo; GET ?gerar=1 = refaz e salva; ?pagina=N lista 100 clientes por vez.
  */
 export async function GET(req: Request) {
   if (!(await logado("painel"))) return NextResponse.json({ erro: "Entre de novo." }, { status: 401 });
   const u = new URL(req.url);
-  const de = u.searchParams.get("de") ?? "2025-12-01";
   const pagina = Math.max(0, Number(u.searchParams.get("pagina") ?? 0) || 0);
   try {
-    const todos = await historicoPedidosSquare(`${de}T00:00:00Z`);
-    return NextResponse.json({ total: todos.length, pagina, pedidos: todos.slice(pagina * 500, pagina * 500 + 500) });
+    let dados = await lerConfig<{ geradoEm: string; clientes: ClienteTrajetoria[]; semTelefone: number }>("trajetoria-2026");
+    if (u.searchParams.get("gerar") === "1" || !dados) {
+      const P = new Map<string, ClienteTrajetoria & { nomes: Map<string, number>; itens: Map<string, number> }>();
+      const somar = (tel: string, nome: string | null, data: string, total: number, itens: [string, number][], origem: "antigo" | "novo") => {
+        if (!tel || tel.length < 10 || DA_LOJA.has(tel)) return;
+        let x = P.get(tel);
+        if (!x) {
+          x = { telefone: tel, nome: "", pedidos: 0, valor: 0, primeiro: data, ultimo: data, favoritos: [], antigo: 0, novo: 0, nomes: new Map(), itens: new Map() };
+          P.set(tel, x);
+        }
+        x.pedidos++;
+        x.valor += total;
+        x[origem]++;
+        if (data < x.primeiro) x.primeiro = data;
+        if (data > x.ultimo) x.ultimo = data;
+        if (nome?.trim()) x.nomes.set(nome.trim(), (x.nomes.get(nome.trim()) ?? 0) + 1);
+        for (const [n, q] of itens) if (n && !/taxa de entrega/i.test(n)) x.itens.set(n, (x.itens.get(n) ?? 0) + q);
+      };
+
+      // 1) Square antes do site novo: só pedidos concluídos/abertos com valor (sem carrinho abandonado, cancelado ou "sem venda").
+      const sq = await historicoPedidosSquare("2025-12-01T00:00:00Z");
+      let semTelefone = 0;
+      for (const o of sq) {
+        if (o.criado >= INICIO_SITE_NOVO) continue;
+        if (!(o.estado === "COMPLETED" || o.estado === "OPEN") || o.total <= 0 || o.pagamentos.includes("NO_SALE")) continue;
+        if (!o.pagamentos.length && !o.fonte.startsWith("Square Online")) continue;
+        const tel = chave(o.telefone);
+        if (!tel) { semTelefone++; continue; }
+        somar(tel, o.nome, o.criado, o.total, o.itens, "antigo");
+      }
+
+      // 2) Site novo: tudo que não foi cancelado nem ficou esperando cartão (dinheiro e "na conta" entram).
+      const r = await exec(
+        `SELECT telefone, nome, criado_em, total, itens FROM pedidos
+         WHERE status NOT IN ('cancelado', 'aguardando_pagamento') AND criado_em >= ? ORDER BY criado_em ASC LIMIT 20000`,
+        [INICIO_SITE_NOVO],
+      );
+      for (const row of r.rows) {
+        if (/teste/i.test(String(row.nome))) continue;
+        let itens: [string, number][] = [];
+        try { itens = (JSON.parse(String(row.itens)) as { nome: string; qtd: number }[]).map((l) => [l.nome, l.qtd]); } catch {}
+        somar(chave(String(row.telefone)), String(row.nome), String(row.criado_em), Number(row.total), itens, "novo");
+      }
+
+      const clientes: ClienteTrajetoria[] = [...P.values()]
+        .map(({ nomes, itens, ...x }) => ({
+          ...x,
+          nome: [...nomes.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "",
+          favoritos: [...itens.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3),
+        }))
+        .sort((a, b) => b.pedidos - a.pedidos || b.valor - a.valor);
+      dados = { geradoEm: new Date().toISOString(), clientes, semTelefone };
+      await salvarConfig("trajetoria-2026", dados);
+    }
+    const c = dados.clientes;
+    return NextResponse.json({
+      geradoEm: dados.geradoEm,
+      clientes: c.length,
+      pedidos: c.reduce((s, x) => s + x.pedidos, 0),
+      valor: c.reduce((s, x) => s + x.valor, 0),
+      semTelefone: dados.semTelefone,
+      pagina,
+      lista: c.slice(pagina * 100, pagina * 100 + 100),
+    });
   } catch (e) {
     return NextResponse.json({ erro: String(e) }, { status: 500 });
   }
