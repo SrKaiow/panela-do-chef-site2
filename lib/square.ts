@@ -243,7 +243,7 @@ export async function garantirDominioApplePay(dominio: string) {
 /** Desconto de cupom no pedido da Square (valor fixo no pedido todo). */
 function descontosSquare(desconto?: number, cupom?: string | null) {
   if (!desconto || desconto <= 0) return {};
-  return { discounts: [{ uid: "cupom", name: `Cupom ${cupom ?? ""}`.trim(), amount_money: dinheiro(desconto), scope: "ORDER" }] };
+  return { discounts: [{ uid: "cupom", name: `Cupom ${cupom ?? ""}`.trim(), type: "FIXED_AMOUNT", amount_money: dinheiro(desconto), scope: "ORDER" }] };
 }
 
 export async function criarPedidoCarteira(p: { numero: number; linhas: LinhaPedido[]; taxa: number; desconto?: number; cupom?: string | null }) {
