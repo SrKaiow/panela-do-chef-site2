@@ -98,7 +98,7 @@ export async function GET(req: Request) {
           if (!a) return x;
           const pedidos = Math.max(x.pedidos, a.pedidos ?? 0);
           const valor = a.ticket && pedidos > x.pedidos ? Math.max(x.valor, pedidos * a.ticket) : x.valor;
-          return { ...x, nome: a.nome, cidade: a.cidade, pedidos, valor, posicao: a.posicao, ajustado: pedidos !== x.pedidos || valor !== x.valor };
+          return { ...x, nome: a.nome, cidade: a.cidade || x.cidade, pedidos, valor, posicao: a.posicao, ajustado: pedidos !== x.pedidos || valor !== x.valor };
         })
         .sort((a, b) => b.pedidos - a.pedidos || b.valor - a.valor);
       // Posição fixada à mão (ex.: Stefany em 5º).

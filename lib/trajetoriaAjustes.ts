@@ -18,4 +18,5 @@ export const AJUSTES_TRAJETORIA: AjusteCliente[] = [
   { nome: "Thayná Tamanini", cidade: "Epsom", numeros: ["7842555664", "7749752055"], pedidos: 48 },
   { nome: "José Júnior", cidade: "Mitcham", numeros: ["7561499025"], pedidos: 42 },
   { nome: "Stefany", cidade: "Chessington", numeros: ["7759096383"], posicao: 5 },
+  { nome: "Gheovana", cidade: "", numeros: ["7561302086"], posicao: 6 },
 ];
