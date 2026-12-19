@@ -52,16 +52,11 @@ export default async function Privacidade() {
       </p>
 
       <h2>Com quem compartilhamos</h2>
-      <p>Só com os serviços que fazem o site funcionar, e só o necessário:</p>
-      <ul>
-        <li><strong>Cloudflare:</strong> hospedagem do site.</li>
-        <li><strong>Turso:</strong> banco de dados onde ficam os pedidos.</li>
-        <li><strong>Square:</strong> pagamentos online.</li>
-        <li><strong>postcodes.io:</strong> recebe só o postcode, para calcular a distância e a taxa de entrega.</li>
-        <li><strong>WhatsApp:</strong> mensagens sobre o pedido para você e para a nossa cozinha.</li>
-        <li><strong>OpenStreetMap:</strong> mapa da entrega na página do pedido.</li>
-      </ul>
-      <p>Alguns desses serviços guardam dados fora do Reino Unido, sempre com as proteções que a lei exige.</p>
+      <p>
+        Não vendemos nem repassamos os seus dados. Eles são usados só pelos serviços que fazem o site funcionar (hospedagem, armazenamento dos
+        pedidos, pagamento online, cálculo da entrega pelo postcode, mapa da entrega e mensagens sobre o pedido), e cada um recebe só o necessário.
+        Alguns desses serviços podem guardar dados fora do Reino Unido, sempre com as proteções que a lei exige.
+      </p>
 
       <h2>Por quanto tempo guardamos</h2>
       <p>
@@ -109,9 +104,9 @@ export default async function Privacidade() {
         </p>
         <h2>Who we share it with</h2>
         <p>
-          Only the services that run the site: Cloudflare (hosting), Turso (database), Square (payments), postcodes.io (postcode only, to work out
-          the delivery fee), WhatsApp (order messages) and OpenStreetMap (delivery map). Some of them store data outside the UK, with the
-          safeguards required by law.
+          We never sell or pass on your data. It is used only by the services that run the site (hosting, order storage, online payment,
+          postcode lookup for the delivery fee, the delivery map and order messages), each receiving only what it needs. Some of them may
+          store data outside the UK, with the safeguards required by law.
         </p>
         <h2>How long we keep it</h2>
         <p>Order records: up to 6 years (UK record-keeping rules). Security data (IP): up to one day. Reviews: until you ask us to remove them.</p>
