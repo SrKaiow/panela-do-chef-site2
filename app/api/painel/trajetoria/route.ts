@@ -56,7 +56,9 @@ export async function GET(req: Request) {
       const sq = await historicoPedidosSquare("2025-12-01T00:00:00Z");
       let semTelefone = 0;
       for (const o of sq) {
-        if (o.criado >= INICIO_SITE_NOVO) continue;
+        // Depois do site novo, os pedidos do site já vêm do nosso banco; da Square só entram links avulsos e maquininha.
+        if (o.criado >= INICIO_SITE_NOVO && (o.fonte === "Panela do Chef Website" || /^\d+$/.test(o.ref ?? ""))) continue;
+        if (o.criado >= INICIO_SITE_NOVO && !o.pagamentos.length) continue;
         if (!(o.estado === "COMPLETED" || o.estado === "OPEN") || o.total <= 0 || o.pagamentos.includes("NO_SALE")) continue;
         if (!o.pagamentos.length && !o.fonte.startsWith("Square Online")) continue;
         const tel = chave(o.telefone);
