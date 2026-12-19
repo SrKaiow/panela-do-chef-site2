@@ -455,6 +455,16 @@ export async function fretePedido(numero: number, tirar: boolean) {
  * - Já pago no cartão: o que for adicionado vira um pedido complementar "a pagar na entrega", ligado a este.
  * Devolve o pedido mexido (ou o complemento criado).
  */
+/** Troca só as observações de uma linha (ex.: recheio especial combinado com o cliente). Preço não muda. */
+export async function trocarDetalhesLinha(numero: number, indice: number, detalhes: string[]) {
+  const p = await buscarPorNumero(numero);
+  if (!p) throw new Error("Pedido não encontrado.");
+  if (!p.itens[indice]) throw new Error("Item não encontrado no pedido.");
+  const itens = p.itens.map((l, i) => (i === indice ? { ...l, detalhes: detalhes.map((d) => String(d).slice(0, 160)).slice(0, 12) } : l));
+  await exec("UPDATE pedidos SET itens = ? WHERE numero = ?", [JSON.stringify(itens), numero]);
+  return itens[indice];
+}
+
 export async function editarItensPedido(numero: number, adicionar: LinhaPedido[], remover: number[]) {
   const p = await buscarPorNumero(numero);
   if (!p) throw new Error("Pedido não encontrado.");

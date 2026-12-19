@@ -1,7 +1,7 @@
 import { siteUrl } from "@/lib/site";
 import { NextResponse } from "next/server";
 import { logado } from "@/lib/auth";
-import { STATUS, mudarStatus, registrarCancelamento, buscarPorNumero, marcarPago, marcarAviso, type Status, pedirImpressao, fretePedido, editarItensPedido, pagoPorTransferencia, exec } from "@/lib/db";
+import { STATUS, mudarStatus, registrarCancelamento, buscarPorNumero, marcarPago, marcarAviso, type Status, pedirImpressao, fretePedido, editarItensPedido, pagoPorTransferencia, exec, trocarDetalhesLinha } from "@/lib/db";
 import { getCardapio } from "@/lib/dados";
 import { validarCarrinho } from "@/lib/cardapio";
 import { aoMudarStatus } from "@/lib/avisos";
@@ -34,6 +34,15 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ numero: strin
       return NextResponse.json({ ok: true, ...r });
     } catch (e) {
       return NextResponse.json({ erro: e instanceof Error ? e.message : "Não consegui editar o pedido." }, { status: 400 });
+    }
+  }
+  // Trocar as observações de uma linha (recheio especial etc.): { detalhesLinha: { indice, detalhes: string[] } }.
+  if (b.detalhesLinha && Array.isArray(b.detalhesLinha.detalhes)) {
+    try {
+      const linha = await trocarDetalhesLinha(numero, Number(b.detalhesLinha.indice), b.detalhesLinha.detalhes);
+      return NextResponse.json({ ok: true, linha });
+    } catch (e) {
+      return NextResponse.json({ erro: e instanceof Error ? e.message : "Não consegui mudar." }, { status: 400 });
     }
   }
   if (b.frete === "tirar" || b.frete === "devolver") {
