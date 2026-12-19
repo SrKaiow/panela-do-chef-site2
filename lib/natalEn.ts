@@ -14,6 +14,7 @@ const D: Record<string, string> = {
   "1kg de arroz (à grega ou branco)": "1kg rice (Greek-style or white)",
   "1kg de farofa temperada": "1kg seasoned farofa",
   "1kg de frango recheado": "1kg stuffed chicken",
+  "1 frango inteiro recheado (~2,5kg)": "1 whole stuffed chicken (~2.5kg)",
   "1kg de maionese completa": "1kg Brazilian potato salad",
   "1kg de vinagrete (abacaxi ou tradicional)": "1kg vinaigrette salsa (pineapple or classic)",
   "2kg de arroz (branco ou à grega)": "2kg rice (white or Greek-style)",

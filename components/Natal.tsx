@@ -1,5 +1,7 @@
 "use client";
 
+import AvisoAtualizado from "@/components/AvisoAtualizado";
+
 import { guardarMeuPedido } from "@/lib/meusPedidos";
 
 import { useEffect, useMemo, useState } from "react";
@@ -145,6 +147,7 @@ export default function Natal({
 
   return (
     <div className="natal">
+      <AvisoAtualizado en={en} />
       <header className="natal-hero">
         <span className="natal-hero-foto" aria-hidden="true" />
         <div className="miolo natal-hero-miolo">

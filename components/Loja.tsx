@@ -1,5 +1,7 @@
 "use client";
 
+import AvisoAtualizado from "@/components/AvisoAtualizado";
+
 import { guardarMeuPedido } from "@/lib/meusPedidos";
 import AvisoFechando from "./AvisoFechando";
 
@@ -99,6 +101,7 @@ export default function Loja({
 
   return (
     <>
+      <AvisoAtualizado />
       {!estado.aberto && <AvisoFechado estado={estado} />}
       <Hero loja={loja} aberto={estado.aberto} />
       <Faixa />
