@@ -9,8 +9,8 @@ export const CEIA = {
   categoria: "natal",
   /** Último dia para encomendar (Londres). */
   ultimoDia: "2026-12-20",
-  /** Fecha às 22:00 de Londres do último dia (em dezembro Londres = UTC). Depois disso some o banner e a página /natal volta para o site. */
-  encerraEm: "2026-12-20T22:00:00.000Z",
+  /** Fecha às 17:00 de Londres do último dia (em dezembro Londres = UTC). Depois disso some o banner e a página /natal volta para o site. */
+  encerraEm: "2026-12-20T17:00:00.000Z", // era 22h; antecipado em 19/12
   raioMilhas: 5, // era 7: reduzido em 19/12 pela quantidade de encomendas
   /** Dias/horários de entrega que o cliente pode escolher (valor = início da janela, ISO; usado no pedido). */
   datas: janelasEntrega(),
