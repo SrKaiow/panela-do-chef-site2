@@ -155,7 +155,7 @@ async function preparar(c: Client) {
  * Com a versão em dia, um servidor novo da Cloudflare só faz 1 consulta para começar (antes eram ~30,
  * e o "Error 1102 - Worker exceeded resource limits" aparecia quando muitos começavam ao mesmo tempo).
  */
-const VERSAO_ESQUEMA = "2026-11-28-avaliacao-assunto";
+const VERSAO_ESQUEMA = "2026-12-19-cupom-cancelamento";
 
 async function prepararRapido(c: Client) {
   try {
