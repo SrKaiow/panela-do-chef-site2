@@ -49,8 +49,16 @@ export default async function Recibo(props: { params: Promise<{ numero: string }
         {p.itens.map((l, i) => (
           <li key={i}>
             {p.itens.length > 1 && <div className="r-ordem">ITEM {i + 1} DE {p.itens.length}</div>}
-            <div className="r-item"><span className="r-q">{l.qtd}x</span><span className="r-n">{l.nome.toUpperCase()}</span><span className="r-v">{valor(l.unitario * l.qtd)}</span></div>
-            {l.detalhes.map((d) => <div className="r-det" key={d}>+ {d.toUpperCase()}</div>)}
+            {(() => {
+              // Tamanho vai junto do nome (ex.: CALDO DE CANA 500ML), não como adicional.
+              const tam = l.detalhes.find((d) => /^tamanho:/i.test(d));
+              const nome = tam ? `${l.nome} ${tam.replace(/^tamanho:\s*/i, "")}` : l.nome;
+              return (<>
+                <div className="r-item"><span className={l.qtd > 1 ? "r-q r-qmais" : "r-q"}>{l.qtd}x</span><span className="r-n">{nome.toUpperCase()}</span><span className="r-v">{valor(l.unitario * l.qtd)}</span></div>
+                {l.qtd > 1 && <div className="r-det r-b">*** {l.qtd} UNIDADES · {valor(l.unitario)} CADA ***</div>}
+                {l.detalhes.filter((d) => d !== tam).map((d) => <div className="r-det" key={d}>+ {d.toUpperCase()}</div>)}
+              </>);
+            })()}
             {l.obs && <div className="r-det r-b">** {l.obs.toUpperCase()}</div>}
           </li>
         ))}
@@ -120,6 +128,7 @@ body * { box-shadow: none !important; text-shadow: none !important; }
 .r-ordem { font-size: 7.5pt; font-weight: 700; letter-spacing: 1px; margin-bottom: 0.5mm; }
 .r-item { display: flex; gap: 1.5mm; font-weight: 700; font-size: 11pt; }
 .r-q { min-width: 6mm; font-weight: 700; }
+.r-qmais { background: #000; color: #fff; padding: 0 1mm; font-size: 13pt; }
 .r-n { flex: 1; }
 .r-v { white-space: nowrap; }
 .r-det { padding-left: 7.5mm; font-size: 9pt; margin-top: 0.3mm; }
