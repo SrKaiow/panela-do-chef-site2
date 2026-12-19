@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { acharCupom, descontoCupom, normalizarCupom } from "@/lib/cupons";
 import { emPence, validarCarrinho } from "@/lib/cardapio";
 import { getAjustes, getCardapio, cartaoConfigurado, provedorCartao } from "@/lib/dados";
-import { criarPagamentoSquare } from "@/lib/square";
+import { criarPagamentoSquare, registrarErroSquare } from "@/lib/square";
 import { estadoLoja, horariosParaAgendar } from "@/lib/horario";
 import { avisoAtivo, pausaEfetiva, soColetaAtiva } from "@/lib/ajustes";
 import { criarPedido, registrarCupom, salvarPagamentoSquare, salvarSessaoStripe } from "@/lib/db";
@@ -225,6 +225,8 @@ export async function POST(req: Request) {
   } catch (e) {
     const msg = mensagemSegura(e, "Não deu para concluir o pedido agora. Tente de novo em instantes ou fale com a gente no WhatsApp.");
     console.error("[pedidos]", e);
+    // Guarda o erro técnico (banco/Square) para o painel ver o que aconteceu.
+    if (!(e instanceof Error && e.constructor === Error)) await registrarErroSquare("pedido", e).catch(() => {});
     return NextResponse.json({ erro: msg }, { status: 400 });
   }
 }
