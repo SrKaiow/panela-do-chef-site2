@@ -3,3 +3,5 @@ Disallow: /painel
 Disallow: /entregador
 Disallow: /api/
 Disallow: /pedido/
+
+Sitemap: https://paneladochef.co.uk/sitemap.xml

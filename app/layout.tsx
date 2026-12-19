@@ -8,9 +8,25 @@ const anton = Anton({ weight: "400", subsets: ["latin"], variable: "--f-anton", 
 const yellowtail = Yellowtail({ weight: "400", subsets: ["latin"], variable: "--f-yellowtail", display: "swap" });
 const figtree = Figtree({ weight: ["400", "600", "700", "800"], subsets: ["latin"], variable: "--f-figtree", display: "swap" });
 
+const SITE = "https://paneladochef.co.uk";
+const TITULO = "Panela do Chef | Brazilian Food & Açaí Delivery in Epsom";
+const DESCRICAO = "Brazilian food, açaí, giant pastéis and loaded potatoes delivered across Epsom, Ewell, Sutton, Chessington and Leatherhead. Order online from Chef Kaio. Comida brasileira com entrega em Epsom e região.";
+
 export const metadata: Metadata = {
-  title: "Panela do Chef | Comida brasileira com entrega",
-  description: "Açaí, pastéis, batatas recheadas e marmitas do Chef Kaio. Peça online e pague em dinheiro na entrega ou no cartão.",
+  metadataBase: new URL(SITE),
+  title: { default: TITULO, template: "%s | Panela do Chef Epsom" },
+  description: DESCRICAO,
+  keywords: [
+    "brazilian food Epsom", "açaí Epsom", "acai bowl Epsom", "brazilian restaurant Surrey", "pastel brasileiro Londres",
+    "comida brasileira Epsom", "comida brasileira Londres", "brazilian takeaway Sutton", "food delivery Epsom", "Panela do Chef",
+  ],
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website", url: SITE, siteName: "Panela do Chef", title: TITULO, description: DESCRICAO, locale: "en_GB", alternateLocale: ["pt_BR"],
+    images: [{ url: "/fotos/chef-kaio-flambando.jpg", alt: "Chef Kaio at Panela do Chef, Brazilian food in Epsom" }],
+  },
+  twitter: { card: "summary_large_image", title: TITULO, description: DESCRICAO, images: ["/fotos/chef-kaio-flambando.jpg"] },
+  robots: { index: true, follow: true },
   // Ícone e "app" na tela de início (no iPhone é o que permite o alarme com a tela bloqueada).
   manifest: "/manifest.webmanifest",
   icons: { icon: "/icon-192.png", apple: "/icon-192.png" },
