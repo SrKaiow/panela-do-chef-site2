@@ -44,14 +44,15 @@ export function SobreChef() {
             que é difícil de achar no Reino Unido. A Panela do Chef nasceu pra matar a saudade de quem
             é brasileiro e apresentar o Brasil de verdade pra quem ainda não conhece.
           </p>
-          <div className="revista">
+          <a className="revista" href="/revista">
             <img src="/fotos/revista-convida-marketing.jpg" alt="Capa da revista Convida Marketing com o Chef Kaio" loading="lazy" />
             <div>
               <span className="tag promo">Na capa</span>
               <strong>Revista Convida Marketing · Edição 06, julho de 2026</strong>
               <span>A história de como Kaio Martins construiu uma marca de gastronomia brasileira no Reino Unido.</span>
+              <span className="revista-ler">Ler a matéria →</span>
             </div>
-          </div>
+          </a>
           <a className="botao" href="#cardapio">Provar o sabor do Chef →</a>
         </div>
       </div>

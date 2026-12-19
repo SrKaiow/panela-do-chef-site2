@@ -15,7 +15,8 @@ const csp = [
   "media-src 'self'",
   "connect-src 'self' https://web.squarecdn.com https://sandbox.web.squarecdn.com https://pci-connect.squareup.com https://pci-connect.squareupsandbox.com https://o160250.ingest.sentry.io https://pay.google.com https://google.com",
   // Próprio site (o painel usa um quadro escondido para imprimir o recibo) e os quadros seguros da Square/Google Pay.
-  "frame-src 'self' https://web.squarecdn.com https://sandbox.web.squarecdn.com https://pay.google.com",
+  // + a revista Convida Marketing (FlipHTML5) na página /revista.
+  "frame-src 'self' https://web.squarecdn.com https://sandbox.web.squarecdn.com https://pay.google.com https://online.fliphtml5.com",
   "frame-ancestors 'self'",
   "object-src 'none'",
   "base-uri 'self'",

@@ -1316,3 +1316,49 @@ button.principal.incompleto { opacity: .75; }
 .cupom-ok { padding: 10px 14px; border-radius: 12px; background: rgba(46,160,90,.18); border: 1px solid #2ea05a; color: #bff0cf; font-weight: 600; }
 .cupom-ok button { margin-left: 8px; background: none; border: 0; color: #fff; text-decoration: underline; cursor: pointer; font: inherit; }
 .totais .desconto { color: #6be09a; font-weight: 700; }
+
+/* Página /revista: Chef Kaio na capa da Convida Marketing */
+.revista { text-decoration: none; color: inherit; transition: transform .2s ease, border-color .2s ease; }
+.revista:hover { transform: translateY(-2px); border-color: var(--ouro); }
+.revista .revista-ler { color: var(--ouro) !important; font-weight: 800; font-size: .92rem; }
+.rv { max-width: 1100px; margin: 0 auto; padding: 18px 20px 60px; color: var(--texto); }
+.rv-topo { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 0 18px; }
+.rv-voltar { color: var(--texto-2); text-decoration: none; font-weight: 700; }
+.rv-voltar:hover { color: var(--ouro); }
+.rv-logo { height: 54px; }
+.rv-hero { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 36px; align-items: center; padding: 18px 0 30px; }
+.rv-hero h1 { font-family: var(--fonte-titulo); font-weight: 400; font-size: clamp(2.6rem, 6vw, 4.6rem); line-height: .95; margin: 12px 0 14px; text-transform: uppercase; }
+.rv-hero h1 em { font-style: normal; color: var(--ouro); display: block; }
+.rv-sub { font-size: 1.12rem; line-height: 1.55; color: var(--texto-2); max-width: 34em; }
+.rv-sub strong { color: var(--texto); }
+.rv-acoes { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.rv-capa { display: block; justify-self: center; width: min(100%, 380px); transform: rotate(2.5deg); border-radius: 14px; overflow: hidden; box-shadow: 0 30px 60px -20px rgba(0,0,0,.8), 0 0 0 1px rgba(255,255,255,.08); transition: transform .3s ease; }
+.rv-capa:hover { transform: rotate(0) scale(1.02); }
+.rv-capa img { display: block; width: 100%; height: auto; }
+.rv-bloco { padding: 34px 0; border-top: 1px solid var(--linha); }
+.rv-linha { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 14px; }
+.rv-linha li { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 14px; align-items: start; background: var(--superficie-2); border: 1px solid var(--linha); border-radius: 18px; padding: 16px 18px; }
+.rv-icone { width: 52px; height: 52px; display: grid; place-items: center; border-radius: 14px; background: rgba(255,216,20,.12); font-size: 1.6rem; }
+.rv-linha h2 { font-size: 1.12rem; margin: 2px 0 4px; }
+.rv-linha p { margin: 0; color: var(--texto-2); line-height: 1.55; }
+.rv-frase { margin: 26px 0 0; padding: 22px 26px; border-left: 4px solid var(--ouro); background: rgba(255,216,20,.07); border-radius: 0 18px 18px 0; font-size: clamp(1.3rem, 3vw, 1.8rem); font-weight: 800; line-height: 1.3; }
+.rv-frase cite { display: block; margin-top: 8px; font-size: .92rem; font-style: normal; font-weight: 600; color: var(--texto-2); }
+.rv-dica { color: var(--texto-2); margin: 6px 0 16px; }
+.rv-livro { position: relative; width: 100%; aspect-ratio: 16 / 10; border-radius: 18px; overflow: hidden; background: #111; border: 1px solid var(--linha); box-shadow: 0 24px 50px -24px rgba(0,0,0,.8); }
+.rv-livro iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.rv-cheia { margin-top: 14px; }
+.rv-paginas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 14px; }
+.rv-paginas a { position: relative; display: block; border-radius: 14px; overflow: hidden; border: 1px solid var(--linha); background: #111; }
+.rv-paginas img { display: block; width: 100%; height: auto; aspect-ratio: 1568 / 2200; object-fit: cover; transition: transform .3s ease; }
+.rv-paginas a:hover img { transform: scale(1.03); }
+.rv-paginas span { position: absolute; left: 10px; bottom: 10px; background: rgba(0,0,0,.72); color: #fff; font-size: .8rem; font-weight: 700; padding: 6px 10px; border-radius: 999px; }
+.rv-fim { text-align: center; padding: 40px 18px; margin-top: 10px; border-radius: 24px; background: radial-gradient(120% 120% at 50% 0%, rgba(255,216,20,.14), rgba(255,216,20,0) 60%), var(--superficie-2); border: 1px solid var(--linha); }
+.rv-fim h2 { font-family: var(--fonte-titulo); font-weight: 400; font-size: clamp(2rem, 5vw, 3rem); text-transform: uppercase; margin: 0 0 8px; }
+.rv-fim h2 em { font-style: normal; color: var(--ouro); }
+.rv-fim p { color: var(--texto-2); margin: 0 0 18px; }
+@media (max-width: 760px) {
+  .rv-hero { grid-template-columns: 1fr; gap: 26px; }
+  .rv-capa { width: min(78%, 320px); }
+  .rv-livro { aspect-ratio: 3 / 4; }
+  .rv-paginas { grid-template-columns: 1fr; }
+}
