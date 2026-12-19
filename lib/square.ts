@@ -374,3 +374,84 @@ export async function reembolsarPedidoSquare(p: { numero: number; orderId: strin
   if (!ids.length) throw new Error("Este pedido já foi reembolsado na Square.");
   return { valor, status, ids, em: new Date().toISOString() };
 }
+
+/* ---------- Histórico de pedidos (trajetória do ano) ---------- */
+
+export type PedidoHistorico = {
+  id: string;
+  criado: string;
+  estado: string;
+  fonte: string;
+  ref: string | null;
+  clienteId: string | null;
+  nome: string | null;
+  telefone: string | null;
+  total: number;
+  pagamentos: string[];
+  itens: [string, number][];
+};
+
+type OrdemSq = {
+  id: string;
+  created_at: string;
+  state: string;
+  reference_id?: string;
+  customer_id?: string;
+  source?: { name?: string };
+  total_money?: { amount: number };
+  tenders?: { type: string }[];
+  line_items?: { name?: string; quantity?: string }[];
+  fulfillments?: { pickup_details?: { recipient?: { display_name?: string; phone_number?: string } }; delivery_details?: { recipient?: { display_name?: string; phone_number?: string } }; shipment_details?: { recipient?: { display_name?: string; phone_number?: string } } }[];
+};
+
+/** Todos os pedidos da Square desde uma data (só leitura), já com nome/telefone do cliente quando houver. */
+export async function historicoPedidosSquare(desde: string): Promise<PedidoHistorico[]> {
+  const ordens: OrdemSq[] = [];
+  let cursor: string | undefined;
+  for (let i = 0; i < 20; i++) {
+    const d = await chamar<{ orders?: OrdemSq[]; cursor?: string }>("/v2/orders/search", {
+      method: "POST",
+      body: {
+        location_ids: [process.env.SQUARE_LOCATION_ID],
+        limit: 1000,
+        cursor,
+        query: { filter: { date_time_filter: { created_at: { start_at: desde } } }, sort: { sort_field: "CREATED_AT", sort_order: "ASC" } },
+      },
+    });
+    ordens.push(...(d.orders ?? []));
+    cursor = d.cursor;
+    if (!cursor) break;
+  }
+
+  // Nome e telefone de quem tem cadastro (em lotes de 100).
+  const ids = [...new Set(ordens.map((o) => o.customer_id).filter(Boolean) as string[])];
+  const clientes: Record<string, { nome: string | null; telefone: string | null }> = {};
+  for (let i = 0; i < ids.length; i += 100) {
+    const d = await chamar<{ responses?: Record<string, { customer?: { given_name?: string; family_name?: string; phone_number?: string } }> }>("/v2/customers/bulk-retrieve", {
+      method: "POST",
+      body: { customer_ids: ids.slice(i, i + 100) },
+    }).catch(() => ({ responses: {} as Record<string, { customer?: { given_name?: string; family_name?: string; phone_number?: string } }> }));
+    for (const [id, r] of Object.entries(d.responses ?? {})) {
+      const c = r.customer;
+      if (c) clientes[id] = { nome: [c.given_name, c.family_name].filter(Boolean).join(" ") || null, telefone: c.phone_number ?? null };
+    }
+  }
+
+  return ordens.map((o) => {
+    const rec = o.fulfillments?.map((f) => f.pickup_details?.recipient ?? f.delivery_details?.recipient ?? f.shipment_details?.recipient).find(Boolean);
+    const c = o.customer_id ? clientes[o.customer_id] : undefined;
+    return {
+      id: o.id,
+      criado: o.created_at,
+      estado: o.state,
+      fonte: o.source?.name ?? "",
+      ref: o.reference_id ?? null,
+      clienteId: o.customer_id ?? null,
+      nome: c?.nome ?? rec?.display_name ?? null,
+      telefone: c?.telefone ?? rec?.phone_number ?? null,
+      total: o.total_money?.amount ?? 0,
+      pagamentos: (o.tenders ?? []).map((t) => t.type),
+      itens: (o.line_items ?? []).map((l) => [l.name ?? "", Number(l.quantity ?? 1)] as [string, number]),
+    };
+  });
+}
