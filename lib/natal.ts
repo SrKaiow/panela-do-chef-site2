@@ -1,6 +1,6 @@
 /**
  * Ceia de Natal: regras da encomenda (fora do cardápio do dia).
- * - Só entrega (sem coleta), grátis até 7 milhas; acima disso, fala com a loja.
+ * - Só entrega (sem coleta), grátis até 5 milhas; acima disso, fala com a loja.
  * - Só cartão (pago na hora, no site).
  * - Pedidos até o último dia; entrega na data escolhida.
  * Os kits, carnes e porções são itens do cardápio na categoria "natal" (preços editáveis no painel).
@@ -11,7 +11,7 @@ export const CEIA = {
   ultimoDia: "2026-12-20",
   /** Fecha às 22:00 de Londres do último dia (em dezembro Londres = UTC). Depois disso some o banner e a página /natal volta para o site. */
   encerraEm: "2026-12-20T22:00:00.000Z",
-  raioMilhas: 7,
+  raioMilhas: 5, // era 7: reduzido em 19/12 pela quantidade de encomendas
   /** Dias/horários de entrega que o cliente pode escolher (valor = início da janela, ISO; usado no pedido). */
   datas: janelasEntrega(),
 };

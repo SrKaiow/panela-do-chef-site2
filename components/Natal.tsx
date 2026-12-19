@@ -12,7 +12,7 @@ import { emIngles, idiomaInicial, CHAVE_IDIOMA, type Idioma } from "@/lib/natalE
 
 /**
  * Ceia de Natal: o cliente monta a ceia (kits, carnes recheadas, assados e porções),
- * escolhe o dia da entrega e paga no cartão. Só entrega, grátis até 7 milhas.
+ * escolhe o dia da entrega e paga no cartão. Só entrega, grátis até 5 milhas.
  * Carrinho separado do cardápio do dia (outra data de entrega).
  */
 type Linha = LinhaCarrinho & { chave: string };
