@@ -29,6 +29,7 @@ const D: Record<string, string> = {
   "500g de maionese completa": "500g Brazilian potato salad",
   "500g de vinagrete": "500g vinaigrette salsa",
   "Pudim tradicional de 1kg incluso": "1kg traditional pudim (flan) included",
+  "Mousse de maracujá de 1kg incluso": "1kg passion fruit mousse included",
   "Salpicão completo": "Chicken salpicão salad",
 
   // Carnes por kg
