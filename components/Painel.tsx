@@ -231,7 +231,7 @@ export default function Painel({ secao, onNovos }: { secao: "pedidos" | "avaliac
         if (remotas.length) {
           feitas = [...feitas, ...remotas.map((p) => `${p.numero}@${p.imprimirPedido}`)].slice(-200);
           try { localStorage.setItem("impressoes-remotas", JSON.stringify(feitas)); } catch {}
-          remotas.forEach((p, i) => setTimeout(() => imprimir(p.numero), i * 4000));
+          remotas.forEach((p, i) => setTimeout(() => imprimir(p.numero), i * 12000)); // um de cada vez: a impressora perdia tickets seguidos
         }
       }
       setPedidos(lista);
