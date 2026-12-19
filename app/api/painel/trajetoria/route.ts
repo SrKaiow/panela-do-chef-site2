@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { logado } from "@/lib/auth";
 import { historicoPedidosSquare } from "@/lib/square";
 import { exec, lerConfig, salvarConfig } from "@/lib/db";
+import { AJUSTES_TRAJETORIA } from "@/lib/trajetoriaAjustes";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +21,9 @@ export type ClienteTrajetoria = {
   favoritos: [string, number][];
   antigo: number;
   novo: number;
+  cidade?: string;
+  posicao?: number;
+  ajustado?: boolean;
 };
 
 const chave = (t: string | null | undefined) => (t ?? "").replace(/\D/g, "").slice(-10);
@@ -36,7 +40,11 @@ export async function GET(req: Request) {
     let dados = await lerConfig<{ geradoEm: string; clientes: ClienteTrajetoria[]; semTelefone: number }>("trajetoria-2026");
     if (u.searchParams.get("gerar") === "1" || !dados) {
       const P = new Map<string, ClienteTrajetoria & { nomes: Map<string, number>; itens: Map<string, number> }>();
-      const somar = (tel: string, nome: string | null, data: string, total: number, itens: [string, number][], origem: "antigo" | "novo") => {
+      // Telefones da mesma pessoa contam como um só (o primeiro da lista é o principal).
+      const principal = new Map<string, string>();
+      for (const a of AJUSTES_TRAJETORIA) for (const n of a.numeros) principal.set(n, a.numeros[0]);
+      const somar = (telOriginal: string, nome: string | null, data: string, total: number, itens: [string, number][], origem: "antigo" | "novo") => {
+        const tel = principal.get(telOriginal) ?? telOriginal;
         if (!tel || tel.length < 10 || DA_LOJA.has(tel)) return;
         let x = P.get(tel);
         if (!x) {
@@ -85,7 +93,19 @@ export async function GET(req: Request) {
           nome: [...nomes.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "",
           favoritos: [...itens.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3),
         }))
+        .map((x) => {
+          const a = AJUSTES_TRAJETORIA.find((y) => y.numeros[0] === x.telefone);
+          if (!a) return x;
+          const pedidos = Math.max(x.pedidos, a.pedidos ?? 0);
+          const valor = a.ticket && pedidos > x.pedidos ? Math.max(x.valor, pedidos * a.ticket) : x.valor;
+          return { ...x, nome: a.nome, cidade: a.cidade, pedidos, valor, posicao: a.posicao, ajustado: pedidos !== x.pedidos || valor !== x.valor };
+        })
         .sort((a, b) => b.pedidos - a.pedidos || b.valor - a.valor);
+      // Posição fixada à mão (ex.: Stefany em 5º).
+      for (const fixo of clientes.filter((c) => c.posicao).sort((a, b) => (a.posicao ?? 0) - (b.posicao ?? 0))) {
+        clientes.splice(clientes.indexOf(fixo), 1);
+        clientes.splice(Math.min((fixo.posicao ?? 1) - 1, clientes.length), 0, fixo);
+      }
       dados = { geradoEm: new Date().toISOString(), clientes, semTelefone };
       await salvarConfig("trajetoria-2026", dados);
     }
