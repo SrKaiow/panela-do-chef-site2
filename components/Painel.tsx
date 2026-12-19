@@ -24,11 +24,16 @@ const PROXIMO: Partial<Record<Status, { status: Status; rotulo: string }>> = {
   preparando: { status: "saiu", rotulo: "Saiu para entrega" },
   saiu: { status: "entregue", rotulo: "Marcar entregue" },
 };
-const ABAS = [
-  { id: "ativos", nome: "Ativos", status: ["novo", "confirmado", "preparando", "saiu"] as Status[] },
-  { id: "pagamento", nome: "Aguardando cartão", status: ["aguardando_pagamento"] as Status[] },
-  { id: "finalizados", nome: "Finalizados", status: ["entregue", "cancelado"] as Status[] },
+/** Pedido da Ceia de Natal (tem item da ceia). Fica numa aba separada do dia a dia. */
+const ehCeia = (p: { itens: { itemId: string }[] }) => p.itens.some((l) => l.itemId.startsWith("natal-"));
+const ATIVOS: Status[] = ["novo", "confirmado", "preparando", "saiu"];
+const ABAS: { id: string; nome: string; status: Status[]; filtro?: (p: Pedido) => boolean }[] = [
+  { id: "ativos", nome: "Ativos", status: ATIVOS, filtro: (p) => !ehCeia(p) },
+  { id: "ceia", nome: "🎄 Ceia de Natal", status: ATIVOS, filtro: ehCeia },
+  { id: "pagamento", nome: "Aguardando cartão", status: ["aguardando_pagamento"] },
+  { id: "finalizados", nome: "Finalizados", status: ["entregue", "cancelado"] },
 ];
+const naAba = (a: (typeof ABAS)[number], p: Pedido) => a.status.includes(p.status) && (!a.filtro || a.filtro(p));
 
 const gbp = (p: number) => "£" + (p / 100).toFixed(2);
 const hora = (iso: string) => new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
@@ -288,6 +293,13 @@ export default function Painel({ secao, onNovos }: { secao: "pedidos" | "avaliac
   }
 
   async function atualizar(numero: number, dados: { status?: Status; pago?: boolean; avisoManual?: "saiu" | "chegando"; imprimirNaLoja?: boolean; pagoTransferencia?: boolean }) {
+    // Ceia de Natal: não deixa marcar "saiu"/"entregue" sem querer antes do dia da entrega.
+    const ped = pedidos.find((p) => p.numero === numero);
+    if (ped && ehCeia(ped) && (dados.status === "saiu" || dados.status === "entregue") && ped.agendadoPara) {
+      const dia = new Date(ped.agendadoPara).toLocaleDateString("pt-BR", { timeZone: "Europe/London" });
+      const hojeL = new Date().toLocaleDateString("pt-BR", { timeZone: "Europe/London" });
+      if (dia !== hojeL && !window.confirm(`⚠️ O pedido #${numero} (${ped.nome}) é da CEIA DE NATAL e está marcado para ${dia}.\n\nTem certeza que quer marcar como "${dados.status === "saiu" ? "saiu para entrega" : "entregue"}" agora?`)) return;
+    }
     setPedidos((ps) => ps.map((p) => (p.numero === numero ? { ...p, ...dados } : p)));
     const r = await fetch(`/api/painel/pedidos/${numero}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(dados) });
     if (!r.ok) setErro("Não consegui salvar a mudança. Confira a conexão.");
@@ -298,7 +310,7 @@ export default function Painel({ secao, onNovos }: { secao: "pedidos" | "avaliac
   // Ativos: os agendados entram na ordem do horário marcado.
   const chave = (p: Pedido) => new Date(p.agendadoPara ?? p.criadoEm).getTime();
   const visiveis = abaAtual
-    ? pedidos.filter((p) => abaAtual.status.includes(p.status)).sort((a, b) => (aba === "ativos" ? chave(a) - chave(b) : 0))
+    ? pedidos.filter((p) => naAba(abaAtual, p)).sort((a, b) => (aba === "ativos" || aba === "ceia" ? chave(a) - chave(b) : 0))
     : [];
   // Hoje (para o resumo)
   const hoje = new Date().toLocaleDateString("pt-BR", { timeZone: "Europe/London" });
@@ -342,7 +354,7 @@ export default function Painel({ secao, onNovos }: { secao: "pedidos" | "avaliac
 
         {secao === "pedidos" && <nav className="painel-abas" aria-label="Filtro">
           {ABAS.map((a) => {
-            const n = pedidos.filter((p) => a.status.includes(p.status)).length;
+            const n = pedidos.filter((p) => naAba(a, p)).length;
             return (
               <button key={a.id} aria-pressed={aba === a.id} onClick={() => setAba(a.id)}>
                 {a.nome} <span className="num">{n}</span>
