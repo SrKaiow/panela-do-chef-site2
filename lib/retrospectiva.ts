@@ -20,6 +20,8 @@ export type ClienteTrajetoria = {
   voucher?: string;
   /** Postcodes de entrega usados nos pedidos (sem espaço, ex.: KT171JW): acha a retrospectiva de quem mudou de número. */
   postcodes?: string[];
+  /** Outros números da mesma pessoa (mesmo primeiro nome no mesmo postcode): pedidos somados aqui. */
+  outrosTelefones?: string[];
 };
 
 export type DadosTrajetoria = { geradoEm: string; clientes: ClienteTrajetoria[]; semTelefone: number };
@@ -151,7 +153,9 @@ export async function acharVoucher(codigo: unknown, telefone: string | null, pos
   const p = montarPresente(cli, i + 1, cfg, quando)!;
   if (hojeLondres() > p.ate) return { erro: `Esse presente já venceu (valia até ${p.ate.split("-").reverse().join("/")}) 😢` };
   const pc = normPostcode(postcode);
-  if (telefone !== null && principalDe(chaveTel(telefone)) !== cli.telefone && !(pc && cli.postcodes?.includes(pc))) {
+  const t10 = chaveTel(telefone);
+  const mesmoTel = principalDe(t10) === cli.telefone || !!cli.outrosTelefones?.includes(t10);
+  if (telefone !== null && !mesmoTel && !(pc && cli.postcodes?.includes(pc))) {
     return { erro: "Esse presente é pessoal: use o mesmo telefone da sua retrospectiva (ou entregue no mesmo postcode)." };
   }
   const r = await exec("SELECT 1 FROM pedidos WHERE cupom = ? AND status NOT IN ('cancelado', 'aguardando_pagamento') LIMIT 1", [c]);

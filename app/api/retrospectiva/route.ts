@@ -44,7 +44,7 @@ export async function POST(req: Request) {
   // pelo postcode: só com o primeiro nome junto (o postcode é de várias casas); fica a de mais pedidos
   const i = porPostcode
     ? lista.findIndex((c) => !!c.postcodes?.includes(pc) && mesmoNome(c.nome, nomeDigitado))
-    : lista.findIndex((c) => c.telefone === principalDe(tel));
+    : lista.findIndex((c) => c.telefone === principalDe(tel) || !!c.outrosTelefones?.includes(tel));
   if (i < 0) {
     return NextResponse.json({ ok: false, erro: porPostcode
       ? "Não achamos pedidos com esse postcode e nome. Confere os dois ou tenta pelo telefone 😉"

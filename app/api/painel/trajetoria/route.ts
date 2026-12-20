@@ -95,6 +95,37 @@ export async function GET(req: Request) {
         somar(chave(String(row.telefone)), String(row.nome), String(row.criado_em), Number(row.total), itens, "novo", Number(row.retirada) ? null : String(row.postcode ?? ""));
       }
 
+      // Mesma pessoa com outro número: mesmo primeiro nome no mesmo postcode (fora o pódio, que o Chef ajustou).
+      type Reg = ClienteTrajetoria & { nomes: Map<string, number>; itens: Map<string, number>; pcs: Set<string> };
+      const ajustados = new Set(AJUSTES_TRAJETORIA.flatMap((a) => a.numeros));
+      const primeiro = (r: Reg) => ([...r.nomes.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "")
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z ]/g, " ").trim().split(/\s+/)[0] ?? "";
+      const dono = new Map<Reg, Reg>();
+      const raiz = (r: Reg): Reg => { let x = r; while (dono.has(x)) x = dono.get(x)!; return x; };
+      const porChave = new Map<string, Reg>();
+      for (const r of [...P.values()] as Reg[]) {
+        if (ajustados.has(r.telefone)) continue;
+        const pn = primeiro(r);
+        if (pn.length < 2) continue;
+        for (const pc of r.pcs) {
+          const k = `${pc}|${pn}`;
+          const outro = porChave.get(k);
+          if (!outro) { porChave.set(k, r); continue; }
+          const a = raiz(outro), b = raiz(r);
+          if (a === b) continue;
+          const [alvo, junto] = a.pedidos >= b.pedidos ? [a, b] : [b, a];
+          alvo.pedidos += junto.pedidos; alvo.valor += junto.valor; alvo.antigo += junto.antigo; alvo.novo += junto.novo;
+          if (junto.primeiro < alvo.primeiro) alvo.primeiro = junto.primeiro;
+          if (junto.ultimo > alvo.ultimo) alvo.ultimo = junto.ultimo;
+          for (const [n, q] of junto.nomes) alvo.nomes.set(n, (alvo.nomes.get(n) ?? 0) + q);
+          for (const [n, q] of junto.itens) alvo.itens.set(n, (alvo.itens.get(n) ?? 0) + q);
+          for (const p2 of junto.pcs) alvo.pcs.add(p2);
+          alvo.outrosTelefones = [...(alvo.outrosTelefones ?? []), junto.telefone, ...(junto.outrosTelefones ?? [])];
+          dono.set(junto, alvo);
+          P.delete(junto.telefone);
+        }
+      }
+
       const clientes: ClienteTrajetoria[] = [...P.values()]
         .map(({ nomes, itens, pcs, ...x }) => ({
           ...x,
