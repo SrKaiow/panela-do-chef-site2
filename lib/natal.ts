@@ -12,6 +12,10 @@ export const CEIA = {
   /** Fecha às 17:00 de Londres do último dia (em dezembro Londres = UTC). Depois disso some o banner e a página /natal volta para o site. */
   encerraEm: "2026-12-20T17:00:00.000Z", // era 22h; antecipado em 19/12
   raioMilhas: 5, // era 7: reduzido em 19/12 pela quantidade de encomendas
+  /** Esgotou (20/12, de manhã): encomendas encerradas antes da hora. A página /natal continua no ar com o agradecimento do Chef. */
+  esgotada: true as boolean,
+  /** Até quando o banner "ceia esgotada" aparece na página inicial (em dezembro Londres = UTC). */
+  bannerEsgotadaAte: "2026-12-26T00:00:00.000Z",
   /** Dias/horários de entrega que o cliente pode escolher (valor = início da janela, ISO; usado no pedido). */
   datas: janelasEntrega(),
 };
@@ -35,7 +39,9 @@ function janelasEntrega() {
   return out;
 }
 
-export const encomendaAberta = (agora = Date.now()) => agora < Date.parse(CEIA.encerraEm);
+export const encomendaAberta = (agora = Date.now()) => !CEIA.esgotada && agora < Date.parse(CEIA.encerraEm);
+/** Banner da ceia na página inicial: enquanto aceita encomendas e, depois de esgotar, até o Natal passar. */
+export const mostrarBannerNatal = (agora = Date.now()) => encomendaAberta(agora) || (CEIA.esgotada && agora < Date.parse(CEIA.bannerEsgotadaAte));
 /** Itens de sobremesa da ceia (feitos pela parceira de doces). */
 export const ehDoceNatal = (itemId: string) => itemId.startsWith("natal-doce-");
 /** Carnes avulsas da ceia (recheadas, temperadas, tradicionais): vão para o açougue produzir. */

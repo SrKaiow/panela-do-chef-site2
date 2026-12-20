@@ -70,9 +70,9 @@ function ordemPodio(itens: Item[], melhorId: string) {
 const temDoce = (linhas: LinhaCarrinho[]) => linhas.some((l) => l.itemId.startsWith("natal-doce-"));
 
 export default function Natal({
-  cardapio, datas, aberta, raioMilhas, ultimoDia, encerraEm, whatsapp, cartao,
+  cardapio, datas, aberta, esgotada = false, raioMilhas, ultimoDia, encerraEm, whatsapp, cartao,
 }: {
-  cardapio: Cardapio; datas: Data[]; aberta: boolean; raioMilhas: number; ultimoDia: string; encerraEm: string; whatsapp: string; cartao: boolean;
+  cardapio: Cardapio; datas: Data[]; aberta: boolean; esgotada?: boolean; raioMilhas: number; ultimoDia: string; encerraEm: string; whatsapp: string; cartao: boolean;
 }) {
   // Idioma: português ou inglês (anúncios para o público britânico).
   const [idioma, setIdioma] = useState<Idioma>("pt");
@@ -148,7 +148,7 @@ export default function Natal({
   return (
     <div className="natal">
       <AvisoAtualizado en={en} />
-      <header className="natal-hero">
+      <header className={"natal-hero" + (esgotada ? " esgotada" : "")}>
         <span className="natal-hero-foto" aria-hidden="true" />
         <div className="miolo natal-hero-miolo">
           <div className="natal-topo-linha">
@@ -158,6 +158,21 @@ export default function Natal({
               <button type="button" aria-pressed={en} onClick={() => trocarIdioma("en")}>🇬🇧 EN</button>
             </span>
           </div>
+          {esgotada ? (
+            <>
+              <span className="natal-sobre"><span aria-hidden="true">🎄</span> {L("Ceia de Natal 2026 · Panela do Chef", "Christmas Feast 2026 · Panela do Chef")}</span>
+              <span className="natal-esgotou">{L("Esgotado", "Sold out")}</span>
+              <h1>{L("Ceia de Natal esgotada!", "Christmas Feast sold out!")}</h1>
+              <p>{L("As encomendas estão encerradas: esgotamos e batemos o nosso recorde de vendas. Obrigado a todos que fizeram o seu pedido! 🙏", "Orders are now closed: we sold out and broke our sales record. Thank you to everyone who placed an order! 🙏")}</p>
+              <ul className="natal-selos">
+                <li>🏆 <strong>{L("Recorde de vendas", "Record sales")}</strong></li>
+                <li>🔒 {L("Encomendas", "Orders")} <strong>{L("encerradas", "closed")}</strong></li>
+                <li>🚚 {L("Quem já pediu:", "Already ordered?")} <strong>{L("entrega garantida", "delivery confirmed")}</strong></li>
+              </ul>
+              <a href="#natal-recado" className="principal natal-cta"><span>{L("Ler o recado do Chef", "Read the Chef's note")}</span><span aria-hidden="true">↓</span></a>
+            </>
+          ) : (
+          <>
           <span className="natal-sobre"><span aria-hidden="true">🎅</span> {L("Ceia de Natal · Panela do Chef", "Christmas Feast · Panela do Chef")}</span>
           <h1>{L("Monte o seu kit natalino", "Build your Christmas feast")}</h1>
           <p>{L("Ceias completas, prontinhas para servir: kits, Chester, peru, pernil, carnes recheadas e porções. Você monta, paga no cartão e escolhe o dia da entrega, de 19 a 24/12.", "Brazilian Christmas dinner, ready to serve: feast kits, Chester, turkey, roast pork, stuffed roasts and sides. You choose, pay by card and pick your delivery day, from 19 to 24 December.")}</p>
@@ -178,8 +193,30 @@ export default function Natal({
             </div>
           )}
           <a href="#natal-quiz" className="principal natal-cta"><span>{L("Montar minha ceia agora", "Build my feast now")}</span><span aria-hidden="true">↓</span></a>
+          </>
+          )}
         </div>
       </header>
+
+      {esgotada && (
+        <section id="natal-recado" className="miolo natal-recado" aria-label={L("Recado do Chef Kaio", "A note from Chef Kaio")}>
+          <div className="natal-carta">
+            <span className="natal-carta-icone" aria-hidden="true">🎄</span>
+            <span className="natal-carta-sobre">{L("Recado do Chef", "A note from the Chef")}</span>
+            <h2>{L("Muito obrigado!", "Thank you so much!")}</h2>
+            <p>{L("Obrigado a todos que fizeram o seu pedido! As encomendas da nossa Ceia de Natal estão encerradas: esgotamos e batemos o nosso recorde de vendas. Isso só aconteceu por causa de vocês.", "Thank you to everyone who placed an order! Our Christmas Feast orders are now closed: we sold out and broke our sales record. That only happened because of you.")}</p>
+            <p>{L("Deus abençoe todos que fizeram os seus pedidos, e as suas famílias. Feliz Natal!", "God bless everyone who ordered, and your families. Merry Christmas!")}</p>
+            <span className="natal-carta-assinatura">Chef Kaio</span>
+            <span className="natal-carta-cargo">Panela do Chef</span>
+            <div className="natal-carta-info">
+              <strong>🚚 {L("Já fez a sua encomenda?", "Already placed an order?")}</strong>
+              <span>{L("Fique tranquilo: ela está garantida e será entregue no dia e no horário que você escolheu.", "Don't worry: it's confirmed and will be delivered on the day and time you chose.")}</span>
+              <a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noreferrer">{L("Dúvidas? Fale com a gente no WhatsApp", "Questions? Message us on WhatsApp")} →</a>
+            </div>
+            <a href="/" className="principal natal-carta-cta"><span>{L("Ver o cardápio do dia", "See today's menu")}</span><span aria-hidden="true">→</span></a>
+          </div>
+        </section>
+      )}
 
       {aberta && (
         <nav className="natal-atalhos" aria-label={L("Ir para", "Go to")}>
@@ -190,11 +227,12 @@ export default function Natal({
         </nav>
       )}
 
-      {!aberta && (
+      {!aberta && !esgotada && (
         <p className="miolo natal-aviso">{L(`As encomendas da Ceia de Natal fecharam em ${dataFim}. Fale com a gente no WhatsApp para ver se ainda dá.`, `Christmas Feast orders closed on ${dataFim}. Message us on WhatsApp to check if we can still help.`)}</p>
       )}
 
       <main className="miolo natal-cardapio">
+        {esgotada && <p className="natal-esgotado-titulo">{L("Cardápio da Ceia 2026 · tudo esgotado", "Christmas Feast 2026 menu · all sold out")}</p>}
         {aberta && (
           <div className="natal-avulsas-card">
             <strong>{L("Não quer kit? Monte do seu jeito!", "Don't want a kit? Build your own!")}</strong>
@@ -246,7 +284,7 @@ export default function Natal({
           const kits = s.prefixo === "natal-kit-";
           return (
             <section key={s.prefixo} id={n === 0 ? "natal-kits" : s.doces ? "natal-doces" : s.porKg ? "natal-carnes" : s.prefixo === "natal-porcao-" ? "natal-porcoes" : undefined} className={"natal-secao" + (s.doces ? " natal-doces" : "")}>
-              {s.doces && itens.every((i) => !i.disponivel) ? (
+              {esgotada ? null : s.doces && itens.every((i) => !i.disponivel) ? (
                 <div className="natal-doces-encerrado" role="status">
                   <strong>🚫 {L("Pedidos de sobremesas encerrados", "Dessert orders are closed")}</strong>
                   <span>{L("As encomendas de doces de Natal já foram encerradas. Obrigado a todos que pediram! 💛", "Christmas dessert orders are now closed. Thank you to everyone who ordered! 💛")}</span>
@@ -261,7 +299,7 @@ export default function Natal({
               )}
               <h2>{en ? s.tituloEn : s.titulo}</h2>
               <p className="dica">{en ? s.subEn : s.sub}</p>
-              {(s.porKg || kits) && <p className="natal-peso">⚖️ {AVISO_PESO(en)}</p>}
+              {(s.porKg || kits) && !esgotada && <p className="natal-peso">⚖️ {AVISO_PESO(en)}</p>}
               <div className={kits ? "natal-kits" + (podio ? " podio" : "") : "natal-grade"}>
                 {itens.map((i, pos) => {
                   const [nome, pessoas] = t(i.nome).split(" · ");
@@ -286,7 +324,7 @@ export default function Natal({
                         : i.destaque && <span className="natal-mais-pedido">⭐ {L("Mais pedido", "Best seller")}</span>}
                       {kits && indicado === i.id ? <span className="natal-melhor indicado">{L("Ideal pra você", "Perfect for you")}</span>
                         : kits && melhorKit?.id === i.id && <span className="natal-melhor">{L("Melhor custo-benefício", "Best value")}</span>}
-                      {kits && economia(i) > 0 && <span className="natal-economia">{L("Economize", "Save")} {formatar(economia(i))}</span>}
+                      {kits && !esgotada && economia(i) > 0 && <span className="natal-economia">{L("Economize", "Save")} {formatar(economia(i))}</span>}
                       <span className="natal-cartao-topo">
                         <strong>{kits ? nome : t(i.nome)}</strong>
                         {kits && pessoas && <span className={"natal-pessoas" + (premium ? " premium" : "")}>{pessoas}</span>}

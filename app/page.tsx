@@ -1,6 +1,6 @@
 import Loja from "@/components/Loja";
 import BannerNatal from "@/components/BannerNatal";
-import { ehItemNatal, encomendaAberta } from "@/lib/natal";
+import { ehItemNatal, encomendaAberta, mostrarBannerNatal } from "@/lib/natal";
 import ContarVisita from "@/components/ContarVisita";
 import PessoasOnline from "@/components/PessoasOnline";
 import PedidoAndamento from "@/components/PedidoAndamento";
@@ -50,7 +50,7 @@ export default async function Home() {
       <AvisoRetrospectiva />
       <PessoasOnline />
       <PedidoAndamento />
-      {encomendaAberta() && <BannerNatal />}
+      {mostrarBannerNatal() && <BannerNatal esgotada={!encomendaAberta()} />}
       <Loja cardapio={cardapioDoDia} loja={loja} estadoInicial={estado} horariosIniciais={horarios} pausado={pausaEfetiva(ajustes, agora)} />
       {loja.aviso && <AvisoFechadoHoje aviso={loja.aviso} />}
       <NaCozinha />
