@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 /** Campanha (datas de Londres): aviso na entrada do site + botão fixo para abrir a Retrospectiva 2026. */
 const INICIO = "2026-12-21";
-const FIM = "2026-12-31";
+const FIM = "2027-01-01";
 
 export default function AvisoRetrospectiva() {
   const [ativo, setAtivo] = useState(false);

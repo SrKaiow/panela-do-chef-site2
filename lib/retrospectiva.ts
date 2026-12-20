@@ -23,12 +23,13 @@ export type ClienteTrajetoria = {
 export type DadosTrajetoria = { geradoEm: string; clientes: ClienteTrajetoria[]; semTelefone: number };
 
 /**
- * Campanha: começa e termina em datas de Londres. Cada presente vale `dias` dias úteis a partir do dia em que
- * a pessoa abre a retrospectiva. Top 5 (pódio) ganha `premioTop` (resgate pelo WhatsApp); os demais, `pct`% no site.
+ * Campanha: de `inicio` a `fim` (datas de Londres, inclusive).
+ * Top 5 (pódio) ganha `premioTop` (resgate pelo WhatsApp), com `dias` dias úteis a partir do dia em que abre a retrospectiva.
+ * Os demais ganham `pct`% no site, válido até `ateCupom` (data fixa, inclusive).
  */
-export type VoucherCfg = { ativo: boolean; pct: number; dias: number; inicio: string; fim: string; premioTop: string; topN: number };
+export type VoucherCfg = { ativo: boolean; pct: number; dias: number; inicio: string; fim: string; ateCupom: string; premioTop: string; topN: number };
 export const VOUCHER_PADRAO: VoucherCfg = {
-  ativo: true, pct: 20, dias: 6, inicio: "2026-12-21", fim: "2026-12-31",
+  ativo: true, pct: 20, dias: 6, inicio: "2026-12-21", fim: "2027-01-01", ateCupom: "2027-01-01",
   premioTop: "1 Açaí 750ml + 1 Batata Recheada", topN: 5,
 };
 
@@ -101,14 +102,15 @@ export type InfoPresente = {
 export function montarPresente(c: ClienteTrajetoria, posicao: number, cfg: VoucherCfg, desbloqueio: string | null): InfoPresente | null {
   if (!c.voucher) return null;
   const dia = desbloqueio ? hojeLondres(new Date(desbloqueio)) : hojeLondres();
+  const top = posicao <= cfg.topN;
   return {
     codigo: c.voucher,
-    tipo: posicao <= cfg.topN ? "top" : "pct",
+    tipo: top ? "top" : "pct",
     pct: cfg.pct,
     premio: cfg.premioTop,
-    ate: validoAte(dia < cfg.inicio ? cfg.inicio : dia, cfg.dias),
+    ate: top ? validoAte(dia < cfg.inicio ? cfg.inicio : dia, cfg.dias) : cfg.ateCupom,
     final: c.telefone.slice(-4),
-    liberado: cfg.ativo,
+    liberado: cfg.ativo && hojeLondres() >= cfg.inicio,
   };
 }
 
@@ -124,12 +126,12 @@ export async function acharVoucher(codigo: unknown, telefone: string | null): Pr
   const i = lista.findIndex((x) => x.voucher === c);
   if (i < 0) return null;
   const cli = lista[i];
-  if (!cfg.ativo) return { erro: "Esse presente ainda não foi liberado. Volta em breve! 🎁" };
+  if (!cfg.ativo || hojeLondres() < cfg.inicio) return { erro: "Esse presente ainda não foi liberado. Volta em breve! 🎁" };
   if (i + 1 <= cfg.topN) return { erro: "Esse presente do pódio é resgatado pelo WhatsApp 😉 Manda o código pra gente!" };
   const quando = resg[cli.telefone];
   if (!quando) return { erro: "Abre a sua Retrospectiva 2026 primeiro para liberar o presente 🎁" };
   const p = montarPresente(cli, i + 1, cfg, quando)!;
-  if (hojeLondres() > p.ate) return { erro: "Esse presente já venceu (eram 6 dias úteis) 😢" };
+  if (hojeLondres() > p.ate) return { erro: `Esse presente já venceu (valia até ${p.ate.split("-").reverse().join("/")}) 😢` };
   if (telefone !== null && principalDe(chaveTel(telefone)) !== cli.telefone) {
     return { erro: "Esse presente é pessoal: use o mesmo telefone da sua retrospectiva." };
   }

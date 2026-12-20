@@ -119,7 +119,7 @@ export async function GET(req: Request) {
   }
 }
 
-/** Configura os presentes: { ativo, pct, dias, inicio, fim, premioTop, topN } (só o que vier muda). */
+/** Configura os presentes: { ativo, pct, dias, inicio, fim, ateCupom, premioTop, topN } (só o que vier muda). */
 export async function POST(req: Request) {
   if (!(await logado("painel"))) return NextResponse.json({ erro: "Entre de novo." }, { status: 401 });
   const b = await req.json().catch(() => ({}));
@@ -131,11 +131,12 @@ export async function POST(req: Request) {
     dias: Number.isFinite(Number(b.dias)) && b.dias !== undefined ? Math.min(30, Math.max(1, Math.round(Number(b.dias)))) : atual.dias,
     inicio: data(b.inicio, atual.inicio),
     fim: data(b.fim, atual.fim),
+    ateCupom: data(b.ateCupom, atual.ateCupom),
     premioTop: typeof b.premioTop === "string" && b.premioTop.trim() ? b.premioTop.trim().slice(0, 80) : atual.premioTop,
     topN: Number.isFinite(Number(b.topN)) && b.topN !== undefined ? Math.min(10, Math.max(0, Math.round(Number(b.topN)))) : atual.topN,
   };
   await salvarConfig("retrospectiva-voucher", novo);
-  // testes: apaga os desbloqueios (o prazo de 6 dias úteis volta a contar quando a pessoa abrir)
+  // testes: apaga os desbloqueios (o prazo do pódio, em dias úteis, volta a contar quando a pessoa abrir)
   if (b.limparResgates === true) await salvarConfig("retrospectiva-resgates", {});
   return NextResponse.json({ ok: true, voucher: novo });
 }

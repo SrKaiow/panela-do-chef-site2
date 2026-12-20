@@ -33,7 +33,7 @@ export async function POST(req: Request) {
       ?? cardapio.itens.find((x) => alvoNome.includes(sem(x.nome)) || sem(x.nome).includes(alvoNome));
     favorito = { nome: item?.nome ?? fav[0], vezes: fav[1], imagem: item?.imagem ?? null };
   }
-  // presente: só durante a campanha; o prazo (dias úteis) conta do primeiro desbloqueio
+  // presente: só durante a campanha; o prazo do pódio (dias úteis) conta do primeiro desbloqueio; os 20% têm data fixa
   let presente = null;
   if (cfg.ativo && c.voucher && hojeLondres() <= cfg.fim) {
     const quando = await registrarResgate(c.telefone);

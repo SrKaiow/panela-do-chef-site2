@@ -15,6 +15,8 @@ const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julh
 const virgula = (n: number, d = 2) => n.toFixed(d).replace(".", ",");
 const arred = (n: number, passo: number) => Math.max(passo, Math.floor(n / passo) * passo);
 const dataBonita = (iso: string) => new Date(iso + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" });
+/** "2027-01-01" → "o dia primeiro de janeiro" (para a narração) */
+const dataFalada = (iso: string) => { const [, m, d] = iso.split("-").map(Number); return `o dia ${d === 1 ? "primeiro" : d} de ${MESES[m - 1]}`; };
 
 /* ---------- som: trilha + narração (voz do próprio celular) ---------- */
 const VOL = 0.34, VOL_BAIXO = 0.1;
@@ -385,7 +387,7 @@ function PresenteTela({ x, whats, onSeguir }: { x: Pessoal; whats: string; onSeg
         <div className="stub">
           <div className="admit">CÓDIGO</div>
           <div className="cod">{pr.codigo}</div>
-          <div className="val">Vale até {dataBonita(pr.ate)} · 6 dias úteis · telefone final {pr.final} · 1 uso</div>
+          <div className="val">Vale até {dataBonita(pr.ate)}{top ? " · 6 dias úteis" : ""} · telefone final {pr.final} · 1 uso</div>
         </div>
       </div>
       <div className="rt-botoes" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
@@ -454,7 +456,7 @@ function Historias({ p, onFechar, som }: { p: Props; onFechar: () => void; som: 
         k: "presente", ms: 0,
         fala: eu.presente.tipo === "top"
           ? `E como você está no pódio, ganhou um presente especial: ${eu.presente.premio.replace("+", "e").replace(/750ml/i, "de 750")}! Você tem seis dias úteis para resgatar pelo WhatsApp.`
-          : `E tem presente pra você: ${eu.presente.pct} por cento de desconto no seu próximo pedido! Mas corre, que vale por seis dias úteis.`,
+          : `E tem presente pra você: ${eu.presente.pct} por cento de desconto no seu próximo pedido! Vale até ${dataFalada(eu.presente.ate)}.`,
       });
     }
     if (eu || pulou) l.push({ k: "fim", ms: 0 });
