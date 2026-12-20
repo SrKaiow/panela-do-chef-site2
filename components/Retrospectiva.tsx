@@ -196,10 +196,10 @@ const Estrelas = ({ n }: { n: number }) => <span className="est">{"★".repeat(M
 
 /* ---------- vídeo (palco) ---------- */
 /**
- * Abertura: quem é novo (nunca pediu) pode pular tudo e ir direto ao cardápio, antes de dar o play.
+ * Abertura: quem abriu e não quer ver agora volta para o cardápio ("Agora não"), antes de dar o play.
  * Depois do play, o vídeo vai até o fim: sem pular e sem adiantar.
  */
-function Palco({ onAbrir, onPular, livre }: { onAbrir: () => void; onPular: () => void; livre: boolean }) {
+function Palco({ onAbrir, onPular }: { onAbrir: () => void; onPular: () => void }) {
   const v = useRef<HTMLVideoElement>(null);
   const [estado, setEstado] = useState<"parado" | "tocando" | "fim">("parado");
   const [travou, setTravou] = useState(false);
@@ -237,7 +237,7 @@ function Palco({ onAbrir, onPular, livre }: { onAbrir: () => void; onPular: () =
         </button>
       )}
       {estado === "parado" && (
-        <button type="button" className="rt-pular-inicio" onClick={onPular}>{livre ? "Pular e ver o cardápio ›" : "Primeira vez aqui? Pular e ver o cardápio ›"}</button>
+        <button type="button" className="rt-pular-inicio" onClick={onPular}>Agora não, ver o cardápio ›</button>
       )}
       {/* só se a internet travar o vídeo por 20 s (ninguém fica preso); não é um "pular" */}
       {estado === "tocando" && travou && <button type="button" className="rt-pular" onClick={() => { v.current?.pause(); setEstado("fim"); }}>Vídeo travou? Continuar ›</button>}
@@ -748,6 +748,8 @@ export default function Retrospectiva({ livre = true, onConcluir, ...p }: Props 
     return () => { h.style.overflow = antes; som.parar(100); };
   }, [som]);
   /** Foi fazer o pedido: guarda o presente (entra sozinho no carrinho) e libera o site. */
+  /** "Agora não" na abertura: volta para o cardápio sem marcar como vista (o cartão do topo continua chamando). */
+  const sair = () => { som.parar(300); if (onConcluir) onConcluir(null); else location.href = "/#cardapio"; };
   const concluir = (codigo: string | null) => {
     marcarConcluido();
     if (codigo) guardarPresente(codigo);
@@ -760,7 +762,7 @@ export default function Retrospectiva({ livre = true, onConcluir, ...p }: Props 
       {fase === "historias" && <div className="rt-sanefa"><img src="/fotos/logo-panela-do-chef.png" alt="Panela do Chef" /></div>}
       {fase === "historias" && <Neve />}
       {fase === "video"
-        ? <Palco livre={livre} onPular={() => concluir(null)} onAbrir={() => { som.destravar(); setFase("historias"); }} />
+        ? <Palco onPular={sair} onAbrir={() => { som.destravar(); setFase("historias"); }} />
         : <Historias p={p} som={som} livre={livre} onConcluir={concluir} />}
     </main>
   );
