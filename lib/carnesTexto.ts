@@ -3,7 +3,8 @@
  * para o açougue etiquetar cada peça e o Chef saber para quem entregar.
  * Sem emoji: o WhatsApp no computador troca vários por "?" quando vêm pelo link.
  */
-export type LinhaCarne = { nome: string; kg: number; detalhes: string[]; origem: string | null };
+/** Uma carne para produzir. pecas = peças inteiras (kg é o peso aproximado delas); doKit = é a carne que já vem no kit (origem). */
+export type LinhaCarne = { nome: string; kg: number; detalhes: string[]; origem: string | null; pecas?: number; doKit?: boolean };
 export type PedidoCarne = { numero: number; criadoEm: string; nome: string; status: string; pago: boolean; agendadoPara: string | null; carnes: LinhaCarne[]; kg: number };
 
 export const kg = (n: number) => `${n % 1 ? n.toFixed(1).replace(".", ",") : n}kg`;
@@ -26,14 +27,22 @@ export function descricaoCarne(l: LinhaCarne) {
   for (const d of l.detalhes) {
     const i = d.indexOf(": ");
     const chave = i > 0 ? d.slice(0, i) : "", valor = i > 0 ? d.slice(i + 2).trim() : d.trim();
-    if (/recheio/i.test(chave)) recheio = lista(valor.split(/\s*,\s*/).filter(Boolean));
+    if (/recheio/i.test(chave)) recheio = lista(valor.replace(/\s*\(([^)]*)\)/g, ", $1").split(/\s*,\s*/).filter(Boolean));
     else if (/receber/i.test(chave)) preparo = /crua/i.test(valor) ? "CRUA" : valor.toLowerCase();
     else if (valor) outros.push(d);
   }
   return `${nomeCarne(l.nome)}${recheio ? ` (${recheio})` : ""}${preparo ? ` · ${preparo}` : ""}${outros.length ? ` · ${outros.join(", ")}` : ""}`;
 }
-/** "1kg Costela desossada recheada (Bacon e Queijo) · pré-assada" */
-export const linhaCarne = (l: LinhaCarne) => `${kg(l.kg)} ${descricaoCarne(l)}`;
+const pecasTexto = (n: number) => `${n} ${n === 1 ? "peça" : "peças"}`;
+/** Quantidade: "2kg" ou, para peça inteira, "1 peça (~2,5kg)". */
+export const quantidade = (l: { kg: number; pecas?: number }) => (l.pecas ? `${pecasTexto(l.pecas)}${l.kg ? ` (~${kg(l.kg)})` : ""}` : kg(l.kg));
+/** "1kg Costela desossada recheada (Bacon e Queijo) · pré-assada" · peça inteira: "1 Frango inteiro recheado, ~2,5kg (…) · assada" */
+export function linhaCarne(l: LinhaCarne) {
+  if (!l.pecas) return `${kg(l.kg)} ${descricaoCarne(l)}`;
+  const [nome, ...resto] = descricaoCarne(l).split(/(?= \(| · )/);
+  return `${l.pecas} ${nome}${l.kg ? `, ~${kg(l.kg)}` : ""}${resto.join("")}`;
+}
+const temAprox = (ps: { carnes: LinhaCarne[] }[]) => ps.some((p) => p.carnes.some((l) => l.pecas && l.kg));
 
 const chaveDia = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("en-CA", { timeZone: FUSO }) : "~");
 export const diaEntrega = (iso: string | null) =>
@@ -48,7 +57,7 @@ export function mensagemPedido(p: PedidoCarne) {
     ``,
     ...p.carnes.map((l) => `- ${linhaCarne(l)}`),
     ``,
-    `Total: *${kg(p.kg)}*`,
+    `Total: *${temAprox([p]) ? "~" : ""}${kg(p.kg)}*`,
     `Entrega da ceia: ${diaEntrega(p.agendadoPara)}`,
     `Por favor, coloque o nome do cliente na peça. Obrigado!`,
   ].join("\n");
@@ -57,27 +66,32 @@ export function mensagemPedido(p: PedidoCarne) {
 /** Lista completa: total por carne + cada cliente separado (por dia de entrega, em ordem alfabética, numerado). */
 export function listaCompleta(pedidos: PedidoCarne[], agora = new Date()) {
   const totalKg = pedidos.reduce((s, p) => s + p.kg, 0);
-  const porCarne = new Map<string, number>();
-  for (const p of pedidos) for (const l of p.carnes) porCarne.set(nomeCarne(l.nome), (porCarne.get(nomeCarne(l.nome)) ?? 0) + l.kg);
+  const til = temAprox(pedidos) ? "~" : "";
+  const porCarne = new Map<string, { kg: number; pecas: number }>();
+  for (const p of pedidos) for (const l of p.carnes) {
+    const a = porCarne.get(nomeCarne(l.nome)) ?? { kg: 0, pecas: 0 };
+    a.kg += l.kg; a.pecas += l.pecas ?? 0;
+    porCarne.set(nomeCarne(l.nome), a);
+  }
   const dias = new Map<string, PedidoCarne[]>();
   for (const p of pedidos) { const k = chaveDia(p.agendadoPara); dias.set(k, [...(dias.get(k) ?? []), p]); }
   const linhas: string[] = [
     `*Carnes da Ceia de Natal · Panela do Chef*`,
-    `Lista completa: *${pedidos.length} ${pedidos.length === 1 ? "cliente" : "clientes"} · ${kg(totalKg)}* (pedidos até ${quando(agora)})`,
+    `Lista completa: *${pedidos.length} ${pedidos.length === 1 ? "cliente" : "clientes"} · ${til}${kg(totalKg)}* (pedidos até ${quando(agora)})`,
     ``,
     `*TOTAL POR CARNE*`,
-    ...[...porCarne.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "pt-BR")).map(([n, q]) => `- ${n}: ${kg(q)}`),
+    ...[...porCarne.entries()].sort((a, b) => b[1].kg - a[1].kg || a[0].localeCompare(b[0], "pt-BR")).map(([n, q]) => `- ${n}: ${quantidade({ kg: q.kg, pecas: q.pecas || undefined })}`),
   ];
   let n = 0;
   for (const k of [...dias.keys()].sort()) {
     const doDia = dias.get(k)!.sort((a, b) => nomeCliente(a.nome).localeCompare(nomeCliente(b.nome), "pt-BR") || a.numero - b.numero);
     const kgDia = doDia.reduce((s, p) => s + p.kg, 0);
-    linhas.push(``, `--------------------`, `*${diaEntrega(doDia[0].agendadoPara).toUpperCase()}* · ${doDia.length} ${doDia.length === 1 ? "cliente" : "clientes"} · ${kg(kgDia)}`, `--------------------`);
+    linhas.push(``, `--------------------`, `*${diaEntrega(doDia[0].agendadoPara).toUpperCase()}* · ${doDia.length} ${doDia.length === 1 ? "cliente" : "clientes"} · ${temAprox(doDia) ? "~" : ""}${kg(kgDia)}`, `--------------------`);
     for (const p of doDia) {
       n += 1;
-      linhas.push(``, `*${n}. ${nomeCliente(p.nome)}* · pedido #${p.numero} · ${kg(p.kg)}`, ...p.carnes.map((l) => `- ${linhaCarne(l)}`));
+      linhas.push(``, `*${n}. ${nomeCliente(p.nome)}* · pedido #${p.numero} · ${temAprox([p]) ? "~" : ""}${kg(p.kg)}`, ...p.carnes.map((l) => `- ${linhaCarne(l)}`));
     }
   }
-  linhas.push(``, `Total: *${kg(totalKg)}* em ${pedidos.length} ${pedidos.length === 1 ? "cliente" : "clientes"}`, `Por favor, coloque o nome do cliente em cada peça, pra eu saber pra quem entregar. Obrigado!`);
+  linhas.push(``, `Total: *${til}${kg(totalKg)}* em ${pedidos.length} ${pedidos.length === 1 ? "cliente" : "clientes"}`, `Por favor, coloque o nome do cliente em cada peça, pra eu saber pra quem entregar. Obrigado!`);
   return linhas.join("\n");
 }

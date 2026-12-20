@@ -50,3 +50,16 @@ export const ehKitNatal = (itemId: string) => itemId.startsWith("natal-kit-");
 export const ehItemNatal = (categoria: string) => categoria === CEIA.categoria;
 /** Dentro do kit, cada kg de carne extra sai este tanto mais barato que avulso ("preço de kit"). */
 export const DESCONTO_KG_NO_KIT = 2;
+
+/**
+ * A carne que já vem em cada kit (igual à descrição do kit no cardápio), para a lista do açougue.
+ * kg = peso (peça vendida por kg); pecas = peças inteiras (kgAprox = peso aproximado de cada uma).
+ * recheio = de qual opção "Recheio do …" do kit essa carne pega o recheio ("Recheio" sozinho vale para todas).
+ */
+export type CarneDoKit = { nome: string; kg?: number; pecas?: number; kgAprox?: number; recheio?: RegExp };
+export const CARNES_DO_KIT: Record<string, CarneDoKit[]> = {
+  "natal-kit-1": [{ nome: "Frango assado com batata e cebola", pecas: 1, recheio: /frango/i }],
+  "natal-kit-2": [{ nome: "Chester inteiro recheado com batatas e calabresa", pecas: 1, recheio: /chester/i }],
+  "natal-kit-3": [{ nome: "Chester inteiro recheado", pecas: 1, recheio: /chester/i }, { nome: "Frango inteiro recheado", pecas: 1, kgAprox: 2.5, recheio: /frango/i }],
+  "natal-kit-4": [{ nome: "Pernil com osso", kg: 2, recheio: /pernil/i }, { nome: "Cupim recheado", kg: 2, recheio: /cupim/i }, { nome: "Frango inteiro recheado", pecas: 1, kgAprox: 2.5, recheio: /frango/i }],
+};

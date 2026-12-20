@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { logado } from "@/lib/auth";
 import { exec, lerConfig, salvarConfig } from "@/lib/db";
-import { ehCarneNatal, ehKitNatal } from "@/lib/natal";
+import { carnesDoPedido } from "@/lib/carnes";
 import type { LinhaPedido } from "@/lib/cardapio";
 
 export const dynamic = "force-dynamic";
@@ -10,40 +10,8 @@ export const dynamic = "force-dynamic";
 type Acougue = { nome: string; telefone: string };
 /** Pedidos já mandados para o açougue: número -> quando. */
 type Enviados = Record<string, string>;
-/** Uma carne para produzir: kg, detalhes (recheio) e de onde veio (avulsa ou extra de kit). */
-export type LinhaCarne = { nome: string; kg: number; detalhes: string[]; origem: string | null };
 
 const PADRAO: Acougue = { nome: "Açougue", telefone: "" };
-
-/** "2× Picanha recheada, Costela desossada recheada" -> [["Picanha recheada", 2], ["Costela desossada recheada", 1]] */
-function lerLista(txt: string): [string, number][] {
-  return txt.split(", ").map((p) => {
-    const m = p.match(/^(\d+)× (.+)$/);
-    return m ? [m[2], Number(m[1])] : [p, 1];
-  });
-}
-
-/** Carnes de um pedido: as avulsas e a carne extra escolhida dentro dos kits (a carne que já vem no kit fica de fora). */
-function carnesDoPedido(itens: LinhaPedido[]): LinhaCarne[] {
-  const out: LinhaCarne[] = [];
-  for (const l of itens) {
-    if (ehCarneNatal(l.itemId)) {
-      // Peça inteira (~2,5kg): o nome do item diz o peso aproximado de cada peça.
-      // Ou peso sob medida no nome (ex.: "Fraldinha recheada · 1,5kg").
-      const peca = l.nome.match(/peça inteira ~?([\d,.]+)\s*kg/i) ?? l.nome.match(/· ([\d,.]+)\s*kg$/i);
-      out.push({ nome: l.nome, kg: peca ? l.qtd * Number(peca[1].replace(",", ".")) : l.qtd, detalhes: l.detalhes, origem: null });
-    } else if (ehKitNatal(l.itemId)) {
-      const extra = l.detalhes.find((d) => /mais carne/i.test(d.split(":")[0]) && d.includes(": "));
-      if (!extra) continue;
-      const recheio = l.detalhes.filter((d) => /^(Recheio|Como quer receber a carne\?):/.test(d));
-      const kit = l.nome.split(" · ")[0];
-      for (const [nome, q] of lerLista(extra.slice(extra.indexOf(": ") + 2))) {
-        out.push({ nome, kg: q * l.qtd, detalhes: recheio, origem: kit });
-      }
-    }
-  }
-  return out;
-}
 
 async function dados() {
   const r = await exec(

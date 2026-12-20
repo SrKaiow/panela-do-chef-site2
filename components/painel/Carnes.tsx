@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { descricaoCarne, diaEntrega, kg, linhaCarne, listaCompleta, mensagemPedido, type PedidoCarne } from "@/lib/carnesTexto";
+import { descricaoCarne, diaEntrega, kg, linhaCarne, listaCompleta, mensagemPedido, quantidade, type PedidoCarne } from "@/lib/carnesTexto";
 
 /**
  * Aba Carnes: as carnes da ceia que saíram para o açougue produzir.
  * Entra a carne avulsa (recheada, temperada ou tradicional) e a carne extra escolhida dentro dos kits.
- * A carne que já vem no kit (Chester, frango assado...) fica de fora: essa é comprada no mercado.
+ * Entra também a carne que já vem em cada kit (pernil, cupim, frango, Chester...).
  */
 type Dados = { pedidos: PedidoCarne[]; acougue: { nome: string; telefone: string }; enviados: Record<string, string> };
 type Aviso = (a: { tipo: "ok" | "erro"; texto: string }) => void;
@@ -23,11 +23,11 @@ function wa(tel: string) {
 }
 /** Soma por carne + recheio (o que o açougue tem que produzir). */
 function somar(pedidos: PedidoCarne[]) {
-  const m = new Map<string, { texto: string; kg: number; pedidos: number }>();
+  const m = new Map<string, { texto: string; kg: number; pecas: number; pedidos: number }>();
   for (const p of pedidos) for (const l of p.carnes) {
     const texto = descricaoCarne(l);
-    const a = m.get(texto) ?? { texto, kg: 0, pedidos: 0 };
-    a.kg += l.kg; a.pedidos += 1;
+    const a = m.get(texto) ?? { texto, kg: 0, pecas: 0, pedidos: 0 };
+    a.kg += l.kg; a.pecas += l.pecas ?? 0; a.pedidos += 1;
     m.set(texto, a);
   }
   return [...m.values()].sort((a, b) => b.kg - a.kg);
@@ -109,7 +109,7 @@ export default function Carnes({ avisar }: { avisar: Aviso }) {
       <div className="sq-cabeca">
         <div>
           <h1>Carnes 🥩</h1>
-          <p className="sq-sub">As carnes da Ceia de Natal para o açougue produzir: as avulsas (recheadas, temperadas, tradicionais) e a carne extra que o cliente põe no kit. A carne que já vem no kit (Chester, frango...) não entra aqui.</p>
+          <p className="sq-sub">As carnes da Ceia de Natal para o açougue produzir: as avulsas (recheadas, temperadas, tradicionais), a carne que já vem em cada kit e a carne extra que o cliente põe no kit.</p>
         </div>
         {d.pedidos.length > 0 && (
           <span style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -154,7 +154,7 @@ export default function Carnes({ avisar }: { avisar: Aviso }) {
               <thead><tr><th>Carne</th><th className="direita">Kg</th><th className="direita">Pedidos</th></tr></thead>
               <tbody>
                 {resumo.map((s) => (
-                  <tr key={s.texto}><td>{s.texto}</td><td className="direita num">{kg(s.kg)}</td><td className="direita num">{s.pedidos}</td></tr>
+                  <tr key={s.texto}><td>{s.texto}</td><td className="direita num">{quantidade({ kg: s.kg, pecas: s.pecas || undefined })}</td><td className="direita num">{s.pedidos}</td></tr>
                 ))}
               </tbody>
             </table>
@@ -185,7 +185,7 @@ export default function Carnes({ avisar }: { avisar: Aviso }) {
               </header>
               <ul className="sq-lista">
                 {p.carnes.map((l, i) => (
-                  <li key={i}><span>{linhaCarne(l)}{l.origem && <em className="sq-sub"> · extra do {l.origem}</em>}</span><span className="num">{kg(l.kg)}</span></li>
+                  <li key={i}><span>{linhaCarne(l)}{l.origem && <em className="sq-sub"> · {l.doKit ? "vem no" : "extra do"} {l.origem}</em>}</span><span className="num">{quantidade(l)}</span></li>
                 ))}
                 <li><strong>Total de carne</strong><strong className="num">{kg(p.kg)}</strong></li>
               </ul>
