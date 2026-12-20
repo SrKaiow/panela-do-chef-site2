@@ -12,7 +12,7 @@ const ROBO = /bot|crawl|spider|slurp|lighthouse|headless|facebookexternalhit|wha
 /**
  * Retrospectiva 2026 na entrada do site (campanha "lançada" no painel, dentro das datas):
  * quem ainda não viu neste aparelho assiste o vídeo inteiro e a sua retrospectiva antes de pedir;
- * depois fica só o botão "🎁 Sua Retrospectiva 2026" para ver de novo. ?previa-retro mostra do começo.
+ * depois fica só o botão "🎁 Sua Retrospectiva 2026" para ver de novo. ?previa-retro mostra do começo (?previa-retro=visto: como fica depois).
  */
 export default function AvisoRetrospectiva() {
   const [dados, setDados] = useState<DadosRetro | null>(null);
@@ -20,8 +20,10 @@ export default function AvisoRetrospectiva() {
   const [aviso, setAviso] = useState(false);
   useEffect(() => {
     if (ROBO.test(navigator.userAgent)) return;
-    const previa = new URLSearchParams(location.search).has("previa-retro");
-    if (previa) { try { localStorage.removeItem(RETRO_OK); } catch {} }
+    const q = new URLSearchParams(location.search);
+    const previa = q.has("previa-retro");
+    // prévia: começa do zero (a não ser com ?previa-retro=visto, que mostra como fica para quem já viu)
+    if (previa && q.get("previa-retro") !== "visto") { try { localStorage.removeItem(RETRO_OK); } catch {} }
     let vivo = true;
     fetch("/api/retrospectiva", { cache: "no-store" }).then((r) => r.json()).then((j) => {
       if (!vivo || !j?.ok || !j.dados) return;
