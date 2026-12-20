@@ -23,5 +23,5 @@ export default async function Page() {
   const media = notas.length ? notas.reduce((s, n) => s + n, 0) / notas.length : 0;
   const avaliacoes = avs.filter((a) => a.texto && a.texto.trim().length >= 2)
     .map((a) => ({ nome: a.nome, local: a.local, nota: a.nota, texto: a.texto, avatar: a.avatar }));
-  return <Retrospectiva podio={podio} totalPedidos={totalPedidos} totalClientes={cl.length} media={media} nAval={notas.length} avaliacoes={avaliacoes} whats={whatsappInternacional(ajustes.telefone)} />;
+  return <Retrospectiva podio={podio} totalPedidos={totalPedidos} totalClientes={cl.length} clientesTxt={ajustes.clientesSatisfeitos ?? ""} media={media} nAval={notas.length} avaliacoes={avaliacoes} whats={whatsappInternacional(ajustes.telefone)} />;
 }

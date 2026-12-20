@@ -56,7 +56,7 @@
 .rt-barras i b { display: block; height: 100%; background: var(--ouro2); }
 .rt-x { position: absolute; top: calc(env(safe-area-inset-top) + 54px); right: 8px; z-index: 13; width: 40px; height: 40px; border-radius: 50%; border: 0; background: transparent; color: var(--creme); font-size: 24px; cursor: pointer; }
 .rt-tela { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: calc(env(safe-area-inset-top) + 86px) 24px calc(env(safe-area-inset-bottom) + 34px); z-index: 10; }
-.rt-tela > * { max-width: 520px; }
+.rt-tela > *:not(.rt-mural):not(.rt-luz):not(.rt-confete):not(.rt-camada):not(.rt-kaio) { max-width: 520px; }
 .rt-sobe { animation: rt-sobe 0.9s cubic-bezier(.2,.8,.2,1) both; }
 .rt-luz { position: absolute; top: -20%; left: 50%; width: 140%; height: 90%; transform: translateX(-50%); pointer-events: none; z-index: 0;
   background: conic-gradient(from 180deg at 50% 0%, transparent 160deg, rgba(255,214,150,0.16) 172deg, rgba(255,230,180,0.24) 180deg, rgba(255,214,150,0.16) 188deg, transparent 200deg);
@@ -208,3 +208,16 @@
 .rt-ingresso .valor.premio small { margin-top: 6px; }
 .rt-ingresso.vip { background: linear-gradient(135deg, #6e4a12, #fbe9b2 18%, #d6a13a 38%, #fff4cc 52%, #b8812a 72%, #f5dc93); }
 .rt-ingresso.vip .top { border-color: rgba(60,38,8,0.6); }
+
+.rt-camada { position: absolute; inset: 0; pointer-events: none; }
+.rt-estrela { font-size: 0.5em; vertical-align: 0.6em; margin-left: 4px; font-family: "RtSans"; }
+.rt-card p { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+/* no computador: histórias numa coluna de celular, centralizada */
+@media (min-width: 700px) {
+  .rt-hist { left: 50%; right: auto; width: 480px; transform: translateX(-50%); box-shadow: 0 0 0 1px rgba(227,180,79,0.12), 0 0 120px rgba(0,0,0,0.9); background: rgba(0,0,0,0.25); }
+  .rt-mural-in { left: -12%; right: -12%; }
+}
+/* botão de play abaixo do "2026" da capa */
+.rt-play { place-items: end center; padding-bottom: 16vh; }
+.rt-play small { position: static; margin-top: 14px; }
+.rt-play { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }

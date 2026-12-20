@@ -10,6 +10,7 @@ import { avisoAtivo, pausaEfetiva, publicos, telefoneBonito, whatsappInternacion
 import AvisoFechadoHoje from "@/components/AvisoFechadoHoje";
 import DadosGoogle from "@/components/DadosGoogle";
 import SoColeta from "@/components/SoColeta";
+import AvisoRetrospectiva from "@/components/AvisoRetrospectiva";
 import { estadoLoja, horariosParaAgendar } from "@/lib/horario";
 
 import Avaliacoes, { type Depoimento } from "@/components/Avaliacoes";
@@ -46,6 +47,7 @@ export default async function Home() {
       <DadosGoogle ajustes={ajustes} />
       {loja.soColeta && <SoColeta />}
       <ContarVisita />
+      <AvisoRetrospectiva />
       <PessoasOnline />
       <PedidoAndamento />
       {encomendaAberta() && <BannerNatal />}

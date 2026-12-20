@@ -135,5 +135,7 @@ export async function POST(req: Request) {
     topN: Number.isFinite(Number(b.topN)) && b.topN !== undefined ? Math.min(10, Math.max(0, Math.round(Number(b.topN)))) : atual.topN,
   };
   await salvarConfig("retrospectiva-voucher", novo);
+  // testes: apaga os desbloqueios (o prazo de 6 dias úteis volta a contar quando a pessoa abrir)
+  if (b.limparResgates === true) await salvarConfig("retrospectiva-resgates", {});
   return NextResponse.json({ ok: true, voucher: novo });
 }

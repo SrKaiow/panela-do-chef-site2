@@ -9,7 +9,7 @@ type Festa = "natal" | "anoNovo" | null;
 function festaDe(agora: Date): Festa {
   const [, m, d] = agora.toLocaleDateString("en-CA", { timeZone: "Europe/London" }).split("-").map(Number);
   if (m === 12) return "natal";
-  if (m === 1 && d <= 2) return "anoNovo";
+  if (m === 1 && d <= 3) return "anoNovo";
   return null;
 }
 
@@ -68,14 +68,28 @@ export default function Festas() {
   const [festa, setFesta] = useState<Festa>(null);
   const tela = useRef<HTMLCanvasElement>(null);
 
+  const [virada, setVirada] = useState(false);
   useEffect(() => {
-    const ver = () => setFesta(festaDe(new Date()));
+    const previa = new URLSearchParams(location.search).get("festa-previa");
+    const ver = () => setFesta(previa === "natal" || previa === "anoNovo" ? previa : festaDe(new Date()));
     ver();
     const t = setInterval(ver, 30_000);
     return () => clearInterval(t);
   }, []);
 
   const ativa = festa && !FORA.test(caminho) ? festa : null;
+
+  // Ano Novo: o 2026 vira 2027 (uma vez por visita; quem estiver no site à meia-noite vê ao vivo)
+  useEffect(() => {
+    if (ativa !== "anoNovo") return;
+    let ja = false;
+    try { ja = sessionStorage.getItem("pdc-virada") === "1"; } catch {}
+    if (ja) return;
+    try { sessionStorage.setItem("pdc-virada", "1"); } catch {}
+    setVirada(true);
+    const t = setTimeout(() => setVirada(false), 7600);
+    return () => clearTimeout(t);
+  }, [ativa]);
 
   useEffect(() => {
     const raiz = document.documentElement;
@@ -177,7 +191,14 @@ export default function Festas() {
   return (
     <>
       <canvas ref={tela} className="festa-tela" aria-hidden="true" />
-      {ativa === "anoNovo" && <div className="festa-faixa" role="status">🎆 Feliz Ano Novo! 🥂</div>}
+      {ativa === "anoNovo" && <div className="festa-faixa" role="status">🎆 Feliz 2027! 🥂</div>}
+      {virada && (
+        <div className="virada" aria-hidden="true">
+          <div className="virada-num"><span className="v-velho">2026</span><span className="v-novo">2027</span></div>
+          <div className="virada-txt">Feliz Ano Novo! 🥂</div>
+          <div className="virada-sub">Obrigado por 2026 · Panela do Chef</div>
+        </div>
+      )}
     </>
   );
 }
