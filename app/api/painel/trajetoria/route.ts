@@ -23,6 +23,23 @@ export async function GET(req: Request) {
   const u = new URL(req.url);
   const pagina = Math.max(0, Number(u.searchParams.get("pagina") ?? 0) || 0);
   try {
+    // Diagnóstico: todos os pedidos (Square + site novo) cujo nome bate com ?busca= (sem acento), com e sem telefone.
+    const busca = u.searchParams.get("busca");
+    if (busca) {
+      const sem = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+      const alvo = sem(busca);
+      const achados: { origem: string; data: string; nome: string; tel: string; total: number; estado: string; fonte: string; pag: string }[] = [];
+      for (const o of await historicoPedidosSquare("2025-12-01T00:00:00Z")) {
+        if (!sem(o.nome ?? "").includes(alvo)) continue;
+        achados.push({ origem: "square", data: o.criado, nome: o.nome ?? "", tel: chave(o.telefone), total: o.total, estado: o.estado, fonte: o.fonte, pag: o.pagamentos.join(",") });
+      }
+      const r = await exec("SELECT telefone, nome, criado_em, total, status FROM pedidos WHERE criado_em >= ? LIMIT 20000", [INICIO_SITE_NOVO]);
+      for (const row of r.rows) {
+        if (!sem(String(row.nome)).includes(alvo)) continue;
+        achados.push({ origem: "site", data: String(row.criado_em), nome: String(row.nome), tel: chave(String(row.telefone)), total: Number(row.total), estado: String(row.status), fonte: "", pag: "" });
+      }
+      return NextResponse.json({ busca, n: achados.length, achados: achados.sort((x, y) => x.data.localeCompare(y.data)) });
+    }
     let dados = await lerConfig<{ geradoEm: string; clientes: ClienteTrajetoria[]; semTelefone: number }>("trajetoria-2026");
     if (u.searchParams.get("gerar") === "1" || !dados) {
       const P = new Map<string, ClienteTrajetoria & { nomes: Map<string, number>; itens: Map<string, number> }>();
