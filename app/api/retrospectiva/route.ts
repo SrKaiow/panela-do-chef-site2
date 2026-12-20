@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCardapio } from "@/lib/dados";
 import { permitir, respostaLimite } from "@/lib/seguranca";
-import { chaveTel, lerTrajetoria, lerVoucherCfg, primeiroNome, principalDe } from "@/lib/retrospectiva";
+import { chaveTel, hojeLondres, lerTrajetoria, lerVoucherCfg, montarPresente, primeiroNome, principalDe, registrarResgate } from "@/lib/retrospectiva";
 
 export const dynamic = "force-dynamic";
 
@@ -33,6 +33,12 @@ export async function POST(req: Request) {
       ?? cardapio.itens.find((x) => alvoNome.includes(sem(x.nome)) || sem(x.nome).includes(alvoNome));
     favorito = { nome: item?.nome ?? fav[0], vezes: fav[1], imagem: item?.imagem ?? null };
   }
+  // presente: só durante a campanha; o prazo (dias úteis) conta do primeiro desbloqueio
+  let presente = null;
+  if (cfg.ativo && c.voucher && hojeLondres() <= cfg.fim) {
+    const quando = await registrarResgate(c.telefone);
+    presente = montarPresente(c, rank, cfg, quando);
+  }
   return NextResponse.json({
     ok: true,
     nome: primeiroNome(c.nome),
@@ -43,6 +49,6 @@ export async function POST(req: Request) {
     total: lista.length,
     topPct: pct,
     podio: rank <= 5 ? rank : null,
-    presente: c.voucher ? { codigo: c.voucher, pct: cfg.pct, ate: cfg.ate, liberado: cfg.ativo, final: alvo.slice(-4) } : null,
+    presente,
   });
 }

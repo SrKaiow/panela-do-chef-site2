@@ -3,7 +3,7 @@ import { logado } from "@/lib/auth";
 import { historicoPedidosSquare } from "@/lib/square";
 import { exec, lerConfig, salvarConfig } from "@/lib/db";
 import { AJUSTES_TRAJETORIA } from "@/lib/trajetoriaAjustes";
-import { gerarCodigo, lerVoucherCfg, VOUCHER_PADRAO, type ClienteTrajetoria } from "@/lib/retrospectiva";
+import { gerarCodigo, lerVoucherCfg, type ClienteTrajetoria } from "@/lib/retrospectiva";
 
 export const dynamic = "force-dynamic";
 
@@ -119,15 +119,20 @@ export async function GET(req: Request) {
   }
 }
 
-/** Configura o presente: { ativo, pct, ate:"AAAA-MM-DD" }. */
+/** Configura os presentes: { ativo, pct, dias, inicio, fim, premioTop, topN } (só o que vier muda). */
 export async function POST(req: Request) {
   if (!(await logado("painel"))) return NextResponse.json({ erro: "Entre de novo." }, { status: 401 });
   const b = await req.json().catch(() => ({}));
   const atual = await lerVoucherCfg();
+  const data = (v: unknown, padrao: string) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : padrao);
   const novo = {
     ativo: typeof b.ativo === "boolean" ? b.ativo : atual.ativo,
-    pct: Number.isFinite(Number(b.pct)) ? Math.min(50, Math.max(0, Math.round(Number(b.pct)))) : atual.pct,
-    ate: typeof b.ate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(b.ate) ? b.ate : atual.ate ?? VOUCHER_PADRAO.ate,
+    pct: Number.isFinite(Number(b.pct)) && b.pct !== undefined ? Math.min(50, Math.max(0, Math.round(Number(b.pct)))) : atual.pct,
+    dias: Number.isFinite(Number(b.dias)) && b.dias !== undefined ? Math.min(30, Math.max(1, Math.round(Number(b.dias)))) : atual.dias,
+    inicio: data(b.inicio, atual.inicio),
+    fim: data(b.fim, atual.fim),
+    premioTop: typeof b.premioTop === "string" && b.premioTop.trim() ? b.premioTop.trim().slice(0, 80) : atual.premioTop,
+    topN: Number.isFinite(Number(b.topN)) && b.topN !== undefined ? Math.min(10, Math.max(0, Math.round(Number(b.topN)))) : atual.topN,
   };
   await salvarConfig("retrospectiva-voucher", novo);
   return NextResponse.json({ ok: true, voucher: novo });

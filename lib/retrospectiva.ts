@@ -1,5 +1,5 @@
-/** Retrospectiva 2026: dados de cada cliente (gerados no painel) e o presente (voucher pessoal). */
-import { exec, lerConfig } from "./db";
+/** Retrospectiva 2026: dados de cada cliente (gerados no painel) e os presentes. */
+import { exec, lerConfig, salvarConfig } from "./db";
 import { AJUSTES_TRAJETORIA } from "./trajetoriaAjustes";
 import { normalizarCupom } from "./cupons";
 
@@ -22,13 +22,23 @@ export type ClienteTrajetoria = {
 
 export type DadosTrajetoria = { geradoEm: string; clientes: ClienteTrajetoria[]; semTelefone: number };
 
-export type VoucherCfg = { ativo: boolean; pct: number; ate: string };
-export const VOUCHER_PADRAO: VoucherCfg = { ativo: false, pct: 10, ate: "2027-01-31" };
+/**
+ * Campanha: começa e termina em datas de Londres. Cada presente vale `dias` dias úteis a partir do dia em que
+ * a pessoa abre a retrospectiva. Top 5 (pódio) ganha `premioTop` (resgate pelo WhatsApp); os demais, `pct`% no site.
+ */
+export type VoucherCfg = { ativo: boolean; pct: number; dias: number; inicio: string; fim: string; premioTop: string; topN: number };
+export const VOUCHER_PADRAO: VoucherCfg = {
+  ativo: true, pct: 20, dias: 6, inicio: "2026-12-21", fim: "2026-12-31",
+  premioTop: "1 Açaí 750ml + 1 Batata Recheada", topN: 5,
+};
 
 export const lerTrajetoria = () => lerConfig<DadosTrajetoria>("trajetoria-2026");
 export async function lerVoucherCfg(): Promise<VoucherCfg> {
   return { ...VOUCHER_PADRAO, ...((await lerConfig<Partial<VoucherCfg>>("retrospectiva-voucher")) ?? {}) };
 }
+
+/** Quando cada pessoa abriu a retrospectiva (telefone → ISO). O prazo do presente conta daqui. */
+export const lerResgates = async () => (await lerConfig<Record<string, string>>("retrospectiva-resgates")) ?? {};
 
 /** Últimos 10 dígitos (07xxx, +44 7xxx e 447xxx viram o mesmo número). */
 export const chaveTel = (t: unknown) => String(t ?? "").replace(/\D/g, "").slice(-10);
@@ -59,19 +69,67 @@ export function nomePodio(n: string) {
   return `${p[0]} ${p[p.length - 1].charAt(0)}.`;
 }
 
+/* ---------- datas (Londres) e dias úteis ---------- */
+export const hojeLondres = (d = new Date()) => d.toLocaleDateString("en-CA", { timeZone: "Europe/London" });
+// Feriados bancários da Inglaterra que caem na campanha
+const FERIADOS = new Set(["2026-12-25", "2026-12-28", "2027-01-01", "2027-04-02", "2027-04-05"]);
+const util = (iso: string) => {
+  const d = new Date(iso + "T12:00:00Z").getUTCDay();
+  return d !== 0 && d !== 6 && !FERIADOS.has(iso);
+};
+const maisUm = (iso: string) => { const d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10); };
+/** Último dia válido: conta `n` dias úteis a partir do dia (inclui o próprio dia se for útil). */
+export function validoAte(diaIso: string, n: number) {
+  let d = diaIso, c = 0;
+  if (util(d)) c = 1;
+  while (c < n) { d = maisUm(d); if (util(d)) c++; }
+  return d;
+}
+
+/** Registra o primeiro desbloqueio (se ainda não tinha) e devolve a data dele. */
+export async function registrarResgate(tel10: string) {
+  const r = await lerResgates();
+  if (!r[tel10]) { r[tel10] = new Date().toISOString(); await salvarConfig("retrospectiva-resgates", r); }
+  return r[tel10];
+}
+
+export type InfoPresente = {
+  codigo: string; tipo: "top" | "pct"; pct: number; premio: string; ate: string; final: string; liberado: boolean;
+};
+
+/** Monta o presente de um cliente (posição 1-based). null = sem presente (fora da campanha). */
+export function montarPresente(c: ClienteTrajetoria, posicao: number, cfg: VoucherCfg, desbloqueio: string | null): InfoPresente | null {
+  if (!c.voucher) return null;
+  const dia = desbloqueio ? hojeLondres(new Date(desbloqueio)) : hojeLondres();
+  return {
+    codigo: c.voucher,
+    tipo: posicao <= cfg.topN ? "top" : "pct",
+    pct: cfg.pct,
+    premio: cfg.premioTop,
+    ate: validoAte(dia < cfg.inicio ? cfg.inicio : dia, cfg.dias),
+    final: c.telefone.slice(-4),
+    liberado: cfg.ativo,
+  };
+}
+
 /**
- * Confere um presente da retrospectiva. null = não é um código de presente.
+ * Confere um presente no carrinho/pedido. null = não é um código de presente.
  * telefone null = só confere o código (carrinho); com telefone = exige que seja o da pessoa (na hora do pedido).
  */
 export async function acharVoucher(codigo: unknown, telefone: string | null): Promise<{ codigo: string; pct: number } | { erro: string } | null> {
   const c = normalizarCupom(codigo);
   if (!/^PDC[A-Z0-9]{6}$/.test(c)) return null;
-  const [cfg, d] = await Promise.all([lerVoucherCfg(), lerTrajetoria()]);
-  const cli = d?.clientes.find((x) => x.voucher === c);
-  if (!cli) return null;
-  if (!cfg.ativo || cfg.pct <= 0) return { erro: "Esse presente ainda não foi liberado. Volta em breve! 🎁" };
-  const hoje = new Date().toLocaleDateString("en-CA", { timeZone: "Europe/London" });
-  if (hoje > cfg.ate) return { erro: "Esse presente já venceu." };
+  const [cfg, d, resg] = await Promise.all([lerVoucherCfg(), lerTrajetoria(), lerResgates()]);
+  const lista = d?.clientes ?? [];
+  const i = lista.findIndex((x) => x.voucher === c);
+  if (i < 0) return null;
+  const cli = lista[i];
+  if (!cfg.ativo) return { erro: "Esse presente ainda não foi liberado. Volta em breve! 🎁" };
+  if (i + 1 <= cfg.topN) return { erro: "Esse presente do pódio é resgatado pelo WhatsApp 😉 Manda o código pra gente!" };
+  const quando = resg[cli.telefone];
+  if (!quando) return { erro: "Abre a sua Retrospectiva 2026 primeiro para liberar o presente 🎁" };
+  const p = montarPresente(cli, i + 1, cfg, quando)!;
+  if (hojeLondres() > p.ate) return { erro: "Esse presente já venceu (eram 6 dias úteis) 😢" };
   if (telefone !== null && principalDe(chaveTel(telefone)) !== cli.telefone) {
     return { erro: "Esse presente é pessoal: use o mesmo telefone da sua retrospectiva." };
   }
