@@ -263,3 +263,9 @@
 
 /* aviso: só pedidos do site contam */
 .rt-aviso-site { max-width: 320px; margin: 10px auto 0; font-size: 12px; line-height: 1.45; color: var(--creme); opacity: 0.75; }
+
+/* telefone/postcode e página final: em celular baixinho (com erro + aviso), rola em vez de cortar em cima e embaixo */
+.rt-voce, .rt-fim { justify-content: flex-start; overflow-y: auto; overscroll-behavior: contain; }
+.rt-voce > *, .rt-fim > .rt-fim-txt { flex-shrink: 0; }
+.rt-voce > .rt-kicker, .rt-fim > .rt-fim-txt { margin-top: auto; }
+.rt-voce > :last-child, .rt-fim > .rt-fim-txt { margin-bottom: auto; }

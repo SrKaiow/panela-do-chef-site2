@@ -356,7 +356,7 @@ function Voce({ onPronto, onPular, onCardapio, livre, som }: { onPronto: (x: Pes
   }
   const pode = porPc ? pcOk && nome.trim().length >= 2 : tel.replace(/\D/g, "").length >= 10;
   return (
-    <div className="rt-tela">
+    <div className="rt-tela rt-voce">
       <div className="rt-luz" />
       <span className="rt-kicker rt-sobe">Agora é com você</span>
       <h2 className="rt-tit rt-sobe" style={{ fontSize: "clamp(40px,11vw,56px)" }}>E a sua<br />retrospectiva? 👀</h2>
