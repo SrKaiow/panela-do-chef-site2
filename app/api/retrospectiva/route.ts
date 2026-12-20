@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getCardapio } from "@/lib/dados";
 import { permitir, respostaLimite } from "@/lib/seguranca";
 import { AJUSTES_TRAJETORIA } from "@/lib/trajetoriaAjustes";
-import { chaveTel, hojeLondres, lerTrajetoria, lerVoucherCfg, montarPresente, primeiroNome, principalDe, registrarResgate, retrospectivaGeral } from "@/lib/retrospectiva";
+import { chaveTel, hojeLondres, lerTrajetoria, lerVoucherCfg, mesmoNome, montarPresente, normPostcode, primeiroNome, principalDe, registrarResgate, retrospectivaGeral } from "@/lib/retrospectiva";
 
 export const dynamic = "force-dynamic";
 
@@ -24,19 +24,32 @@ export async function GET() {
 }
 
 /**
- * Retrospectiva de um cliente pelo telefone que ele usa nos pedidos.
+ * Retrospectiva de um cliente pelo telefone que ele usa nos pedidos
+ * (ou pelo postcode + primeiro nome, para quem pediu de outro número).
  * Devolve só o primeiro nome e números (nada de endereço nem valores gastos).
  */
 export async function POST(req: Request) {
   if (!(await permitir(req, "retro", 12, 10 * 60))) return respostaLimite("Muitas tentativas. Espera uns minutinhos e tenta de novo.");
   const b = await req.json().catch(() => ({}));
+  const porPostcode = b.postcode != null;
   const tel = chaveTel(b.telefone);
-  if (tel.length < 10) return NextResponse.json({ ok: false, erro: "Digita o telefone completo (ex.: 07123 456789)." });
+  const pc = normPostcode(b.postcode);
+  const nomeDigitado = String(b.nome ?? "").trim().slice(0, 40);
+  if (porPostcode) {
+    if (!pc) return NextResponse.json({ ok: false, erro: "Confere o postcode (ex.: KT17 1JW)." });
+    if (nomeDigitado.length < 2) return NextResponse.json({ ok: false, erro: "Digita também o seu primeiro nome." });
+  } else if (tel.length < 10) return NextResponse.json({ ok: false, erro: "Digita o telefone completo (ex.: 07123 456789)." });
   const [dados, cfg, cardapio] = await Promise.all([lerTrajetoria(), lerVoucherCfg(), getCardapio()]);
   const lista = dados?.clientes ?? [];
-  const alvo = principalDe(tel);
-  const i = lista.findIndex((c) => c.telefone === alvo);
-  if (i < 0) return NextResponse.json({ ok: false, erro: "Não achamos pedidos com esse número. Usa o telefone que você coloca nos pedidos 😉" });
+  // pelo postcode: só com o primeiro nome junto (o postcode é de várias casas); fica a de mais pedidos
+  const i = porPostcode
+    ? lista.findIndex((c) => !!c.postcodes?.includes(pc) && mesmoNome(c.nome, nomeDigitado))
+    : lista.findIndex((c) => c.telefone === principalDe(tel));
+  if (i < 0) {
+    return NextResponse.json({ ok: false, erro: porPostcode
+      ? "Não achamos pedidos com esse postcode e nome. Confere os dois ou tenta pelo telefone 😉"
+      : "Não achamos pedidos com esse número. Tenta o telefone que você coloca nos pedidos, ou o seu postcode 😉" });
+  }
   const c = lista[i];
   const rank = i + 1;
   const pct = Math.max(1, Math.ceil((rank / lista.length) * 100));

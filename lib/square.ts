@@ -386,6 +386,8 @@ export type PedidoHistorico = {
   clienteId: string | null;
   nome: string | null;
   telefone: string | null;
+  /** postcode do endereço de entrega (ou do cadastro do cliente), quando houver */
+  postcode: string | null;
   total: number;
   pagamentos: string[];
   itens: [string, number][];
@@ -401,8 +403,10 @@ type OrdemSq = {
   total_money?: { amount: number };
   tenders?: { type: string }[];
   line_items?: { name?: string; quantity?: string }[];
-  fulfillments?: { pickup_details?: { recipient?: { display_name?: string; phone_number?: string } }; delivery_details?: { recipient?: { display_name?: string; phone_number?: string } }; shipment_details?: { recipient?: { display_name?: string; phone_number?: string } } }[];
+  fulfillments?: { pickup_details?: { recipient?: RecipienteSq }; delivery_details?: { recipient?: RecipienteSq }; shipment_details?: { recipient?: RecipienteSq } }[];
 };
+type RecipienteSq = { display_name?: string; phone_number?: string; address?: { postal_code?: string } };
+type ClienteSq = { given_name?: string; family_name?: string; phone_number?: string; address?: { postal_code?: string } };
 
 /** Todos os pedidos da Square desde uma data (só leitura), já com nome/telefone do cliente quando houver. */
 export async function historicoPedidosSquare(desde: string): Promise<PedidoHistorico[]> {
@@ -425,15 +429,15 @@ export async function historicoPedidosSquare(desde: string): Promise<PedidoHisto
 
   // Nome e telefone de quem tem cadastro (em lotes de 100).
   const ids = [...new Set(ordens.map((o) => o.customer_id).filter(Boolean) as string[])];
-  const clientes: Record<string, { nome: string | null; telefone: string | null }> = {};
+  const clientes: Record<string, { nome: string | null; telefone: string | null; postcode: string | null }> = {};
   for (let i = 0; i < ids.length; i += 100) {
-    const d = await chamar<{ responses?: Record<string, { customer?: { given_name?: string; family_name?: string; phone_number?: string } }> }>("/v2/customers/bulk-retrieve", {
+    const d = await chamar<{ responses?: Record<string, { customer?: ClienteSq }> }>("/v2/customers/bulk-retrieve", {
       method: "POST",
       body: { customer_ids: ids.slice(i, i + 100) },
-    }).catch(() => ({ responses: {} as Record<string, { customer?: { given_name?: string; family_name?: string; phone_number?: string } }> }));
+    }).catch(() => ({ responses: {} as Record<string, { customer?: ClienteSq }> }));
     for (const [id, r] of Object.entries(d.responses ?? {})) {
       const c = r.customer;
-      if (c) clientes[id] = { nome: [c.given_name, c.family_name].filter(Boolean).join(" ") || null, telefone: c.phone_number ?? null };
+      if (c) clientes[id] = { nome: [c.given_name, c.family_name].filter(Boolean).join(" ") || null, telefone: c.phone_number ?? null, postcode: c.address?.postal_code ?? null };
     }
   }
 
@@ -449,6 +453,7 @@ export async function historicoPedidosSquare(desde: string): Promise<PedidoHisto
       clienteId: o.customer_id ?? null,
       nome: c?.nome ?? rec?.display_name ?? null,
       telefone: c?.telefone ?? rec?.phone_number ?? null,
+      postcode: rec?.address?.postal_code ?? c?.postcode ?? null,
       total: o.total_money?.amount ?? 0,
       pagamentos: (o.tenders ?? []).map((t) => t.type),
       itens: (o.line_items ?? []).map((l) => [l.name ?? "", Number(l.quantity ?? 1)] as [string, number]),

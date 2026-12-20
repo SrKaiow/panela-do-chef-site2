@@ -335,26 +335,42 @@ function PodioTela({ p }: { p: Props }) {
 
 function Voce({ onPronto, onPular, onCardapio, livre, som }: { onPronto: (x: Pessoal) => void; onPular: () => void; onCardapio: () => void; livre: boolean; som: Som }) {
   const [tel, setTel] = useState("");
+  const [porPc, setPorPc] = useState(false);
+  const [pc, setPc] = useState("");
+  const [nome, setNome] = useState("");
   const [busca, setBusca] = useState(false);
   const [erro, setErro] = useState("");
+  const pcOk = /^[A-Z]{1,2}\d[A-Z\d]?\d[A-Z]{2}$/.test(pc.toUpperCase().replace(/[^A-Z0-9]/g, ""));
   async function ver(e: React.FormEvent) {
     e.preventDefault(); setErro(""); setBusca(true);
     som.destravar();
-    const r = await fetch("/api/retrospectiva", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ telefone: tel }) })
+    const corpo = porPc ? { postcode: pc, nome } : { telefone: tel };
+    const r = await fetch("/api/retrospectiva", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(corpo) })
       .then((x) => x.json()).catch(() => null);
     setBusca(false);
     if (r?.ok) onPronto(r as Pessoal); else setErro(r?.erro ?? "Não consegui buscar agora. Tenta de novo.");
   }
+  const pode = porPc ? pcOk && nome.trim().length >= 2 : tel.replace(/\D/g, "").length >= 10;
   return (
     <div className="rt-tela">
       <div className="rt-luz" />
       <span className="rt-kicker rt-sobe">Agora é com você</span>
       <h2 className="rt-tit rt-sobe" style={{ fontSize: "clamp(40px,11vw,56px)" }}>E a sua<br />retrospectiva? 👀</h2>
-      <p className="rt-sobe" style={{ animationDelay: "0.3s", opacity: 0.9, marginTop: 12 }}>Digita o telefone que você usa nos pedidos.</p>
+      <p className="rt-sobe" style={{ animationDelay: "0.3s", opacity: 0.9, marginTop: 12 }}>{porPc ? "Digita o postcode de entrega e o seu primeiro nome." : "Digita o telefone que você usa nos pedidos."}</p>
       <form className="rt-form rt-sobe" style={{ animationDelay: "0.5s" }} onSubmit={ver} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
-        <input type="tel" inputMode="tel" autoComplete="tel" placeholder="07123 456789" value={tel} onChange={(e) => setTel(e.target.value)} maxLength={20} aria-label="Seu telefone" />
-        {busca ? <div className="rt-carrega" /> : <button type="submit" className="rt-cta" disabled={tel.replace(/\D/g, "").length < 10}>Ver minha retrospectiva ✨</button>}
+        {porPc ? (
+          <>
+            <input type="text" autoComplete="postal-code" autoCapitalize="characters" placeholder="KT17 1JW" value={pc} onChange={(e) => setPc(e.target.value)} maxLength={10} aria-label="Seu postcode" />
+            <input type="text" autoComplete="given-name" autoCapitalize="words" placeholder="Seu primeiro nome" value={nome} onChange={(e) => setNome(e.target.value)} maxLength={30} aria-label="Seu primeiro nome" />
+          </>
+        ) : (
+          <input type="tel" inputMode="tel" autoComplete="tel" placeholder="07123 456789" value={tel} onChange={(e) => setTel(e.target.value)} maxLength={20} aria-label="Seu telefone" />
+        )}
+        {busca ? <div className="rt-carrega" /> : <button type="submit" className="rt-cta" disabled={!pode}>Ver minha retrospectiva ✨</button>}
         {erro && <p className="rt-erro">{erro}</p>}
+        <button type="button" className="rt-link" onClick={() => { setPorPc(!porPc); setErro(""); }}>
+          {porPc ? "Prefiro pelo telefone" : "Pediu com outro número? Use o seu postcode"}
+        </button>
         {erro && <button type="button" className="rt-bt" onClick={onCardapio}>Ir para o cardápio →</button>}
         <p className="rt-nota">Mostramos só o seu primeiro nome e os seus números. Nada de endereço.</p>
       </form>

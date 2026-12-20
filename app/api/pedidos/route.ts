@@ -125,7 +125,7 @@ export async function POST(req: Request) {
     let premio: string | null = null;
     if (b.cupom && !natal && !cupom) {
       // presente da Retrospectiva 2026 (código pessoal, só com o telefone da pessoa, uma vez)
-      const v = await acharVoucher(b.cupom, telefone);
+      const v = await acharVoucher(b.cupom, telefone, retirada ? null : postcode);
       if (v && "erro" in v) throw new Error(v.erro);
       if (v) { cupom = { codigo: v.codigo, pct: v.pct, ativo: true }; premio = v.premio ?? null; }
     }

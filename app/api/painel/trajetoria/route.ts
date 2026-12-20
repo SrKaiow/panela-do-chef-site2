@@ -3,7 +3,8 @@ import { logado } from "@/lib/auth";
 import { historicoPedidosSquare } from "@/lib/square";
 import { exec, lerConfig, salvarConfig } from "@/lib/db";
 import { AJUSTES_TRAJETORIA } from "@/lib/trajetoriaAjustes";
-import { gerarCodigo, lerResgates, lerVoucherCfg, type ClienteTrajetoria } from "@/lib/retrospectiva";
+import { gerarCodigo, lerResgates, lerVoucherCfg, normPostcode, type ClienteTrajetoria } from "@/lib/retrospectiva";
+import { getAjustes } from "@/lib/dados";
 
 export const dynamic = "force-dynamic";
 
@@ -42,16 +43,18 @@ export async function GET(req: Request) {
     }
     let dados = await lerConfig<{ geradoEm: string; clientes: ClienteTrajetoria[]; semTelefone: number }>("trajetoria-2026");
     if (u.searchParams.get("gerar") === "1" || !dados) {
-      const P = new Map<string, ClienteTrajetoria & { nomes: Map<string, number>; itens: Map<string, number> }>();
+      const P = new Map<string, ClienteTrajetoria & { nomes: Map<string, number>; itens: Map<string, number>; pcs: Set<string> }>();
+      // postcode da cozinha = coleta na porta: não identifica ninguém
+      const cozinha = normPostcode((await getAjustes()).entrega.cozinha.postcode);
       // Telefones da mesma pessoa contam como um só (o primeiro da lista é o principal).
       const principal = new Map<string, string>();
       for (const a of AJUSTES_TRAJETORIA) for (const n of a.numeros) principal.set(n, a.numeros[0]);
-      const somar = (telOriginal: string, nome: string | null, data: string, total: number, itens: [string, number][], origem: "antigo" | "novo") => {
+      const somar = (telOriginal: string, nome: string | null, data: string, total: number, itens: [string, number][], origem: "antigo" | "novo", postcode: string | null = null) => {
         const tel = principal.get(telOriginal) ?? telOriginal;
         if (!tel || tel.length < 10 || DA_LOJA.has(tel)) return;
         let x = P.get(tel);
         if (!x) {
-          x = { telefone: tel, nome: "", pedidos: 0, valor: 0, primeiro: data, ultimo: data, favoritos: [], antigo: 0, novo: 0, nomes: new Map(), itens: new Map() };
+          x = { telefone: tel, nome: "", pedidos: 0, valor: 0, primeiro: data, ultimo: data, favoritos: [], antigo: 0, novo: 0, nomes: new Map(), itens: new Map(), pcs: new Set() };
           P.set(tel, x);
         }
         x.pedidos++;
@@ -61,6 +64,8 @@ export async function GET(req: Request) {
         if (data > x.ultimo) x.ultimo = data;
         if (nome?.trim()) x.nomes.set(nome.trim(), (x.nomes.get(nome.trim()) ?? 0) + 1);
         for (const [n, q] of itens) if (n && !/taxa de entrega/i.test(n)) x.itens.set(n, (x.itens.get(n) ?? 0) + q);
+        const pc = normPostcode(postcode);
+        if (pc && pc !== cozinha) x.pcs.add(pc);
       };
 
       // 1) Square antes do site novo: só pedidos concluídos/abertos com valor (sem carrinho abandonado, cancelado ou "sem venda").
@@ -74,12 +79,12 @@ export async function GET(req: Request) {
         if (!o.pagamentos.length && !o.fonte.startsWith("Square Online")) continue;
         const tel = chave(o.telefone);
         if (!tel) { semTelefone++; continue; }
-        somar(tel, o.nome, o.criado, o.total, o.itens, "antigo");
+        somar(tel, o.nome, o.criado, o.total, o.itens, "antigo", o.postcode);
       }
 
       // 2) Site novo: tudo que não foi cancelado nem ficou esperando cartão (dinheiro e "na conta" entram).
       const r = await exec(
-        `SELECT telefone, nome, criado_em, total, itens FROM pedidos
+        `SELECT telefone, nome, criado_em, total, itens, postcode, retirada FROM pedidos
          WHERE status NOT IN ('cancelado', 'aguardando_pagamento') AND criado_em >= ? ORDER BY criado_em ASC LIMIT 20000`,
         [INICIO_SITE_NOVO],
       );
@@ -87,12 +92,13 @@ export async function GET(req: Request) {
         if (/teste/i.test(String(row.nome))) continue;
         let itens: [string, number][] = [];
         try { itens = (JSON.parse(String(row.itens)) as { nome: string; qtd: number }[]).map((l) => [l.nome, l.qtd]); } catch {}
-        somar(chave(String(row.telefone)), String(row.nome), String(row.criado_em), Number(row.total), itens, "novo");
+        somar(chave(String(row.telefone)), String(row.nome), String(row.criado_em), Number(row.total), itens, "novo", Number(row.retirada) ? null : String(row.postcode ?? ""));
       }
 
       const clientes: ClienteTrajetoria[] = [...P.values()]
-        .map(({ nomes, itens, ...x }) => ({
+        .map(({ nomes, itens, pcs, ...x }) => ({
           ...x,
+          postcodes: [...pcs],
           nome: [...nomes.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? "",
           favoritos: [...itens.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3),
         }))

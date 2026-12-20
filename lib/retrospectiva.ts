@@ -16,8 +16,10 @@ export type ClienteTrajetoria = {
   cidade?: string;
   posicao?: number;
   ajustado?: boolean;
-  /** Código do presente desta pessoa (ex.: PDC7K2M9Q). Só vale com o telefone dela. */
+  /** Código do presente desta pessoa (ex.: PDC7K2M9Q). Só vale com o telefone dela (ou entregando no postcode dela). */
   voucher?: string;
+  /** Postcodes de entrega usados nos pedidos (sem espaço, ex.: KT171JW): acha a retrospectiva de quem mudou de número. */
+  postcodes?: string[];
 };
 
 export type DadosTrajetoria = { geradoEm: string; clientes: ClienteTrajetoria[]; semTelefone: number };
@@ -44,6 +46,19 @@ export async function lerVoucherCfg(): Promise<VoucherCfg> {
 
 /** Quando cada pessoa abriu a retrospectiva (telefone → ISO). O prazo do presente conta daqui. */
 export const lerResgates = async () => (await lerConfig<Record<string, string>>("retrospectiva-resgates")) ?? {};
+
+/** Postcode britânico sem espaço e em maiúsculas ("kt17 1jw" → "KT171JW"); "" se não for um postcode. */
+export const normPostcode = (p: unknown) => {
+  const x = String(p ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  return /^[A-Z]{1,2}\d[A-Z\d]?\d[A-Z]{2}$/.test(x) ? x : "";
+};
+/** Mesmo primeiro nome? ("Thay" e "Thayná" contam; sem acento, maiúsculas tanto faz) */
+export function mesmoNome(a: string, b: string) {
+  const f = (s: string) => (s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z ]/g, " ").trim().split(/\s+/)[0] ?? "";
+  const x = f(a), y = f(b);
+  if (!x || !y) return false;
+  return x === y || (Math.min(x.length, y.length) >= 3 && (x.startsWith(y) || y.startsWith(x)));
+}
 
 /** Últimos 10 dígitos (07xxx, +44 7xxx e 447xxx viram o mesmo número). */
 export const chaveTel = (t: unknown) => String(t ?? "").replace(/\D/g, "").slice(-10);
@@ -122,7 +137,7 @@ export function montarPresente(c: ClienteTrajetoria, posicao: number, cfg: Vouch
  * Confere um presente no carrinho/pedido. null = não é um código de presente.
  * telefone null = só confere o código (carrinho); com telefone = exige que seja o da pessoa (na hora do pedido).
  */
-export async function acharVoucher(codigo: unknown, telefone: string | null): Promise<{ codigo: string; pct: number; premio?: string } | { erro: string } | null> {
+export async function acharVoucher(codigo: unknown, telefone: string | null, postcode: string | null = null): Promise<{ codigo: string; pct: number; premio?: string } | { erro: string } | null> {
   const c = normalizarCupom(codigo);
   if (!/^PDC[A-Z0-9]{6}$/.test(c)) return null;
   const [cfg, d, resg] = await Promise.all([lerVoucherCfg(), lerTrajetoria(), lerResgates()]);
@@ -135,8 +150,9 @@ export async function acharVoucher(codigo: unknown, telefone: string | null): Pr
   if (!quando) return { erro: "Abre a sua Retrospectiva 2026 primeiro para liberar o presente 🎁" };
   const p = montarPresente(cli, i + 1, cfg, quando)!;
   if (hojeLondres() > p.ate) return { erro: `Esse presente já venceu (valia até ${p.ate.split("-").reverse().join("/")}) 😢` };
-  if (telefone !== null && principalDe(chaveTel(telefone)) !== cli.telefone) {
-    return { erro: "Esse presente é pessoal: use o mesmo telefone da sua retrospectiva." };
+  const pc = normPostcode(postcode);
+  if (telefone !== null && principalDe(chaveTel(telefone)) !== cli.telefone && !(pc && cli.postcodes?.includes(pc))) {
+    return { erro: "Esse presente é pessoal: use o mesmo telefone da sua retrospectiva (ou entregue no mesmo postcode)." };
   }
   const r = await exec("SELECT 1 FROM pedidos WHERE cupom = ? AND status NOT IN ('cancelado', 'aguardando_pagamento') LIMIT 1", [c]);
   if (r.rows.length) return { erro: "Esse presente já foi usado. 🧡" };
