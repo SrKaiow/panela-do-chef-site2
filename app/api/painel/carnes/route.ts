@@ -74,7 +74,7 @@ export async function GET() {
   return NextResponse.json(await dados());
 }
 
-/** { acougue: {nome, telefone} } salva o contato; { enviado: numero, sim: boolean } marca/desmarca o envio. */
+/** { acougue: {nome, telefone} } salva o contato; { enviado: numero, sim: boolean } marca/desmarca o envio; { enviados: [numeros] } marca vários. */
 export async function POST(req: Request) {
   if (!(await logado("painel"))) return NextResponse.json({ erro: "Entre no painel." }, { status: 401 });
   const b = await req.json().catch(() => ({}));
@@ -83,6 +83,13 @@ export async function POST(req: Request) {
     const telefone = String(b.acougue.telefone ?? "").replace(/[^\d+]/g, "").slice(0, 20);
     if (telefone.replace(/\D/g, "").length < 10) return NextResponse.json({ erro: "Confira o número do WhatsApp." }, { status: 400 });
     await salvarConfig("carnes-acougue", { nome, telefone });
+  }
+  // lista completa mandada: marca de uma vez todos os pedidos dela
+  if (Array.isArray(b.enviados) && b.enviados.length) {
+    const atual = (await lerConfig<Enviados>("carnes-enviadas")) ?? {};
+    const agora = new Date().toISOString();
+    for (const x of b.enviados.slice(0, 500)) { const n = String(Math.trunc(Number(x))); if (n !== "NaN" && !atual[n]) atual[n] = agora; }
+    await salvarConfig("carnes-enviadas", atual);
   }
   if (b.enviado != null) {
     const n = String(Math.trunc(Number(b.enviado)));

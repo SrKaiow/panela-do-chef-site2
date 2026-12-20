@@ -14,10 +14,10 @@ type Pessoal = {
 type Props = { podio: Podio[]; totalPedidos: number; totalClientes: number; clientesTxt: string; media: number; nAval: number; avaliacoes: Av[]; whats: string };
 export type DadosRetro = Props;
 /**
- * livre = já viu tudo e abriu de novo pelo cartão (pode pular o vídeo); viuVideo = já assistiu o vídeo inteiro uma vez (pode pular o vídeo).
- * onConcluir = foi fazer o pedido (com o código do presente, se tiver). Não tem X: sai pelo fim da retrospectiva.
+ * livre = já viu tudo e abriu de novo pelo cartão ("Ver depois" no lugar de "Ainda não pedi").
+ * onConcluir = foi fazer o pedido (com o código do presente, se tiver). Sem X e sem pular o vídeo: sai pelo fim da retrospectiva.
  */
-export type ControleRetro = { livre?: boolean; viuVideo?: boolean; onConcluir?: (codigo: string | null) => void };
+export type ControleRetro = { livre?: boolean; onConcluir?: (codigo: string | null) => void };
 
 /* Neste aparelho: "pdc-retro-ok" = assistiu o vídeo inteiro; "pdc-retro-fim" = viu a retrospectiva por completo (o site volta ao normal). */
 const RETRO_VIDEO = "pdc-retro-ok";
@@ -25,7 +25,6 @@ const RETRO_FIM = "pdc-retro-fim";
 const ler = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 /** Viu por completo (chegou no presente/recado final, ou já foi para o cardápio). Quem já tem o código guardado também. */
 export const concluiu = () => ler(RETRO_FIM) === "1" || !!ler("pdc-presente");
-export const viuVideo = () => ler(RETRO_VIDEO) === "1" || concluiu();
 const marcarVideo = () => { try { localStorage.setItem(RETRO_VIDEO, "1"); } catch {} };
 export const marcarConcluido = () => { try { localStorage.setItem(RETRO_VIDEO, "1"); localStorage.setItem(RETRO_FIM, "1"); } catch {} };
 /** ?previa-retro: começa do zero, como cliente novo. */
@@ -194,18 +193,12 @@ function Confete({ n = 70 }: { n?: number }) {
 const Estrelas = ({ n }: { n: number }) => <span className="est">{"★".repeat(Math.round(n))}{"☆".repeat(5 - Math.round(n))}</span>;
 
 /* ---------- vídeo (palco) ---------- */
-function Palco({ onAbrir, livre }: { onAbrir: () => void; livre: boolean }) {
+/** O vídeo é obrigatório para todo mundo (até quem já viu): sem pular e sem adiantar. */
+function Palco({ onAbrir }: { onAbrir: () => void }) {
   const v = useRef<HTMLVideoElement>(null);
   const [estado, setEstado] = useState<"parado" | "tocando" | "fim">("parado");
-  const [pular, setPular] = useState(false);
   const [travou, setTravou] = useState(false);
   const maxT = useRef(0);
-  // pular só para quem já viu; para quem não viu, o vídeo é obrigatório
-  useEffect(() => {
-    if (estado !== "tocando" || !livre) return;
-    const t = setTimeout(() => setPular(true), 3000);
-    return () => clearTimeout(t);
-  }, [estado, livre]);
   // internet ruim: se o vídeo ficar parado sem andar por 20 s, deixa seguir (ninguém fica preso)
   useEffect(() => {
     if (estado !== "tocando") return;
@@ -230,7 +223,7 @@ function Palco({ onAbrir, livre }: { onAbrir: () => void; livre: boolean }) {
         onEnded={acabou}
         onError={() => { if (estado === "tocando") setEstado("fim"); }}
         onTimeUpdate={() => { const x = v.current; if (x && !x.seeking) maxT.current = Math.max(maxT.current, x.currentTime); }}
-        onSeeking={() => { const x = v.current; if (!livre && x && x.currentTime > maxT.current + 0.75) x.currentTime = maxT.current; }}
+        onSeeking={() => { const x = v.current; if (x && x.currentTime > maxT.current + 0.75) x.currentTime = maxT.current; }}
         onClick={() => { const x = v.current; if (!x || estado !== "tocando") return; if (x.paused) x.play(); else x.pause(); }} />
       {estado === "parado" && (
         <button type="button" className="rt-play" onClick={tocar} aria-label="Assistir o vídeo com som">
@@ -238,7 +231,8 @@ function Palco({ onAbrir, livre }: { onAbrir: () => void; livre: boolean }) {
           <small>Assistir com som 🔊</small>
         </button>
       )}
-      {estado === "tocando" && (pular || travou) && <button type="button" className="rt-pular" onClick={() => { v.current?.pause(); setEstado("fim"); }}>{travou && !pular ? "Vídeo travou? Continuar ›" : "Pular vídeo ›"}</button>}
+      {/* só se a internet travar o vídeo por 20 s (ninguém fica preso); não é um "pular" */}
+      {estado === "tocando" && travou && <button type="button" className="rt-pular" onClick={() => { v.current?.pause(); setEstado("fim"); }}>Vídeo travou? Continuar ›</button>}
       {estado === "fim" && (
         <div className="rt-fim-video">
           <img src="/fotos/logo-panela-do-chef.png" alt="Panela do Chef" className="rt-logo-grande" />
@@ -723,7 +717,7 @@ function Historias({ p, som, livre, onConcluir }: { p: Props; som: Som; livre: b
   );
 }
 
-export default function Retrospectiva({ livre = true, viuVideo: jaViuVideo = false, onConcluir, ...p }: Props & ControleRetro) {
+export default function Retrospectiva({ livre = true, onConcluir, ...p }: Props & ControleRetro) {
   const [fase, setFase] = useState<"video" | "historias">("video");
   const som = useMemo(() => new Som(), []);
   useEffect(() => {
@@ -743,7 +737,7 @@ export default function Retrospectiva({ livre = true, viuVideo: jaViuVideo = fal
       {fase === "historias" && <div className="rt-sanefa"><img src="/fotos/logo-panela-do-chef.png" alt="Panela do Chef" /></div>}
       {fase === "historias" && <Neve />}
       {fase === "video"
-        ? <Palco livre={livre || jaViuVideo} onAbrir={() => { som.destravar(); setFase("historias"); }} />
+        ? <Palco onAbrir={() => { som.destravar(); setFase("historias"); }} />
         : <Historias p={p} som={som} livre={livre} onConcluir={concluir} />}
     </main>
   );

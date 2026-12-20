@@ -1,22 +1,18 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { descricaoCarne, diaEntrega, kg, linhaCarne, listaCompleta, mensagemPedido, type PedidoCarne } from "@/lib/carnesTexto";
 
 /**
  * Aba Carnes: as carnes da ceia que saíram para o açougue produzir.
  * Entra a carne avulsa (recheada, temperada ou tradicional) e a carne extra escolhida dentro dos kits.
  * A carne que já vem no kit (Chester, frango assado...) fica de fora: essa é comprada no mercado.
  */
-type LinhaCarne = { nome: string; kg: number; detalhes: string[]; origem: string | null };
-type PedidoCarne = { numero: number; criadoEm: string; nome: string; status: string; pago: boolean; agendadoPara: string | null; carnes: LinhaCarne[]; kg: number };
 type Dados = { pedidos: PedidoCarne[]; acougue: { nome: string; telefone: string }; enviados: Record<string, string> };
 type Aviso = (a: { tipo: "ok" | "erro"; texto: string }) => void;
 
-const kg = (n: number) => `${n % 1 ? n.toFixed(1).replace(".", ",") : n}kg`;
 const quando = (iso: string) =>
   new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
-const diaEntrega = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit", timeZone: "Europe/London" }) : "a combinar";
 
 /** 07123 456789 -> 447123456789 (formato do wa.me) */
 function wa(tel: string) {
@@ -25,26 +21,11 @@ function wa(tel: string) {
   if (n.startsWith("0")) n = "44" + n.slice(1);
   return n;
 }
-const linhaTexto = (l: LinhaCarne) => `${kg(l.kg)} ${l.nome}${l.detalhes.length ? ` (${l.detalhes.join(", ")})` : ""}`;
-
-// Sem emoji: o WhatsApp no computador troca vários por "?" quando vêm pelo link.
-function mensagem(p: PedidoCarne) {
-  return [
-    `*Novo pedido de carnes · Panela do Chef*`,
-    `Pedido #${p.numero}`,
-    ``,
-    ...p.carnes.map(linhaTexto),
-    ``,
-    `Total: *${kg(p.kg)}*`,
-    `Entrega da ceia: ${diaEntrega(p.agendadoPara)}`,
-  ].join("\n");
-}
-
 /** Soma por carne + recheio (o que o açougue tem que produzir). */
 function somar(pedidos: PedidoCarne[]) {
   const m = new Map<string, { texto: string; kg: number; pedidos: number }>();
   for (const p of pedidos) for (const l of p.carnes) {
-    const texto = l.nome + (l.detalhes.length ? ` (${l.detalhes.join(", ")})` : "");
+    const texto = descricaoCarne(l);
     const a = m.get(texto) ?? { texto, kg: 0, pedidos: 0 };
     a.kg += l.kg; a.pedidos += 1;
     m.set(texto, a);
@@ -95,20 +76,24 @@ export default function Carnes({ avisar }: { avisar: Aviso }) {
 
   function mandar(p: PedidoCarne) {
     if (!d?.acougue.telefone) { setEditando(true); avisar({ tipo: "erro", texto: "Coloque primeiro o WhatsApp do açougue." }); return; }
-    window.open(`https://wa.me/${wa(d.acougue.telefone)}?text=${encodeURIComponent(mensagem(p))}`, "_blank", "noopener");
+    window.open(`https://wa.me/${wa(d.acougue.telefone)}?text=${encodeURIComponent(mensagemPedido(p))}`, "_blank", "noopener");
     enviarApi({ enviado: p.numero, sim: true }).catch(() => {});
   }
+  /** Lista completa com o nome de cada cliente (o açougue etiqueta cada peça). Marca todos como mandados. */
   function mandarLista() {
-    if (!d?.acougue.telefone) { setEditando(true); return; }
-    const t = [
-      `*Lista de carnes · Panela do Chef*`,
-      `(todos os pedidos até ${quando(new Date().toISOString())})`,
-      ``,
-      ...somar(d.pedidos).map((s) => `${kg(s.kg)} ${s.texto}`),
-      ``,
-      `Total: *${kg(d.pedidos.reduce((s, p) => s + p.kg, 0))}* em ${d.pedidos.length} pedido(s)`,
-    ].join("\n");
-    window.open(`https://wa.me/${wa(d.acougue.telefone)}?text=${encodeURIComponent(t)}`, "_blank", "noopener");
+    if (!d?.acougue.telefone) { setEditando(true); avisar({ tipo: "erro", texto: "Coloque primeiro o WhatsApp do açougue." }); return; }
+    window.open(`https://wa.me/${wa(d.acougue.telefone)}?text=${encodeURIComponent(listaCompleta(d.pedidos))}`, "_blank", "noopener");
+    const faltam = d.pedidos.filter((p) => !d.enviados[p.numero]).map((p) => p.numero);
+    if (faltam.length) enviarApi({ enviados: faltam }).catch(() => {});
+  }
+  async function copiarLista() {
+    if (!d) return;
+    try {
+      await navigator.clipboard.writeText(listaCompleta(d.pedidos));
+      avisar({ tipo: "ok", texto: "Lista copiada (com o nome de cada cliente). É só colar no WhatsApp do açougue." });
+    } catch {
+      avisar({ tipo: "erro", texto: "Não consegui copiar. Use o botão de mandar no WhatsApp." });
+    }
   }
 
   if (!d) return <div className="sq-pagina"><p className="sq-carregando">Carregando...</p></div>;
@@ -126,7 +111,12 @@ export default function Carnes({ avisar }: { avisar: Aviso }) {
           <h1>Carnes 🥩</h1>
           <p className="sq-sub">As carnes da Ceia de Natal para o açougue produzir: as avulsas (recheadas, temperadas, tradicionais) e a carne extra que o cliente põe no kit. A carne que já vem no kit (Chester, frango...) não entra aqui.</p>
         </div>
-        {d.pedidos.length > 0 && <button className="sq-btn" onClick={mandarLista}>📋 Mandar lista total para o açougue</button>}
+        {d.pedidos.length > 0 && (
+          <span style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <button className="sq-btn" onClick={mandarLista}>📋 Mandar lista completa (com nomes) para o açougue</button>
+            <button className="sq-btn" onClick={copiarLista}>Copiar lista</button>
+          </span>
+        )}
       </div>
 
       <section className="sq-cartao">
@@ -195,7 +185,7 @@ export default function Carnes({ avisar }: { avisar: Aviso }) {
               </header>
               <ul className="sq-lista">
                 {p.carnes.map((l, i) => (
-                  <li key={i}><span>{linhaTexto(l)}{l.origem && <em className="sq-sub"> · extra do {l.origem}</em>}</span><span className="num">{kg(l.kg)}</span></li>
+                  <li key={i}><span>{linhaCarne(l)}{l.origem && <em className="sq-sub"> · extra do {l.origem}</em>}</span><span className="num">{kg(l.kg)}</span></li>
                 ))}
                 <li><strong>Total de carne</strong><strong className="num">{kg(p.kg)}</strong></li>
               </ul>

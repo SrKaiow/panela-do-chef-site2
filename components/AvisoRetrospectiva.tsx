@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
-import { concluiu, marcarConcluido, viuVideo, zerarRetro, type DadosRetro } from "./Retrospectiva";
+import { concluiu, marcarConcluido, zerarRetro, type DadosRetro } from "./Retrospectiva";
 
 const RetroOverlay = dynamic(() => import("./RetroOverlay"), { ssr: false });
 
@@ -11,15 +11,14 @@ const ROBO = /bot|crawl|spider|slurp|lighthouse|headless|facebookexternalhit|wha
 
 /**
  * Retrospectiva 2026 na entrada do site (campanha "lançada" no painel, dentro das datas), na tela inteira e sem X:
- * quem ainda não viu por completo neste aparelho assiste o vídeo inteiro e a sua retrospectiva antes de pedir
- * (se já assistiu o vídeo inteiro antes e saiu no meio, volta na tela inteira, mas pode pular o vídeo);
+ * quem ainda não viu por completo neste aparelho assiste o vídeo inteiro (sem pular) e a sua retrospectiva antes de pedir
+ * (se saiu no meio, na próxima visita abre de novo na tela inteira);
  * depois de ver tudo, o site volta ao normal e fica só o cartão "🎁 Sua Retrospectiva 2026" no topo para ver de novo.
  * ?previa-retro mostra do começo, como cliente novo (?previa-retro=visto: como fica depois).
  */
 export default function AvisoRetrospectiva() {
   const [dados, setDados] = useState<DadosRetro | null>(null);
   const [aberto, setAberto] = useState<null | "obrigatorio" | "rever">(null);
-  const [jaViuVideo, setJaViuVideo] = useState(false);
   const [aviso, setAviso] = useState(false);
   useEffect(() => {
     if (ROBO.test(navigator.userAgent)) return;
@@ -33,7 +32,7 @@ export default function AvisoRetrospectiva() {
       if (!previa && !(j.ativa && j.lancada)) return;
       setDados(j.dados);
       if (concluiu()) marcarConcluido(); // (quem já tinha o código guardado antes desta versão)
-      else { setJaViuVideo(viuVideo()); setAberto("obrigatorio"); }
+      else setAberto("obrigatorio");
     }).catch(() => {});
     return () => { vivo = false; };
   }, []);
@@ -54,7 +53,7 @@ export default function AvisoRetrospectiva() {
         </button>
       )}
       {aviso && <div className="ar-aviso" role="status">🎁 Presente confirmado! Ele entra sozinho no seu pedido.</div>}
-      {aberto && <RetroOverlay {...dados} livre={aberto === "rever"} viuVideo={jaViuVideo} onConcluir={concluir} />}
+      {aberto && <RetroOverlay {...dados} livre={aberto === "rever"} onConcluir={concluir} />}
     </>
   );
 }
