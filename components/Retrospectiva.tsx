@@ -193,8 +193,11 @@ function Confete({ n = 70 }: { n?: number }) {
 const Estrelas = ({ n }: { n: number }) => <span className="est">{"★".repeat(Math.round(n))}{"☆".repeat(5 - Math.round(n))}</span>;
 
 /* ---------- vídeo (palco) ---------- */
-/** O vídeo é obrigatório para todo mundo (até quem já viu): sem pular e sem adiantar. */
-function Palco({ onAbrir }: { onAbrir: () => void }) {
+/**
+ * Abertura: quem é novo (nunca pediu) pode pular tudo e ir direto ao cardápio, antes de dar o play.
+ * Depois do play, o vídeo vai até o fim: sem pular e sem adiantar.
+ */
+function Palco({ onAbrir, onPular, livre }: { onAbrir: () => void; onPular: () => void; livre: boolean }) {
   const v = useRef<HTMLVideoElement>(null);
   const [estado, setEstado] = useState<"parado" | "tocando" | "fim">("parado");
   const [travou, setTravou] = useState(false);
@@ -230,6 +233,9 @@ function Palco({ onAbrir }: { onAbrir: () => void }) {
           <b>▶</b>
           <small>Assistir com som 🔊</small>
         </button>
+      )}
+      {estado === "parado" && (
+        <button type="button" className="rt-pular-inicio" onClick={onPular}>{livre ? "Pular e ver o cardápio ›" : "Primeira vez aqui? Pular e ver o cardápio ›"}</button>
       )}
       {/* só se a internet travar o vídeo por 20 s (ninguém fica preso); não é um "pular" */}
       {estado === "tocando" && travou && <button type="button" className="rt-pular" onClick={() => { v.current?.pause(); setEstado("fim"); }}>Vídeo travou? Continuar ›</button>}
@@ -737,7 +743,7 @@ export default function Retrospectiva({ livre = true, onConcluir, ...p }: Props 
       {fase === "historias" && <div className="rt-sanefa"><img src="/fotos/logo-panela-do-chef.png" alt="Panela do Chef" /></div>}
       {fase === "historias" && <Neve />}
       {fase === "video"
-        ? <Palco onAbrir={() => { som.destravar(); setFase("historias"); }} />
+        ? <Palco livre={livre} onPular={() => concluir(null)} onAbrir={() => { som.destravar(); setFase("historias"); }} />
         : <Historias p={p} som={som} livre={livre} onConcluir={concluir} />}
     </main>
   );
