@@ -117,7 +117,15 @@ export async function registrarResgate(tel10: string) {
 
 export type InfoPresente = {
   codigo: string; tipo: "top" | "pct"; pct: number; premio: string; ate: string; final: string; liberado: boolean;
+  /** já saiu num pedido (que não foi cancelado) */
+  usado?: boolean;
 };
+
+/** O presente já saiu num pedido de verdade (pedido cancelado devolve o presente; cartão sem pagar não conta). */
+export async function presenteUsado(codigo: string) {
+  const r = await exec("SELECT 1 FROM pedidos WHERE cupom = ? AND status NOT IN ('cancelado', 'aguardando_pagamento') LIMIT 1", [normalizarCupom(codigo)]);
+  return r.rows.length > 0;
+}
 
 /** Monta o presente de um cliente (posição 1-based). null = sem presente (fora da campanha). */
 export function montarPresente(c: ClienteTrajetoria, posicao: number, cfg: VoucherCfg, desbloqueio: string | null): InfoPresente | null {
@@ -158,8 +166,7 @@ export async function acharVoucher(codigo: unknown, telefone: string | null, pos
   if (telefone !== null && !mesmoTel && !(pc && cli.postcodes?.includes(pc))) {
     return { erro: "Esse presente é pessoal: use o mesmo telefone da sua retrospectiva (ou entregue no mesmo postcode)." };
   }
-  const r = await exec("SELECT 1 FROM pedidos WHERE cupom = ? AND status NOT IN ('cancelado', 'aguardando_pagamento') LIMIT 1", [c]);
-  if (r.rows.length) return { erro: "Esse presente já foi usado. 🧡" };
+  if (await presenteUsado(c)) return { erro: "Esse presente já foi usado. 🧡" };
   // pódio: o prêmio (açaí + batata) sai de graça no próprio pedido do site
   if (i + 1 <= cfg.topN) return { codigo: c, pct: 0, premio: cfg.premioTop };
   return { codigo: c, pct: cfg.pct };

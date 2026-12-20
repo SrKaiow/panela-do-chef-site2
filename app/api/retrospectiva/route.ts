@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getCardapio } from "@/lib/dados";
 import { permitir, respostaLimite } from "@/lib/seguranca";
 import { AJUSTES_TRAJETORIA } from "@/lib/trajetoriaAjustes";
-import { chaveTel, hojeLondres, lerTrajetoria, lerVoucherCfg, mesmoNome, montarPresente, normPostcode, primeiroNome, principalDe, registrarResgate, retrospectivaGeral } from "@/lib/retrospectiva";
+import { chaveTel, hojeLondres, lerTrajetoria, lerVoucherCfg, mesmoNome, montarPresente, normPostcode, presenteUsado, primeiroNome, principalDe, registrarResgate, retrospectivaGeral } from "@/lib/retrospectiva";
 
 export const dynamic = "force-dynamic";
 
@@ -77,6 +77,7 @@ export async function POST(req: Request) {
   if (cfg.ativo && c.voucher && hojeLondres() <= cfg.fim) {
     const quando = await registrarResgate(c.telefone);
     presente = montarPresente(c, rank, cfg, quando);
+    if (presente) presente.usado = await presenteUsado(presente.codigo);
   }
   return NextResponse.json({
     ok: true,

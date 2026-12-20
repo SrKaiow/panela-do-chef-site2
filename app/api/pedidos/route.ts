@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { acharCupom, descontoCupom, normalizarCupom, type Cupom } from "@/lib/cupons";
 import { acharVoucher } from "@/lib/retrospectiva";
+import { confirmarPresente, reservarPresente, soltarPresente } from "@/lib/presenteUso";
 import { descontoPremio } from "@/lib/premioPodio";
 import { emPence, validarCarrinho } from "@/lib/cardapio";
 import { getAjustes, getCardapio, cartaoConfigurado, provedorCartao } from "@/lib/dados";
@@ -123,11 +124,12 @@ export async function POST(req: Request) {
     // Cupom (ex.: CHEFKAIO 5%): desconto só nos itens, não vale para a ceia.
     let cupom: Cupom | null = !natal && b.cupom ? acharCupom(ajustes.cupons, b.cupom) : null;
     let premio: string | null = null;
+    let presente: string | null = null;
     if (b.cupom && !natal && !cupom) {
       // presente da Retrospectiva 2026 (código pessoal, só com o telefone da pessoa, uma vez)
       const v = await acharVoucher(b.cupom, telefone, retirada ? null : postcode);
       if (v && "erro" in v) throw new Error(v.erro);
-      if (v) { cupom = { codigo: v.codigo, pct: v.pct, ativo: true }; premio = v.premio ?? null; }
+      if (v) { cupom = { codigo: v.codigo, pct: v.pct, ativo: true }; premio = v.premio ?? null; presente = v.codigo; }
     }
     if (b.cupom && !natal && !cupom) throw new Error("Esse cupom não é válido. Confira o código ou tire o cupom.");
     let desconto = cupom ? descontoCupom(subtotal, cupom.pct) : 0;
@@ -149,19 +151,29 @@ export async function POST(req: Request) {
       if (trocoPara > total + 50000) throw new Error("Valor do troco muito alto. Confira o valor.");
     }
 
-    const { numero, token } = await criarPedido({
-      nome, telefone, endereco, postcode,
-      observacao: natal
-        ? [`🎄 CEIA DE NATAL · entrega ${CEIA.datas.find((d) => d.valor === agendadoPara)?.rotulo ?? ""}`, observacaoCliente].filter(Boolean).join(" · ")
-        : [semLocal ? "⚠ COLETA SEM LOCALIZAÇÃO CONFIRMADA" : null, cupom ? (premio ? `🎁 PRESENTE DO PÓDIO ${normalizarCupom(cupom.codigo)} (${premio} por nossa conta: −£${(desconto / 100).toFixed(2)})` : `🎟️ CUPOM ${normalizarCupom(cupom.codigo)} (−${cupom.pct}%: −£${(desconto / 100).toFixed(2)})`) : null, observacaoCliente].filter(Boolean).join(" · ") || null,
-      lat: coords.lat, lng: coords.lng, agendadoPara, distanciaM, retirada,
-      itens: linhas, subtotal, taxa, total, pagamento, trocoPara,
-      pago: false,
-      // Pedido em dinheiro vai direto para a cozinha; no cartão, só depois de pago.
-      status: pagamento === "dinheiro" ? "novo" : "aguardando_pagamento",
-    });
+    // presente da retrospectiva: reserva o código antes de criar o pedido (dois pedidos ao mesmo tempo: só um leva)
+    const reserva = presente ? await reservarPresente(presente) : null;
+    let criado: Awaited<ReturnType<typeof criarPedido>>;
+    try {
+      criado = await criarPedido({
+        nome, telefone, endereco, postcode,
+        observacao: natal
+          ? [`🎄 CEIA DE NATAL · entrega ${CEIA.datas.find((d) => d.valor === agendadoPara)?.rotulo ?? ""}`, observacaoCliente].filter(Boolean).join(" · ")
+          : [semLocal ? "⚠ COLETA SEM LOCALIZAÇÃO CONFIRMADA" : null, cupom ? (premio ? `🎁 PRESENTE DO PÓDIO ${normalizarCupom(cupom.codigo)} (${premio} por nossa conta: −£${(desconto / 100).toFixed(2)})` : `🎟️ CUPOM ${normalizarCupom(cupom.codigo)} (−${cupom.pct}%: −£${(desconto / 100).toFixed(2)})`) : null, observacaoCliente].filter(Boolean).join(" · ") || null,
+        lat: coords.lat, lng: coords.lng, agendadoPara, distanciaM, retirada,
+        itens: linhas, subtotal, taxa, total, pagamento, trocoPara,
+        pago: false,
+        // Pedido em dinheiro vai direto para a cozinha; no cartão, só depois de pago.
+        status: pagamento === "dinheiro" ? "novo" : "aguardando_pagamento",
+      });
+    } catch (e) {
+      if (presente && reserva !== null) await soltarPresente(presente, reserva);
+      throw e;
+    }
+    const { numero, token } = criado;
 
     if (cupom) await registrarCupom(numero, normalizarCupom(cupom.codigo), desconto);
+    if (presente && reserva !== null) await confirmarPresente(presente, reserva, numero);
     const origem = siteUrl(req);
     if (pagamento === "dinheiro") {
       await avisarLojaNovoPedido(numero, origem);

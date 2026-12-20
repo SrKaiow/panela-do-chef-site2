@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 type Podio = { nome: string; primeiro: string; cidade: string | null; pedidos: number };
 type Av = { nome: string; local: string | null; nota: number; texto: string; avatar: string | null };
-type Presente = { codigo: string; tipo: "top" | "pct"; pct: number; premio: string; ate: string; final: string; liberado: boolean };
+type Presente = { codigo: string; tipo: "top" | "pct"; pct: number; premio: string; ate: string; final: string; liberado: boolean; usado?: boolean };
 type Pessoal = {
   nome: string; pedidos: number; desde: string; rank: number; total: number; topPct: number; podio: number | null;
   favorito: { nome: string; vezes: number; imagem: string | null; batatas?: number; pasteis?: number } | null; presente: Presente | null;
@@ -13,12 +13,23 @@ type Pessoal = {
 };
 type Props = { podio: Podio[]; totalPedidos: number; totalClientes: number; clientesTxt: string; media: number; nAval: number; avaliacoes: Av[]; whats: string };
 export type DadosRetro = Props;
-/** livre = já viu (pode pular e fechar); onConcluir = foi fazer o pedido (com o código do presente, se tiver). */
-export type ControleRetro = { livre?: boolean; onConcluir?: (codigo: string | null) => void; onFechar?: () => void };
+/**
+ * livre = já viu tudo e abriu de novo pelo cartão (pode pular o vídeo); viuVideo = já assistiu o vídeo inteiro uma vez (pode pular o vídeo).
+ * onConcluir = foi fazer o pedido (com o código do presente, se tiver). Não tem X: sai pelo fim da retrospectiva.
+ */
+export type ControleRetro = { livre?: boolean; viuVideo?: boolean; onConcluir?: (codigo: string | null) => void };
 
-/** Neste aparelho a pessoa já viu o vídeo (ou foi pedir com o presente): não abre mais sozinho. */
-export const RETRO_OK = "pdc-retro-ok";
-export const marcarVisto = () => { try { localStorage.setItem(RETRO_OK, "1"); localStorage.setItem("pdc-retro-vista", "1"); } catch {} };
+/* Neste aparelho: "pdc-retro-ok" = assistiu o vídeo inteiro; "pdc-retro-fim" = viu a retrospectiva por completo (o site volta ao normal). */
+const RETRO_VIDEO = "pdc-retro-ok";
+const RETRO_FIM = "pdc-retro-fim";
+const ler = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
+/** Viu por completo (chegou no presente/recado final, ou já foi para o cardápio). Quem já tem o código guardado também. */
+export const concluiu = () => ler(RETRO_FIM) === "1" || !!ler("pdc-presente");
+export const viuVideo = () => ler(RETRO_VIDEO) === "1" || concluiu();
+const marcarVideo = () => { try { localStorage.setItem(RETRO_VIDEO, "1"); } catch {} };
+export const marcarConcluido = () => { try { localStorage.setItem(RETRO_VIDEO, "1"); localStorage.setItem(RETRO_FIM, "1"); } catch {} };
+/** ?previa-retro: começa do zero, como cliente novo. */
+export const zerarRetro = () => { try { for (const k of [RETRO_VIDEO, RETRO_FIM, "pdc-retro-vista"]) localStorage.removeItem(k); } catch {} };
 /** Guarda o código do presente: entra sozinho no carrinho (agora e nas próximas visitas, até ser usado). */
 export const guardarPresente = (codigo: string) => { try { localStorage.setItem("pdc-presente", codigo); sessionStorage.setItem("pdc-cupom", codigo); } catch {} };
 
@@ -183,7 +194,7 @@ function Confete({ n = 70 }: { n?: number }) {
 const Estrelas = ({ n }: { n: number }) => <span className="est">{"★".repeat(Math.round(n))}{"☆".repeat(5 - Math.round(n))}</span>;
 
 /* ---------- vídeo (palco) ---------- */
-function Palco({ onAbrir, livre, onFechar }: { onAbrir: () => void; livre: boolean; onFechar?: () => void }) {
+function Palco({ onAbrir, livre }: { onAbrir: () => void; livre: boolean }) {
   const v = useRef<HTMLVideoElement>(null);
   const [estado, setEstado] = useState<"parado" | "tocando" | "fim">("parado");
   const [pular, setPular] = useState(false);
@@ -212,7 +223,7 @@ function Palco({ onAbrir, livre, onFechar }: { onAbrir: () => void; livre: boole
     x.play().catch(() => { x.muted = true; x.play().catch(() => {}); });
     setEstado("tocando");
   };
-  const acabou = () => { marcarVisto(); setEstado("fim"); };
+  const acabou = () => { marcarVideo(); setEstado("fim"); };
   return (
     <div className="rt-palco">
       <video ref={v} src="/videos/retrospectiva-2026-pt.mp4" poster="/videos/retrospectiva-2026-capa.jpg" playsInline preload="metadata"
@@ -227,7 +238,6 @@ function Palco({ onAbrir, livre, onFechar }: { onAbrir: () => void; livre: boole
           <small>Assistir com som 🔊</small>
         </button>
       )}
-      {livre && onFechar && estado !== "tocando" && <button type="button" className="rt-x" aria-label="Fechar" onClick={onFechar}>×</button>}
       {estado === "tocando" && (pular || travou) && <button type="button" className="rt-pular" onClick={() => { v.current?.pause(); setEstado("fim"); }}>{travou && !pular ? "Vídeo travou? Continuar ›" : "Pular vídeo ›"}</button>}
       {estado === "fim" && (
         <div className="rt-fim-video">
@@ -539,11 +549,13 @@ function PresenteTela({ x, onUsar, onSeguir }: { x: Pessoal; onUsar: () => void;
   const pr = x.presente!;
   const [copiado, setCopiado] = useState(false);
   const top = pr.tipo === "top";
+  const usado = !!pr.usado;
   return (
     <div className="rt-tela rt-presente">
-      <span className="rt-ok rt-sobe">✓ Código confirmado</span>
-      <h2 className="rt-tit rt-sobe" style={{ animationDelay: "0.2s" }}>um presente pra você 🎁</h2>
-      <div className={`rt-ingresso${top ? " vip" : ""}`}>
+      <span className={`rt-ok rt-sobe${usado ? " usado" : ""}`}>{usado ? "✓ Presente já usado" : "✓ Código confirmado"}</span>
+      <h2 className="rt-tit rt-sobe" style={{ animationDelay: "0.2s" }}>{usado ? "obrigado por usar 🧡" : "um presente pra você 🎁"}</h2>
+      <div className={`rt-ingresso${top ? " vip" : ""}${usado ? " usado" : ""}`}>
+        {usado && <div className="rt-carimbo" aria-hidden="true">USADO</div>}
         <div className="top">
           <div className="admit">{top ? "PÓDIO 2026 · PRESENTE VIP" : "ADMIT ONE · INGRESSO VIP"}</div>
           <div className="rt-marca">PANELA DO CHEF</div>
@@ -560,20 +572,21 @@ function PresenteTela({ x, onUsar, onSeguir }: { x: Pessoal; onUsar: () => void;
         </div>
       </div>
       <p className="rt-como rt-sobe" style={{ animationDelay: "0.5s" }}>
-        {top ? <>É só colocar <b>1 Açaí 750ml</b> e <b>1 Batata Recheada</b> no carrinho: eles saem por nossa conta, aqui no site.</>
+        {usado ? <>Este presente já saiu num pedido seu. Cada presente vale <b>1 vez</b>.</> : top ? <>É só colocar <b>1 Açaí 750ml</b> e <b>1 Batata Recheada</b> no carrinho: eles saem por nossa conta, aqui no site.</>
           : <>O desconto já entra sozinho no seu pedido, <b>aqui no site</b>.</>}
       </p>
       <div className="rt-botoes" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
-        {!pr.liberado ? <button type="button" className="rt-bt" disabled>Liberado em breve</button>
+        {usado ? <button type="button" className="rt-bt cheio" onClick={onUsar}>Fazer um pedido →</button>
+          : !pr.liberado ? <button type="button" className="rt-bt" disabled>Liberado em breve</button>
           : <button type="button" className="rt-bt cheio" onClick={onUsar}>Fazer meu pedido com o presente →</button>}
       </div>
       <BotaoInstagram x={x} />
       <div className="rt-links" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
-        <button type="button" className="rt-link" onClick={() => { navigator.clipboard?.writeText(pr.codigo).then(() => setCopiado(true)).catch(() => {}); }}>{copiado ? "Código copiado ✓" : "Copiar código"}</button>
-        <span aria-hidden="true">·</span>
+        {!usado && <button type="button" className="rt-link" onClick={() => { navigator.clipboard?.writeText(pr.codigo).then(() => setCopiado(true)).catch(() => {}); }}>{copiado ? "Código copiado ✓" : "Copiar código"}</button>}
+        {!usado && <span aria-hidden="true">·</span>}
         <button type="button" className="rt-link" onClick={onSeguir}>Ver o recado final do Chef ›</button>
       </div>
-      <Confete n={110} />
+      {!usado && <Confete n={110} />}
     </div>
   );
 }
@@ -616,7 +629,7 @@ function Fim({ onDeNovo, som, cupom, onPedir, eu }: { onDeNovo: () => void; som:
 /* ---------- histórias (estilo stories) ---------- */
 type Hist = { k: string; ms: number; fala?: string; audio?: string };
 const AUD = (n: string) => `/audios/retro/${n}.m4a`;
-function Historias({ p, onFechar, som, livre, onConcluir }: { p: Props; onFechar: () => void; som: Som; livre: boolean; onConcluir: (c: string | null) => void }) {
+function Historias({ p, som, livre, onConcluir }: { p: Props; som: Som; livre: boolean; onConcluir: (c: string | null) => void }) {
   const [eu, setEu] = useState<Pessoal | null>(null);
   const [pulou, setPulou] = useState(false);
   const [mudo, setMudo] = useState(false);
@@ -635,7 +648,8 @@ function Historias({ p, onFechar, som, livre, onConcluir }: { p: Props; onFechar
         audio: AUD(eu.podio ? "posicao-podio" : eu.topPct <= 30 ? "posicao-top" : "posicao-todos"),
         fala: eu.podio ? `Segura essa: você está no pódio! Número ${eu.podio}!` : eu.topPct <= 30 ? `Você está entre os ${eu.topPct} por cento clientes mais fiéis da Panela!` : "Cada pedido seu deixou a nossa cozinha mais feliz!",
       });
-      if (eu.presente) l.push({
+      if (eu.presente?.usado) l.push({ k: "presente", ms: 0 });
+      else if (eu.presente) l.push({
         k: "presente", ms: 0,
         audio: AUD(eu.presente.tipo === "top" ? "presente-top" : "presente-pct"),
         fala: eu.presente.tipo === "top"
@@ -675,8 +689,8 @@ function Historias({ p, onFechar, som, livre, onConcluir }: { p: Props; onFechar
   }, [i, atual.ms, atual.k, ir, lista.length, som]);
   useEffect(() => { if (eu || pulou) { setProg(0); setI((x) => x + 1); } }, [eu, pulou]);
   // viu a própria retrospectiva até o presente: não abre mais sozinho neste aparelho
-  useEffect(() => { if (atual.k === "presente" || atual.k === "fim") marcarVisto(); }, [atual.k]);
-  const codigoPresente = eu?.presente && eu.presente.liberado ? eu.presente.codigo : null;
+  useEffect(() => { if (atual.k === "presente" || atual.k === "fim") marcarConcluido(); }, [atual.k]);
+  const codigoPresente = eu?.presente && eu.presente.liberado && !eu.presente.usado ? eu.presente.codigo : null;
 
   const k = atual.k;
   const conteudo = useMemo(() => (
@@ -704,13 +718,12 @@ function Historias({ p, onFechar, som, livre, onConcluir }: { p: Props; onFechar
         {lista.map((h, k) => <i key={h.k}><b style={{ width: `${k < i ? 100 : k === i ? (h.ms ? prog * 100 : 100) : 0}%` }} /></i>)}
       </div>
       <button type="button" className="rt-som" aria-label={mudo ? "Ligar o som" : "Desligar o som"} onClick={(e) => { e.stopPropagation(); som.silenciar(!mudo); setMudo(!mudo); }}>{mudo ? "🔇" : "🔊"}</button>
-      {livre && <button type="button" className="rt-x" aria-label="Fechar" onClick={(e) => { e.stopPropagation(); som.parar(400); onFechar(); }}>×</button>}
       {conteudo}
     </div>
   );
 }
 
-export default function Retrospectiva({ livre = true, onConcluir, onFechar, ...p }: Props & ControleRetro) {
+export default function Retrospectiva({ livre = true, viuVideo: jaViuVideo = false, onConcluir, ...p }: Props & ControleRetro) {
   const [fase, setFase] = useState<"video" | "historias">("video");
   const som = useMemo(() => new Som(), []);
   useEffect(() => {
@@ -719,20 +732,19 @@ export default function Retrospectiva({ livre = true, onConcluir, onFechar, ...p
   }, [som]);
   /** Foi fazer o pedido: guarda o presente (entra sozinho no carrinho) e libera o site. */
   const concluir = (codigo: string | null) => {
-    marcarVisto();
+    marcarConcluido();
     if (codigo) guardarPresente(codigo);
     som.parar(300);
     if (onConcluir) onConcluir(codigo); else location.href = "/";
   };
-  const fechar = onFechar ? () => { som.parar(300); onFechar(); } : undefined;
   return (
     <main className="rt">
       <div className="rt-veludo" />
       {fase === "historias" && <div className="rt-sanefa"><img src="/fotos/logo-panela-do-chef.png" alt="Panela do Chef" /></div>}
       {fase === "historias" && <Neve />}
       {fase === "video"
-        ? <Palco livre={livre} onFechar={fechar} onAbrir={() => { som.destravar(); setFase("historias"); }} />
-        : <Historias p={p} som={som} livre={livre} onConcluir={concluir} onFechar={fechar ?? (() => setFase("video"))} />}
+        ? <Palco livre={livre || jaViuVideo} onAbrir={() => { som.destravar(); setFase("historias"); }} />
+        : <Historias p={p} som={som} livre={livre} onConcluir={concluir} />}
     </main>
   );
 }

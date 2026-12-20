@@ -611,7 +611,7 @@ function FolhaCarrinho({
     const codigo = c;
     fetch(`/api/cupom?codigo=${encodeURIComponent(codigo)}`).then((x) => x.json()).then((r) => {
       if (r?.ok) { setCupom({ codigo: r.codigo, pct: r.pct, premio: r.premio ?? null }); setCupomTexto(r.codigo); setCupomAberto(true); }
-      else if (guardado) { try { localStorage.removeItem("pdc-presente"); } catch {} } // já usado ou vencido: some sem incomodar
+      else if (guardado) { try { localStorage.removeItem("pdc-presente"); localStorage.setItem("pdc-retro-fim", "1"); } catch {} } // já usado ou vencido: some sem incomodar (e a retrospectiva já foi vista)
       else { setCupomTexto(codigo); setCupomAberto(true); setCupomErro(r?.erro ?? ""); }
     }).catch(() => {});
   }, []);

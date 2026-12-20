@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
-import { RETRO_OK, type DadosRetro } from "./Retrospectiva";
+import { concluiu, marcarConcluido, viuVideo, zerarRetro, type DadosRetro } from "./Retrospectiva";
 
 const RetroOverlay = dynamic(() => import("./RetroOverlay"), { ssr: false });
 
@@ -10,28 +10,30 @@ const RetroOverlay = dynamic(() => import("./RetroOverlay"), { ssr: false });
 const ROBO = /bot|crawl|spider|slurp|lighthouse|headless|facebookexternalhit|whatsapp|telegram|preview|embedly/i;
 
 /**
- * Retrospectiva 2026 na entrada do site (campanha "lançada" no painel, dentro das datas):
- * quem ainda não viu neste aparelho assiste o vídeo inteiro e a sua retrospectiva antes de pedir;
- * depois fica só o cartão "🎁 Sua Retrospectiva 2026" no topo para ver de novo. ?previa-retro mostra do começo (?previa-retro=visto: como fica depois).
+ * Retrospectiva 2026 na entrada do site (campanha "lançada" no painel, dentro das datas), na tela inteira e sem X:
+ * quem ainda não viu por completo neste aparelho assiste o vídeo inteiro e a sua retrospectiva antes de pedir
+ * (se já assistiu o vídeo inteiro antes e saiu no meio, volta na tela inteira, mas pode pular o vídeo);
+ * depois de ver tudo, o site volta ao normal e fica só o cartão "🎁 Sua Retrospectiva 2026" no topo para ver de novo.
+ * ?previa-retro mostra do começo, como cliente novo (?previa-retro=visto: como fica depois).
  */
 export default function AvisoRetrospectiva() {
   const [dados, setDados] = useState<DadosRetro | null>(null);
   const [aberto, setAberto] = useState<null | "obrigatorio" | "rever">(null);
+  const [jaViuVideo, setJaViuVideo] = useState(false);
   const [aviso, setAviso] = useState(false);
   useEffect(() => {
     if (ROBO.test(navigator.userAgent)) return;
     const q = new URLSearchParams(location.search);
     const previa = q.has("previa-retro");
     // prévia: começa do zero (a não ser com ?previa-retro=visto, que mostra como fica para quem já viu)
-    if (previa && q.get("previa-retro") !== "visto") { try { localStorage.removeItem(RETRO_OK); } catch {} }
+    if (previa) { if (q.get("previa-retro") === "visto") marcarConcluido(); else zerarRetro(); }
     let vivo = true;
     fetch("/api/retrospectiva", { cache: "no-store" }).then((r) => r.json()).then((j) => {
       if (!vivo || !j?.ok || !j.dados) return;
       if (!previa && !(j.ativa && j.lancada)) return;
       setDados(j.dados);
-      let ok = false;
-      try { ok = localStorage.getItem(RETRO_OK) === "1"; } catch {}
-      if (!ok) setAberto("obrigatorio");
+      if (concluiu()) marcarConcluido(); // (quem já tinha o código guardado antes desta versão)
+      else { setJaViuVideo(viuVideo()); setAberto("obrigatorio"); }
     }).catch(() => {});
     return () => { vivo = false; };
   }, []);
@@ -52,7 +54,7 @@ export default function AvisoRetrospectiva() {
         </button>
       )}
       {aviso && <div className="ar-aviso" role="status">🎁 Presente confirmado! Ele entra sozinho no seu pedido.</div>}
-      {aberto && <RetroOverlay {...dados} livre={aberto === "rever"} onFechar={() => setAberto(null)} onConcluir={concluir} />}
+      {aberto && <RetroOverlay {...dados} livre={aberto === "rever"} viuVideo={jaViuVideo} onConcluir={concluir} />}
     </>
   );
 }
