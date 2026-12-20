@@ -725,7 +725,7 @@ function Historias({ p, som, livre, onConcluir }: { p: Props; som: Som; livre: b
     if (e.clientX - r.left < r.width * 0.3) ir(-1); else if (atual.ms) { som.calar(); ir(1); }
   };
   return (
-    <div className="rt-hist" onClick={toque} onPointerDown={() => { pausa.current = true; }} onPointerUp={() => { pausa.current = false; }} onPointerLeave={() => { pausa.current = false; }}>
+    <div className={`rt-hist${atalho ? " com-atalho" : ""}${atual.k === "podio" ? " no-podio" : ""}`} onClick={toque} onPointerDown={() => { pausa.current = true; }} onPointerUp={() => { pausa.current = false; }} onPointerLeave={() => { pausa.current = false; }}>
       <div className="rt-barras" aria-hidden>
         {lista.map((h, k) => <i key={h.k}><b style={{ width: `${k < i ? 100 : k === i ? (h.ms ? prog * 100 : 100) : 0}%` }} /></i>)}
       </div>
