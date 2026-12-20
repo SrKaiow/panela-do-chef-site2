@@ -363,7 +363,7 @@ function Posicao({ x }: { x: Pessoal }) {
   );
 }
 
-function PresenteTela({ x, whats }: { x: Pessoal; whats: string }) {
+function PresenteTela({ x, whats, onSeguir }: { x: Pessoal; whats: string; onSeguir: () => void }) {
   const pr = x.presente!;
   const [copiado, setCopiado] = useState(false);
   const top = pr.tipo === "top";
@@ -375,7 +375,7 @@ function PresenteTela({ x, whats }: { x: Pessoal; whats: string }) {
       <div className={`rt-ingresso${top ? " vip" : ""}`}>
         <div className="top">
           <div className="admit">{top ? "PÓDIO 2026 · PRESENTE VIP" : "ADMIT ONE · INGRESSO VIP"}</div>
-          <div className="marca">PANELA DO CHEF</div>
+          <div className="rt-marca">PANELA DO CHEF</div>
           <div className="vip">Retrospectiva 2026</div>
           {top
             ? <div className="valor premio">{pr.premio.split("+").map((s, i) => <span key={i}>{i ? "+ " : ""}{s.trim()}</span>)}<small>por nossa conta 🧡</small></div>
@@ -394,12 +394,13 @@ function PresenteTela({ x, whats }: { x: Pessoal; whats: string }) {
           : top ? <a className="rt-bt cheio" href={`https://wa.me/${whats}?text=${encodeURIComponent(msg)}`} target="_blank" rel="noreferrer">Resgatar no WhatsApp →</a>
           : <a className="rt-bt cheio" href="/" onClick={() => { try { sessionStorage.setItem("pdc-cupom", pr.codigo); } catch {} }}>Usar agora →</a>}
       </div>
+      <button type="button" className="rt-link" style={{ marginTop: 16 }} onClick={(e) => { e.stopPropagation(); onSeguir(); }}>Continuar ›</button>
       <Confete n={110} />
     </div>
   );
 }
 
-function Fim({ onDeNovo, som }: { onDeNovo: () => void; som: Som }) {
+function Fim({ onDeNovo, som, cupom }: { onDeNovo: () => void; som: Som; cupom: string | null }) {
   const v = useRef<HTMLVideoElement>(null);
   const [acabou, setAcabou] = useState(false);
   useEffect(() => {
@@ -419,7 +420,7 @@ function Fim({ onDeNovo, som }: { onDeNovo: () => void; som: Som }) {
           <div className="rt-assin">Chef Kaio</div>
           <span className="rt-kicker" style={{ fontSize: 10, opacity: 0.85 }}>Founder · Panela do Chef Ltd</span>
           <div className="rt-botoes" style={{ marginTop: 22 }} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
-            <a className="rt-bt cheio" href="/">Fazer um pedido</a>
+            <a className="rt-bt cheio" href="/" onClick={() => { if (cupom) try { sessionStorage.setItem("pdc-cupom", cupom); } catch {} }}>{cupom ? "Pedir com meu presente 🎁" : "Fazer um pedido"}</a>
             <button type="button" className="rt-bt" onClick={onDeNovo}>Ver de novo</button>
             <button type="button" className="rt-bt" onClick={() => { const u = location.origin + "/retrospectiva"; if (navigator.share) navigator.share({ title: "Retrospectiva 2026 · Panela do Chef", url: u }).catch(() => {}); else navigator.clipboard?.writeText(u); }}>Compartilhar</button>
           </div>
@@ -496,8 +497,8 @@ function Historias({ p, onFechar, som }: { p: Props; onFechar: () => void; som: 
       {k === "pedidos" && eu && <Pedidos x={eu} />}
       {k === "favorito" && eu && <Favorito x={eu} />}
       {k === "posicao" && eu && <Posicao x={eu} />}
-      {k === "presente" && eu && <PresenteTela x={eu} whats={p.whats} />}
-      {k === "fim" && <Fim som={som} onDeNovo={() => { setProg(0); setI(0); som.silenciar(mudo); }} />}
+      {k === "presente" && eu && <PresenteTela x={eu} whats={p.whats} onSeguir={() => { setProg(0); setI((n) => n + 1); }} />}
+      {k === "fim" && <Fim som={som} cupom={eu?.presente && eu.presente.tipo === "pct" && eu.presente.liberado ? eu.presente.codigo : null} onDeNovo={() => { setProg(0); setI(0); som.silenciar(mudo); }} />}
     </div>
     // eslint-disable-next-line react-hooks/exhaustive-deps
   ), [k, eu, p, som]);

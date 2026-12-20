@@ -141,7 +141,7 @@
 .rt-ingresso::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgba(255,255,255,0.75) 48%, transparent 60%); transform: translateX(-120%); animation: rt-brilho-ing 3.2s 1.4s ease-in-out infinite; pointer-events: none; }
 .rt-ingresso .top { padding: 18px 18px 14px; border: 1.5px dashed rgba(60,38,8,0.45); margin: 10px; border-radius: 12px; border-bottom: 0; }
 .rt-ingresso .admit { font: 700 10px "RtSans"; letter-spacing: 0.42em; }
-.rt-ingresso .marca { font-family: "RtSerif"; font-size: 26px; letter-spacing: 0.06em; margin: 4px 0 0; }
+.rt-ingresso .rt-marca { color: #2a1a06; font-family: "RtSerif"; font-size: 26px; letter-spacing: 0.06em; margin: 4px 0 0; }
 .rt-ingresso .vip { font: 600 11px "RtSans"; letter-spacing: 0.18em; text-transform: uppercase; opacity: 0.8; }
 .rt-ingresso .valor { font-family: "RtSerif"; font-size: 64px; line-height: 0.95; margin: 12px 0 0; }
 .rt-ingresso .valor small { display: block; font: 600 13px "RtSans"; letter-spacing: 0.02em; }
@@ -221,3 +221,7 @@
 .rt-play { place-items: end center; padding-bottom: 16vh; }
 .rt-play small { position: static; margin-top: 14px; }
 .rt-play { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+
+/* números alinhados (a Cormorant tem algarismos antigos: o 1 parece um I) */
+.rt { font-variant-numeric: lining-nums; font-feature-settings: "lnum" 1; }
+.rt-gigante, .rt-num strong, .rt-selo strong, .rt-pos .pd, .rt-ingresso .valor, .rt-bloco, .rt-honra b { font-variant-numeric: lining-nums; font-feature-settings: "lnum" 1; }
