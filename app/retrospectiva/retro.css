@@ -161,7 +161,7 @@
 .rt-confete i { position: absolute; top: -20px; width: 8px; height: 14px; border-radius: 2px; opacity: 0; animation: rt-confete var(--t) var(--d) cubic-bezier(.2,.6,.4,1) forwards; }
 
 /* fim */
-.rt-assin { font-family: "RtAssin"; font-size: clamp(64px, 20vw, 96px); color: var(--ouro); line-height: 1; margin: 18px 0 4px; clip-path: inset(0 100% 0 0); animation: rt-escreve 2.4s 0.5s ease forwards; filter: drop-shadow(0 0 14px rgba(227,180,79,0.35)); }
+.rt-assin { font-family: "RtAssin"; font-size: clamp(64px, 20vw, 96px); color: var(--ouro); line-height: 1.15; margin: 14px 0 4px; padding: 0 0.3em; clip-path: inset(-30% 100% -30% -10%); animation: rt-escreve 2.4s 0.5s ease forwards; text-shadow: 0 0 18px rgba(227,180,79,0.35); }
 
 @keyframes rt-pulso { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.045); } }
 @keyframes rt-brilho { 0% { left: -60%; } 60%, 100% { left: 130%; } }
@@ -179,7 +179,7 @@
 @keyframes rt-enche { from { width: 0; } }
 @keyframes rt-cai { 0% { opacity: 0; transform: translateY(-80vh) rotate(-14deg) scale(0.9); } 70% { opacity: 1; transform: translateY(8px) rotate(2deg); } 100% { opacity: 1; transform: none; } }
 @keyframes rt-confete { 0% { opacity: 1; transform: translate3d(0, 0, 0) rotate(0); } 100% { opacity: 0.9; transform: translate3d(var(--x), 110vh, 0) rotate(var(--r)); } }
-@keyframes rt-escreve { to { clip-path: inset(0 0 0 0); } }
+@keyframes rt-escreve { to { clip-path: inset(-30% -10% -30% -10%); } }
 
 @media (prefers-reduced-motion: reduce) {
   .rt *, .rt *::before, .rt *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
@@ -225,3 +225,5 @@
 /* números alinhados (a Cormorant tem algarismos antigos: o 1 parece um I) */
 .rt { font-variant-numeric: lining-nums; font-feature-settings: "lnum" 1; }
 .rt-gigante, .rt-num strong, .rt-selo strong, .rt-pos .pd, .rt-ingresso .valor, .rt-bloco, .rt-honra b { font-variant-numeric: lining-nums; font-feature-settings: "lnum" 1; }
+
+.rt-ingresso.vip .admit { letter-spacing: 0.26em; }
