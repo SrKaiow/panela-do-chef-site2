@@ -88,6 +88,8 @@ export async function POST(req: Request) {
     total: lista.length,
     topPct: pct,
     podio: rank <= 5 ? rank : null,
+    // números passados pelo Chef (já incluem WhatsApp/dinheiro): sem o aviso de "só pedidos do site"
+    ajustado: !!aj,
     presente,
   });
 }

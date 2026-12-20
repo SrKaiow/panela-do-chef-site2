@@ -8,6 +8,8 @@ type Presente = { codigo: string; tipo: "top" | "pct"; pct: number; premio: stri
 type Pessoal = {
   nome: string; pedidos: number; desde: string; rank: number; total: number; topPct: number; podio: number | null;
   favorito: { nome: string; vezes: number; imagem: string | null; batatas?: number; pasteis?: number } | null; presente: Presente | null;
+  /** números passados à mão pelo Chef (já contam WhatsApp e dinheiro) */
+  ajustado?: boolean;
 };
 type Props = { podio: Podio[]; totalPedidos: number; totalClientes: number; clientesTxt: string; media: number; nAval: number; avaliacoes: Av[]; whats: string };
 export type DadosRetro = Props;
@@ -20,6 +22,8 @@ export const marcarVisto = () => { try { localStorage.setItem(RETRO_OK, "1"); lo
 /** Guarda o código do presente: entra sozinho no carrinho (agora e nas próximas visitas, até ser usado). */
 export const guardarPresente = (codigo: string) => { try { localStorage.setItem("pdc-presente", codigo); sessionStorage.setItem("pdc-cupom", codigo); } catch {} };
 
+/** Aviso: a conta é dos pedidos registrados no site (WhatsApp e dinheiro fora do site não entram). */
+const SO_SITE = "Contamos só os pedidos feitos pelo nosso site. Pedidos pelo WhatsApp ou pagos em dinheiro fora do site não entram na conta.";
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 const virgula = (n: number, d = 2) => n.toFixed(d).replace(".", ",");
 const arred = (n: number, passo: number) => Math.max(passo, Math.floor(n / passo) * passo);
@@ -368,6 +372,7 @@ function Voce({ onPronto, onPular, onCardapio, livre, som }: { onPronto: (x: Pes
         )}
         {busca ? <div className="rt-carrega" /> : <button type="submit" className="rt-cta" disabled={!pode}>Ver minha retrospectiva ✨</button>}
         {erro && <p className="rt-erro">{erro}</p>}
+        {erro && <p className="rt-aviso-site">ℹ️ {SO_SITE}</p>}
         <button type="button" className="rt-link" onClick={() => { setPorPc(!porPc); setErro(""); }}>
           {porPc ? "Prefiro pelo telefone" : "Pediu com outro número? Use o seu postcode"}
         </button>
@@ -395,6 +400,7 @@ function Pedidos({ x }: { x: Pessoal }) {
       <p className="rt-sobe" style={{ animationDelay: "0.5s", fontSize: 17 }}>{x.pedidos === 1 ? "pedido com a gente" : "pedidos com a gente"}</p>
       <span className="rt-selinho">{seloDe(x.pedidos)}</span>
       <p className="rt-sobe" style={{ animationDelay: "2s", marginTop: 14, opacity: 0.8, fontSize: 14 }}>Cliente {desde} 🗓️</p>
+      {!x.ajustado && <p className="rt-aviso-site rt-sobe" style={{ animationDelay: "2.6s" }}>ℹ️ {SO_SITE}</p>}
     </div>
   );
 }
@@ -595,6 +601,7 @@ function Fim({ onDeNovo, som, cupom, onPedir, eu }: { onDeNovo: () => void; som:
             <button type="button" className="rt-bt cheio" onClick={() => onPedir(cupom)}>{cupom ? "Pedir com meu presente 🎁" : "Fazer um pedido"}</button>
             <button type="button" className="rt-bt" onClick={onDeNovo}>Ver de novo</button>
           </div>
+          {(!eu || !eu.ajustado) && <p className="rt-aviso-site" style={{ marginTop: 14 }}>ℹ️ {SO_SITE}</p>}
           {eu ? <BotaoInstagram x={eu} cheio /> : (
             <div className="rt-botoes" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
               <button type="button" className="rt-bt" onClick={() => { const u = location.origin + "/retrospectiva"; if (navigator.share) navigator.share({ title: "Retrospectiva 2026 · Panela do Chef", url: u }).catch(() => {}); else navigator.clipboard?.writeText(u); }}>Compartilhar</button>
