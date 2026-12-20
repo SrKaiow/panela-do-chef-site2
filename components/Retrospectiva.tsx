@@ -393,7 +393,7 @@ function Favorito({ x }: { x: Pessoal }) {
       <p className="rt-sobe" style={{ animationDelay: "1.1s", opacity: 0.85 }}>{f.vezes > 1 ? `Pedido ${f.vezes} vezes 😋` : "Escolha de mestre 😋"}</p>
       {(f.batatas || f.pasteis) ? (
         <p className="rt-extra rt-sobe" style={{ animationDelay: "1.6s" }}>
-          e ainda {[f.batatas ? `${f.batatas} ${f.batatas === 1 ? "batata recheada" : "batatas recheadas"}` : null, f.pasteis ? `${f.pasteis} ${f.pasteis === 1 ? "pastel" : "pastéis"}` : null].filter(Boolean).join(" e ")} 🥔🥟
+          e ainda {[f.batatas ? `${f.batatas} ${f.batatas === 1 ? "batata recheada" : "batatas recheadas"}` : null, f.pasteis ? `${f.pasteis} ${f.pasteis === 1 ? "pastel" : "pastéis"}` : null].filter(Boolean).join(" e ")}
         </p>
       ) : null}
     </div>
