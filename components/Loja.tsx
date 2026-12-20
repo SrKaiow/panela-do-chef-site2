@@ -601,6 +601,16 @@ function FolhaCarrinho({
     if (r?.ok) { setCupom({ codigo: r.codigo, pct: r.pct }); setCupomTexto(r.codigo); }
     else { setCupom(null); setCupomErro(r?.erro ?? "Não consegui conferir o cupom."); }
   }
+  // Presente da Retrospectiva 2026: o código chega preenchido (vem do botão "Usar agora").
+  useEffect(() => {
+    let c: string | null = null;
+    try { c = sessionStorage.getItem("pdc-cupom"); sessionStorage.removeItem("pdc-cupom"); } catch {}
+    if (!c) return;
+    setCupomTexto(c); setCupomAberto(true);
+    fetch(`/api/cupom?codigo=${encodeURIComponent(c)}`).then((x) => x.json()).then((r) => {
+      if (r?.ok) { setCupom({ codigo: r.codigo, pct: r.pct }); setCupomTexto(r.codigo); } else setCupomErro(r?.erro ?? "");
+    }).catch(() => {});
+  }, []);
   const desconto = cupom ? Math.round((subtotal * cupom.pct) / 100) : 0;
   const total = subtotal + (taxa ?? 0) - desconto;
   const foraDaArea = !coleta && !!cotacao && !cotacao.ok;

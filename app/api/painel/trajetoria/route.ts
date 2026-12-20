@@ -3,6 +3,7 @@ import { logado } from "@/lib/auth";
 import { historicoPedidosSquare } from "@/lib/square";
 import { exec, lerConfig, salvarConfig } from "@/lib/db";
 import { AJUSTES_TRAJETORIA } from "@/lib/trajetoriaAjustes";
+import { gerarCodigo, lerVoucherCfg, VOUCHER_PADRAO, type ClienteTrajetoria } from "@/lib/retrospectiva";
 
 export const dynamic = "force-dynamic";
 
@@ -10,21 +11,6 @@ export const dynamic = "force-dynamic";
 const INICIO_SITE_NOVO = "2026-11-18T00:00:00Z";
 /** Número da própria loja: não entra como cliente. */
 const DA_LOJA = new Set(["7511505131"]);
-
-export type ClienteTrajetoria = {
-  telefone: string;
-  nome: string;
-  pedidos: number;
-  valor: number; // pence
-  primeiro: string;
-  ultimo: string;
-  favoritos: [string, number][];
-  antigo: number;
-  novo: number;
-  cidade?: string;
-  posicao?: number;
-  ajustado?: boolean;
-};
 
 const chave = (t: string | null | undefined) => (t ?? "").replace(/\D/g, "").slice(-10);
 
@@ -106,11 +92,20 @@ export async function GET(req: Request) {
         clientes.splice(clientes.indexOf(fixo), 1);
         clientes.splice(Math.min((fixo.posicao ?? 1) - 1, clientes.length), 0, fixo);
       }
+      // presente: cada cliente tem um código fixo (refazer não troca o código de ninguém)
+      const antes = new Map((dados?.clientes ?? []).map((c) => [c.telefone, c.voucher]));
+      const usados = new Set<string>();
+      for (const c of clientes) {
+        let v = antes.get(c.telefone);
+        while (!v || usados.has(v)) v = gerarCodigo();
+        c.voucher = v; usados.add(v);
+      }
       dados = { geradoEm: new Date().toISOString(), clientes, semTelefone };
       await salvarConfig("trajetoria-2026", dados);
     }
     const c = dados.clientes;
     return NextResponse.json({
+      voucher: await lerVoucherCfg(),
       geradoEm: dados.geradoEm,
       clientes: c.length,
       pedidos: c.reduce((s, x) => s + x.pedidos, 0),
@@ -122,4 +117,18 @@ export async function GET(req: Request) {
   } catch (e) {
     return NextResponse.json({ erro: String(e) }, { status: 500 });
   }
+}
+
+/** Configura o presente: { ativo, pct, ate:"AAAA-MM-DD" }. */
+export async function POST(req: Request) {
+  if (!(await logado("painel"))) return NextResponse.json({ erro: "Entre de novo." }, { status: 401 });
+  const b = await req.json().catch(() => ({}));
+  const atual = await lerVoucherCfg();
+  const novo = {
+    ativo: typeof b.ativo === "boolean" ? b.ativo : atual.ativo,
+    pct: Number.isFinite(Number(b.pct)) ? Math.min(50, Math.max(0, Math.round(Number(b.pct)))) : atual.pct,
+    ate: typeof b.ate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(b.ate) ? b.ate : atual.ate ?? VOUCHER_PADRAO.ate,
+  };
+  await salvarConfig("retrospectiva-voucher", novo);
+  return NextResponse.json({ ok: true, voucher: novo });
 }

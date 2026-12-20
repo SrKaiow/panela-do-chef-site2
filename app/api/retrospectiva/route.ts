@@ -1,0 +1,48 @@
+import { NextResponse } from "next/server";
+import { getCardapio } from "@/lib/dados";
+import { permitir, respostaLimite } from "@/lib/seguranca";
+import { chaveTel, lerTrajetoria, lerVoucherCfg, primeiroNome, principalDe } from "@/lib/retrospectiva";
+
+export const dynamic = "force-dynamic";
+
+const sem = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+/**
+ * Retrospectiva de um cliente pelo telefone que ele usa nos pedidos.
+ * Devolve só o primeiro nome e números (nada de endereço nem valores gastos).
+ */
+export async function POST(req: Request) {
+  if (!(await permitir(req, "retro", 12, 10 * 60))) return respostaLimite("Muitas tentativas. Espera uns minutinhos e tenta de novo.");
+  const b = await req.json().catch(() => ({}));
+  const tel = chaveTel(b.telefone);
+  if (tel.length < 10) return NextResponse.json({ ok: false, erro: "Digita o telefone completo (ex.: 07123 456789)." });
+  const [dados, cfg, cardapio] = await Promise.all([lerTrajetoria(), lerVoucherCfg(), getCardapio()]);
+  const lista = dados?.clientes ?? [];
+  const alvo = principalDe(tel);
+  const i = lista.findIndex((c) => c.telefone === alvo);
+  if (i < 0) return NextResponse.json({ ok: false, erro: "Não achamos pedidos com esse número. Usa o telefone que você coloca nos pedidos 😉" });
+  const c = lista[i];
+  const rank = i + 1;
+  const pct = Math.max(1, Math.ceil((rank / lista.length) * 100));
+  // favorito com foto do cardápio (procura pelo nome)
+  let favorito: { nome: string; vezes: number; imagem: string | null } | null = null;
+  const fav = c.favoritos?.[0];
+  if (fav && fav[0]) {
+    const alvoNome = sem(fav[0]);
+    const item = cardapio.itens.find((x) => sem(x.nome) === alvoNome)
+      ?? cardapio.itens.find((x) => alvoNome.includes(sem(x.nome)) || sem(x.nome).includes(alvoNome));
+    favorito = { nome: item?.nome ?? fav[0], vezes: fav[1], imagem: item?.imagem ?? null };
+  }
+  return NextResponse.json({
+    ok: true,
+    nome: primeiroNome(c.nome),
+    pedidos: c.pedidos,
+    desde: c.primeiro,
+    favorito,
+    rank,
+    total: lista.length,
+    topPct: pct,
+    podio: rank <= 5 ? rank : null,
+    presente: c.voucher ? { codigo: c.voucher, pct: cfg.pct, ate: cfg.ate, liberado: cfg.ativo, final: alvo.slice(-4) } : null,
+  });
+}

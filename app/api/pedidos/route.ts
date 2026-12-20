@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { acharCupom, descontoCupom, normalizarCupom } from "@/lib/cupons";
+import { acharCupom, descontoCupom, normalizarCupom, type Cupom } from "@/lib/cupons";
+import { acharVoucher } from "@/lib/retrospectiva";
 import { emPence, validarCarrinho } from "@/lib/cardapio";
 import { getAjustes, getCardapio, cartaoConfigurado, provedorCartao } from "@/lib/dados";
 import { criarPagamentoSquare, registrarErroSquare } from "@/lib/square";
@@ -119,7 +120,13 @@ export async function POST(req: Request) {
       }
     }
     // Cupom (ex.: CHEFKAIO 5%): desconto só nos itens, não vale para a ceia.
-    const cupom = !natal && b.cupom ? acharCupom(ajustes.cupons, b.cupom) : null;
+    let cupom: Cupom | null = !natal && b.cupom ? acharCupom(ajustes.cupons, b.cupom) : null;
+    if (b.cupom && !natal && !cupom) {
+      // presente da Retrospectiva 2026 (código pessoal, só com o telefone da pessoa, uma vez)
+      const v = await acharVoucher(b.cupom, telefone);
+      if (v && "erro" in v) throw new Error(v.erro);
+      if (v) cupom = { codigo: v.codigo, pct: v.pct, ativo: true };
+    }
     if (b.cupom && !natal && !cupom) throw new Error("Esse cupom não é válido. Confira o código ou tire o cupom.");
     const desconto = cupom ? descontoCupom(subtotal, cupom.pct) : 0;
     if (cupom && pagamento === "cartao" && provedorCartao() !== "square") throw new Error("Cupom disponível só com pagamento em dinheiro no momento.");

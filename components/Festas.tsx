@@ -61,7 +61,7 @@ function cristal(px: number, semente: number): HTMLCanvasElement {
 }
 
 /** Fica fora do painel, da tela do entregador e da impressão. */
-const FORA = /^\/(painel|entregador|imprimir)/;
+const FORA = /^\/(painel|entregador|imprimir|retrospectiva)/;
 
 export default function Festas() {
   const caminho = usePathname() ?? "/";
