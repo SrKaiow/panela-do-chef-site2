@@ -136,7 +136,7 @@ export async function GET(req: Request) {
   }
 }
 
-/** Configura os presentes: { ativo, pct, dias, inicio, fim, ateCupom, premioTop, topN } (só o que vier muda). */
+/** Configura os presentes: { ativo, pct, dias, inicio, fim, ateCupom, premioTop, topN, lancada } (só o que vier muda). */
 export async function POST(req: Request) {
   if (!(await logado("painel"))) return NextResponse.json({ erro: "Entre de novo." }, { status: 401 });
   const b = await req.json().catch(() => ({}));
@@ -151,6 +151,7 @@ export async function POST(req: Request) {
     ateCupom: data(b.ateCupom, atual.ateCupom),
     premioTop: typeof b.premioTop === "string" && b.premioTop.trim() ? b.premioTop.trim().slice(0, 80) : atual.premioTop,
     topN: Number.isFinite(Number(b.topN)) && b.topN !== undefined ? Math.min(10, Math.max(0, Math.round(Number(b.topN)))) : atual.topN,
+    lancada: typeof b.lancada === "boolean" ? b.lancada : atual.lancada,
   };
   await salvarConfig("retrospectiva-voucher", novo);
   // testes: apaga os desbloqueios (o prazo do pódio, em dias úteis, volta a contar quando a pessoa abrir)

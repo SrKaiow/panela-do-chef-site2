@@ -27,10 +27,14 @@ export type DadosTrajetoria = { geradoEm: string; clientes: ClienteTrajetoria[];
  * Top 5 (pódio) ganha `premioTop` (resgate pelo WhatsApp), com `dias` dias úteis a partir do dia em que abre a retrospectiva.
  * Os demais ganham `pct`% no site, válido até `ateCupom` (data fixa, inclusive).
  */
-export type VoucherCfg = { ativo: boolean; pct: number; dias: number; inicio: string; fim: string; ateCupom: string; premioTop: string; topN: number };
+export type VoucherCfg = {
+  ativo: boolean; pct: number; dias: number; inicio: string; fim: string; ateCupom: string; premioTop: string; topN: number;
+  /** Lançada: a página inicial abre a retrospectiva sozinha (vídeo obrigatório) para quem ainda não viu. */
+  lancada: boolean;
+};
 export const VOUCHER_PADRAO: VoucherCfg = {
-  ativo: true, pct: 20, dias: 6, inicio: "2026-12-21", fim: "2027-01-01", ateCupom: "2027-01-01",
-  premioTop: "1 Açaí 750ml + 1 Batata Recheada", topN: 5,
+  ativo: true, pct: 20, dias: 6, inicio: "2026-12-20", fim: "2027-01-01", ateCupom: "2027-01-01",
+  premioTop: "1 Açaí 750ml + 1 Batata Recheada", topN: 5, lancada: false,
 };
 
 export const lerTrajetoria = () => lerConfig<DadosTrajetoria>("trajetoria-2026");
@@ -118,7 +122,7 @@ export function montarPresente(c: ClienteTrajetoria, posicao: number, cfg: Vouch
  * Confere um presente no carrinho/pedido. null = não é um código de presente.
  * telefone null = só confere o código (carrinho); com telefone = exige que seja o da pessoa (na hora do pedido).
  */
-export async function acharVoucher(codigo: unknown, telefone: string | null): Promise<{ codigo: string; pct: number } | { erro: string } | null> {
+export async function acharVoucher(codigo: unknown, telefone: string | null): Promise<{ codigo: string; pct: number; premio?: string } | { erro: string } | null> {
   const c = normalizarCupom(codigo);
   if (!/^PDC[A-Z0-9]{6}$/.test(c)) return null;
   const [cfg, d, resg] = await Promise.all([lerVoucherCfg(), lerTrajetoria(), lerResgates()]);
@@ -127,7 +131,6 @@ export async function acharVoucher(codigo: unknown, telefone: string | null): Pr
   if (i < 0) return null;
   const cli = lista[i];
   if (!cfg.ativo || hojeLondres() < cfg.inicio) return { erro: "Esse presente ainda não foi liberado. Volta em breve! 🎁" };
-  if (i + 1 <= cfg.topN) return { erro: "Esse presente do pódio é resgatado pelo WhatsApp 😉 Manda o código pra gente!" };
   const quando = resg[cli.telefone];
   if (!quando) return { erro: "Abre a sua Retrospectiva 2026 primeiro para liberar o presente 🎁" };
   const p = montarPresente(cli, i + 1, cfg, quando)!;
@@ -137,5 +140,28 @@ export async function acharVoucher(codigo: unknown, telefone: string | null): Pr
   }
   const r = await exec("SELECT 1 FROM pedidos WHERE cupom = ? AND status NOT IN ('cancelado', 'aguardando_pagamento') LIMIT 1", [c]);
   if (r.rows.length) return { erro: "Esse presente já foi usado. 🧡" };
+  // pódio: o prêmio (açaí + batata) sai de graça no próprio pedido do site
+  if (i + 1 <= cfg.topN) return { codigo: c, pct: 0, premio: cfg.premioTop };
   return { codigo: c, pct: cfg.pct };
+}
+
+/** Dados gerais da retrospectiva (iguais para todo mundo): números do ano, carinho dos clientes e o pódio. */
+export async function retrospectivaGeral() {
+  const { listarAvaliacoes } = await import("./db");
+  const { getAjustes } = await import("./dados");
+  const { whatsappInternacional } = await import("./ajustes");
+  const [dados, avs, ajustes] = await Promise.all([lerTrajetoria().catch(() => null), listarAvaliacoes(true).catch(() => []), getAjustes()]);
+  const cl = dados?.clientes ?? [];
+  const podio = cl.slice(0, 5).map((c) => ({ nome: nomePodio(c.nome), primeiro: primeiroNome(c.nome), cidade: c.cidade || null, pedidos: c.pedidos }));
+  const notas = avs.map((a) => a.nota);
+  return {
+    podio,
+    totalPedidos: cl.reduce((s, c) => s + c.pedidos, 0),
+    totalClientes: cl.length,
+    clientesTxt: ajustes.clientesSatisfeitos ?? "",
+    media: notas.length ? notas.reduce((s, n) => s + n, 0) / notas.length : 0,
+    nAval: notas.length,
+    avaliacoes: avs.filter((a) => a.texto && a.texto.trim().length >= 2).map((a) => ({ nome: a.nome, local: a.local, nota: a.nota, texto: a.texto, avatar: a.avatar })),
+    whats: whatsappInternacional(ajustes.telefone),
+  };
 }

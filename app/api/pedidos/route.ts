@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { acharCupom, descontoCupom, normalizarCupom, type Cupom } from "@/lib/cupons";
 import { acharVoucher } from "@/lib/retrospectiva";
+import { descontoPremio } from "@/lib/premioPodio";
 import { emPence, validarCarrinho } from "@/lib/cardapio";
 import { getAjustes, getCardapio, cartaoConfigurado, provedorCartao } from "@/lib/dados";
 import { criarPagamentoSquare, registrarErroSquare } from "@/lib/square";
@@ -72,7 +73,7 @@ export async function POST(req: Request) {
     const digitos = telefone.replace(/\D/g, "");
     if (digitos.length < 10 || digitos.length > 15) throw new Error("Confira o telefone (ex.: 07123 456789).");
 
-    const pagamento = b.pagamento === "cartao" ? "cartao" : "dinheiro";
+    let pagamento: "cartao" | "dinheiro" = b.pagamento === "cartao" ? "cartao" : "dinheiro";
     if (pagamento === "cartao" && !(ajustes.pagamentos.cartao && cartaoConfigurado())) throw new Error("Pagamento com cartão indisponível no momento.");
     if (pagamento === "dinheiro" && !ajustes.pagamentos.dinheiro) throw new Error("Pagamento em dinheiro indisponível no momento.");
 
@@ -121,16 +122,25 @@ export async function POST(req: Request) {
     }
     // Cupom (ex.: CHEFKAIO 5%): desconto só nos itens, não vale para a ceia.
     let cupom: Cupom | null = !natal && b.cupom ? acharCupom(ajustes.cupons, b.cupom) : null;
+    let premio: string | null = null;
     if (b.cupom && !natal && !cupom) {
       // presente da Retrospectiva 2026 (código pessoal, só com o telefone da pessoa, uma vez)
       const v = await acharVoucher(b.cupom, telefone);
       if (v && "erro" in v) throw new Error(v.erro);
-      if (v) cupom = { codigo: v.codigo, pct: v.pct, ativo: true };
+      if (v) { cupom = { codigo: v.codigo, pct: v.pct, ativo: true }; premio = v.premio ?? null; }
     }
     if (b.cupom && !natal && !cupom) throw new Error("Esse cupom não é válido. Confira o código ou tire o cupom.");
-    const desconto = cupom ? descontoCupom(subtotal, cupom.pct) : 0;
+    let desconto = cupom ? descontoCupom(subtotal, cupom.pct) : 0;
+    if (premio) {
+      // pódio: açaí 750ml + batata recheada por nossa conta (os dois precisam estar no carrinho)
+      const p = descontoPremio(cardapio, linhas);
+      if (p.falta.length) throw new Error(`Para usar o seu presente do pódio, adicione ao carrinho: ${p.falta.join(" e ")}.`);
+      desconto = Math.min(subtotal, p.desconto);
+    }
     if (cupom && pagamento === "cartao" && provedorCartao() !== "square") throw new Error("Cupom disponível só com pagamento em dinheiro no momento.");
     const total = subtotal + taxa - desconto;
+    // tudo coberto pelo presente: não há nada para pagar no cartão
+    if (total <= 0) pagamento = "dinheiro";
 
     let trocoPara: number | null = null;
     if (pagamento === "dinheiro" && b.trocoPara != null && b.trocoPara !== "") {
@@ -143,7 +153,7 @@ export async function POST(req: Request) {
       nome, telefone, endereco, postcode,
       observacao: natal
         ? [`🎄 CEIA DE NATAL · entrega ${CEIA.datas.find((d) => d.valor === agendadoPara)?.rotulo ?? ""}`, observacaoCliente].filter(Boolean).join(" · ")
-        : [semLocal ? "⚠ COLETA SEM LOCALIZAÇÃO CONFIRMADA" : null, cupom ? `🎟️ CUPOM ${normalizarCupom(cupom.codigo)} (−${cupom.pct}%: −£${(desconto / 100).toFixed(2)})` : null, observacaoCliente].filter(Boolean).join(" · ") || null,
+        : [semLocal ? "⚠ COLETA SEM LOCALIZAÇÃO CONFIRMADA" : null, cupom ? (premio ? `🎁 PRESENTE DO PÓDIO ${normalizarCupom(cupom.codigo)} (${premio} por nossa conta: −£${(desconto / 100).toFixed(2)})` : `🎟️ CUPOM ${normalizarCupom(cupom.codigo)} (−${cupom.pct}%: −£${(desconto / 100).toFixed(2)})`) : null, observacaoCliente].filter(Boolean).join(" · ") || null,
       lat: coords.lat, lng: coords.lng, agendadoPara, distanciaM, retirada,
       itens: linhas, subtotal, taxa, total, pagamento, trocoPara,
       pago: false,

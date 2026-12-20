@@ -1339,6 +1339,7 @@ button.principal.incompleto { opacity: .75; }
 .cupom-linha button { padding: 0 18px; border: 0; border-radius: 12px; background: var(--ouro); color: #111; font: inherit; font-weight: 800; cursor: pointer; }
 .cupom-ok { padding: 10px 14px; border-radius: 12px; background: rgba(46,160,90,.18); border: 1px solid #2ea05a; color: #bff0cf; font-weight: 600; }
 .cupom-ok button { margin-left: 8px; background: none; border: 0; color: #fff; text-decoration: underline; cursor: pointer; font: inherit; }
+.cupom-falta { display: block; margin-top: 6px; padding: 7px 10px; border-radius: 10px; background: rgba(255, 216, 20, .14); border: 1px solid rgba(255, 216, 20, .5); color: #ffe68a; font-weight: 700; font-size: .9rem; }
 .totais .desconto { color: #6be09a; font-weight: 700; }
 
 /* Página /revista: Chef Kaio na capa da Convida Marketing */

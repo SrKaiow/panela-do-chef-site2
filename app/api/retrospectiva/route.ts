@@ -1,11 +1,26 @@
 import { NextResponse } from "next/server";
 import { getCardapio } from "@/lib/dados";
 import { permitir, respostaLimite } from "@/lib/seguranca";
-import { chaveTel, hojeLondres, lerTrajetoria, lerVoucherCfg, montarPresente, primeiroNome, principalDe, registrarResgate } from "@/lib/retrospectiva";
+import { chaveTel, hojeLondres, lerTrajetoria, lerVoucherCfg, montarPresente, primeiroNome, principalDe, registrarResgate, retrospectivaGeral } from "@/lib/retrospectiva";
 
 export const dynamic = "force-dynamic";
 
 const sem = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+/**
+ * Entrada do site: a campanha está no ar? (ativa = dentro das datas; lancada = abre sozinha na página inicial)
+ * e os dados gerais do vídeo/histórias (números do ano, carinho, pódio). Igual para todo mundo.
+ */
+export async function GET() {
+  try {
+    const cfg = await lerVoucherCfg();
+    const hoje = hojeLondres();
+    const ativa = cfg.ativo && hoje >= cfg.inicio && hoje <= cfg.fim;
+    return NextResponse.json({ ok: true, ativa, lancada: cfg.lancada, dados: await retrospectivaGeral() }, { headers: { "Cache-Control": "no-store" } });
+  } catch {
+    return NextResponse.json({ ok: false }, { status: 500 });
+  }
+}
 
 /**
  * Retrospectiva de um cliente pelo telefone que ele usa nos pedidos.

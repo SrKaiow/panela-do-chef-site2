@@ -10,6 +10,15 @@ type Pessoal = {
   favorito: { nome: string; vezes: number; imagem: string | null } | null; presente: Presente | null;
 };
 type Props = { podio: Podio[]; totalPedidos: number; totalClientes: number; clientesTxt: string; media: number; nAval: number; avaliacoes: Av[]; whats: string };
+export type DadosRetro = Props;
+/** livre = já viu (pode pular e fechar); onConcluir = foi fazer o pedido (com o código do presente, se tiver). */
+export type ControleRetro = { livre?: boolean; onConcluir?: (codigo: string | null) => void; onFechar?: () => void };
+
+/** Neste aparelho a pessoa já viu o vídeo (ou foi pedir com o presente): não abre mais sozinho. */
+export const RETRO_OK = "pdc-retro-ok";
+export const marcarVisto = () => { try { localStorage.setItem(RETRO_OK, "1"); localStorage.setItem("pdc-retro-vista", "1"); } catch {} };
+/** Guarda o código do presente: entra sozinho no carrinho (agora e nas próximas visitas, até ser usado). */
+export const guardarPresente = (codigo: string) => { try { localStorage.setItem("pdc-presente", codigo); sessionStorage.setItem("pdc-cupom", codigo); } catch {} };
 
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 const virgula = (n: number, d = 2) => n.toFixed(d).replace(".", ",");
@@ -142,14 +151,28 @@ function Confete({ n = 70 }: { n?: number }) {
 const Estrelas = ({ n }: { n: number }) => <span className="est">{"★".repeat(Math.round(n))}{"☆".repeat(5 - Math.round(n))}</span>;
 
 /* ---------- vídeo (palco) ---------- */
-function Palco({ onAbrir }: { onAbrir: () => void }) {
+function Palco({ onAbrir, livre, onFechar }: { onAbrir: () => void; livre: boolean; onFechar?: () => void }) {
   const v = useRef<HTMLVideoElement>(null);
   const [estado, setEstado] = useState<"parado" | "tocando" | "fim">("parado");
   const [pular, setPular] = useState(false);
+  const [travou, setTravou] = useState(false);
+  const maxT = useRef(0);
+  // pular só para quem já viu; para quem não viu, o vídeo é obrigatório
   useEffect(() => {
-    if (estado !== "tocando") return;
+    if (estado !== "tocando" || !livre) return;
     const t = setTimeout(() => setPular(true), 3000);
     return () => clearTimeout(t);
+  }, [estado, livre]);
+  // internet ruim: se o vídeo ficar parado sem andar por 20 s, deixa seguir (ninguém fica preso)
+  useEffect(() => {
+    if (estado !== "tocando") return;
+    let ult = -1, parado = 0;
+    const t = setInterval(() => {
+      const x = v.current; if (!x || x.paused) { parado = 0; return; }
+      if (Math.abs(x.currentTime - ult) < 0.05) parado += 1; else { parado = 0; ult = x.currentTime; }
+      if (parado >= 20) setTravou(true);
+    }, 1000);
+    return () => clearInterval(t);
   }, [estado]);
   const tocar = () => {
     const x = v.current; if (!x) return;
@@ -157,17 +180,23 @@ function Palco({ onAbrir }: { onAbrir: () => void }) {
     x.play().catch(() => { x.muted = true; x.play().catch(() => {}); });
     setEstado("tocando");
   };
+  const acabou = () => { marcarVisto(); setEstado("fim"); };
   return (
     <div className="rt-palco">
       <video ref={v} src="/videos/retrospectiva-2026-pt.mp4" poster="/videos/retrospectiva-2026-capa.jpg" playsInline preload="metadata"
-        onEnded={() => setEstado("fim")} onClick={() => { const x = v.current; if (!x || estado !== "tocando") return; if (x.paused) x.play(); else x.pause(); }} />
+        onEnded={acabou}
+        onError={() => { if (estado === "tocando") setEstado("fim"); }}
+        onTimeUpdate={() => { const x = v.current; if (x && !x.seeking) maxT.current = Math.max(maxT.current, x.currentTime); }}
+        onSeeking={() => { const x = v.current; if (!livre && x && x.currentTime > maxT.current + 0.75) x.currentTime = maxT.current; }}
+        onClick={() => { const x = v.current; if (!x || estado !== "tocando") return; if (x.paused) x.play(); else x.pause(); }} />
       {estado === "parado" && (
         <button type="button" className="rt-play" onClick={tocar} aria-label="Assistir o vídeo com som">
           <b>▶</b>
           <small>Assistir com som 🔊</small>
         </button>
       )}
-      {estado === "tocando" && pular && <button type="button" className="rt-pular" onClick={() => { v.current?.pause(); setEstado("fim"); }}>Pular vídeo ›</button>}
+      {livre && onFechar && estado !== "tocando" && <button type="button" className="rt-x" aria-label="Fechar" onClick={onFechar}>×</button>}
+      {estado === "tocando" && (pular || travou) && <button type="button" className="rt-pular" onClick={() => { v.current?.pause(); setEstado("fim"); }}>{travou && !pular ? "Vídeo travou? Continuar ›" : "Pular vídeo ›"}</button>}
       {estado === "fim" && (
         <div className="rt-fim-video">
           <img src="/fotos/logo-panela-do-chef.png" alt="Panela do Chef" className="rt-logo-grande" />
@@ -274,7 +303,7 @@ function PodioTela({ p }: { p: Props }) {
   );
 }
 
-function Voce({ onPronto, onPular, som }: { onPronto: (x: Pessoal) => void; onPular: () => void; som: Som }) {
+function Voce({ onPronto, onPular, onCardapio, livre, som }: { onPronto: (x: Pessoal) => void; onPular: () => void; onCardapio: () => void; livre: boolean; som: Som }) {
   const [tel, setTel] = useState("");
   const [busca, setBusca] = useState(false);
   const [erro, setErro] = useState("");
@@ -296,9 +325,10 @@ function Voce({ onPronto, onPular, som }: { onPronto: (x: Pessoal) => void; onPu
         <input type="tel" inputMode="tel" autoComplete="tel" placeholder="07123 456789" value={tel} onChange={(e) => setTel(e.target.value)} maxLength={20} aria-label="Seu telefone" />
         {busca ? <div className="rt-carrega" /> : <button type="submit" className="rt-cta" disabled={tel.replace(/\D/g, "").length < 10}>Ver minha retrospectiva ✨</button>}
         {erro && <p className="rt-erro">{erro}</p>}
+        {erro && <button type="button" className="rt-bt" onClick={onCardapio}>Ir para o cardápio →</button>}
         <p className="rt-nota">Mostramos só o seu primeiro nome e os seus números. Nada de endereço.</p>
       </form>
-      <button type="button" className="rt-link" style={{ marginTop: 18 }} onClick={(e) => { e.stopPropagation(); onPular(); }}>Ver depois</button>
+      <button type="button" className="rt-link" style={{ marginTop: 18 }} onClick={(e) => { e.stopPropagation(); if (livre) onPular(); else onCardapio(); }}>{livre ? "Ver depois" : "Ainda não pedi com vocês · ver o cardápio"}</button>
     </div>
   );
 }
@@ -365,14 +395,13 @@ function Posicao({ x }: { x: Pessoal }) {
   );
 }
 
-function PresenteTela({ x, whats, onSeguir }: { x: Pessoal; whats: string; onSeguir: () => void }) {
+function PresenteTela({ x, onUsar, onSeguir }: { x: Pessoal; onUsar: () => void; onSeguir: () => void }) {
   const pr = x.presente!;
   const [copiado, setCopiado] = useState(false);
   const top = pr.tipo === "top";
-  const msg = `Oi! Quero resgatar meu presente da Retrospectiva 2026 🎁\nCódigo: ${pr.codigo}\nNome: ${x.nome}`;
   return (
     <div className="rt-tela">
-      <span className="rt-kicker rt-sobe">{top ? "Para quem está no pódio…" : "Como você esteve com a gente…"}</span>
+      <span className="rt-ok rt-sobe">✓ Código confirmado</span>
       <h2 className="rt-tit rt-sobe" style={{ animationDelay: "0.2s" }}>um presente pra você 🎁</h2>
       <div className={`rt-ingresso${top ? " vip" : ""}`}>
         <div className="top">
@@ -390,19 +419,22 @@ function PresenteTela({ x, whats, onSeguir }: { x: Pessoal; whats: string; onSeg
           <div className="val">Vale até {dataBonita(pr.ate)}{top ? " · 6 dias úteis" : ""} · telefone final {pr.final} · 1 uso</div>
         </div>
       </div>
+      <p className="rt-como rt-sobe" style={{ animationDelay: "0.5s" }}>
+        {top ? <>É só colocar <b>1 Açaí 750ml</b> e <b>1 Batata Recheada</b> no carrinho: eles saem por nossa conta, aqui no site.</>
+          : <>O desconto já entra sozinho no seu pedido, <b>aqui no site</b>.</>}
+      </p>
       <div className="rt-botoes" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
-        <button type="button" className="rt-bt" onClick={() => { navigator.clipboard?.writeText(pr.codigo).then(() => setCopiado(true)).catch(() => {}); }}>{copiado ? "Copiado ✓" : "Copiar código"}</button>
         {!pr.liberado ? <button type="button" className="rt-bt" disabled>Liberado em breve</button>
-          : top ? <a className="rt-bt cheio" href={`https://wa.me/${whats}?text=${encodeURIComponent(msg)}`} target="_blank" rel="noreferrer">Resgatar no WhatsApp →</a>
-          : <a className="rt-bt cheio" href="/" onClick={() => { try { sessionStorage.setItem("pdc-cupom", pr.codigo); } catch {} }}>Usar agora →</a>}
+          : <button type="button" className="rt-bt cheio" onClick={onUsar}>Fazer meu pedido com o presente →</button>}
+        <button type="button" className="rt-bt" onClick={() => { navigator.clipboard?.writeText(pr.codigo).then(() => setCopiado(true)).catch(() => {}); }}>{copiado ? "Copiado ✓" : "Copiar código"}</button>
       </div>
-      <button type="button" className="rt-link" style={{ marginTop: 16 }} onClick={(e) => { e.stopPropagation(); onSeguir(); }}>Continuar ›</button>
+      <button type="button" className="rt-link" style={{ marginTop: 16 }} onClick={(e) => { e.stopPropagation(); onSeguir(); }}>Ver o recado final do Chef ›</button>
       <Confete n={110} />
     </div>
   );
 }
 
-function Fim({ onDeNovo, som, cupom }: { onDeNovo: () => void; som: Som; cupom: string | null }) {
+function Fim({ onDeNovo, som, cupom, onPedir }: { onDeNovo: () => void; som: Som; cupom: string | null; onPedir: (c: string | null) => void }) {
   const v = useRef<HTMLVideoElement>(null);
   const [acabou, setAcabou] = useState(false);
   useEffect(() => {
@@ -422,7 +454,7 @@ function Fim({ onDeNovo, som, cupom }: { onDeNovo: () => void; som: Som; cupom: 
           <div className="rt-assin">Chef Kaio</div>
           <span className="rt-kicker" style={{ fontSize: 10, opacity: 0.85 }}>Founder · Panela do Chef Ltd</span>
           <div className="rt-botoes" style={{ marginTop: 22 }} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
-            <a className="rt-bt cheio" href="/" onClick={() => { if (cupom) try { sessionStorage.setItem("pdc-cupom", cupom); } catch {} }}>{cupom ? "Pedir com meu presente 🎁" : "Fazer um pedido"}</a>
+            <button type="button" className="rt-bt cheio" onClick={() => onPedir(cupom)}>{cupom ? "Pedir com meu presente 🎁" : "Fazer um pedido"}</button>
             <button type="button" className="rt-bt" onClick={onDeNovo}>Ver de novo</button>
             <button type="button" className="rt-bt" onClick={() => { const u = location.origin + "/retrospectiva"; if (navigator.share) navigator.share({ title: "Retrospectiva 2026 · Panela do Chef", url: u }).catch(() => {}); else navigator.clipboard?.writeText(u); }}>Compartilhar</button>
           </div>
@@ -434,7 +466,7 @@ function Fim({ onDeNovo, som, cupom }: { onDeNovo: () => void; som: Som; cupom: 
 
 /* ---------- histórias (estilo stories) ---------- */
 type Hist = { k: string; ms: number; fala?: string };
-function Historias({ p, onFechar, som }: { p: Props; onFechar: () => void; som: Som }) {
+function Historias({ p, onFechar, som, livre, onConcluir }: { p: Props; onFechar: () => void; som: Som; livre: boolean; onConcluir: (c: string | null) => void }) {
   const [eu, setEu] = useState<Pessoal | null>(null);
   const [pulou, setPulou] = useState(false);
   const [mudo, setMudo] = useState(false);
@@ -455,8 +487,8 @@ function Historias({ p, onFechar, som }: { p: Props; onFechar: () => void; som: 
       if (eu.presente) l.push({
         k: "presente", ms: 0,
         fala: eu.presente.tipo === "top"
-          ? `E como você está no pódio, ganhou um presente especial: ${eu.presente.premio.replace("+", "e").replace(/750ml/i, "de 750")}! Você tem seis dias úteis para resgatar pelo WhatsApp.`
-          : `E tem presente pra você: ${eu.presente.pct} por cento de desconto no seu próximo pedido! Vale até ${dataFalada(eu.presente.ate)}.`,
+          ? `E como você está no pódio, ganhou um presente especial: ${eu.presente.premio.replace("+", "e").replace(/750ml/i, "de 750")}! O seu código já está confirmado: é só fazer o pedido aqui no site.`
+          : `E tem presente pra você: ${eu.presente.pct} por cento de desconto no seu próximo pedido! O código já está confirmado e vale até ${dataFalada(eu.presente.ate)}.`,
       });
     }
     if (eu || pulou) l.push({ k: "fim", ms: 0 });
@@ -488,6 +520,9 @@ function Historias({ p, onFechar, som }: { p: Props; onFechar: () => void; som: 
     return () => cancelAnimationFrame(raf);
   }, [i, atual.ms, atual.k, ir, lista.length, som]);
   useEffect(() => { if (eu || pulou) { setProg(0); setI((x) => x + 1); } }, [eu, pulou]);
+  // viu a própria retrospectiva até o presente: não abre mais sozinho neste aparelho
+  useEffect(() => { if (atual.k === "presente" || atual.k === "fim") marcarVisto(); }, [atual.k]);
+  const codigoPresente = eu?.presente && eu.presente.liberado ? eu.presente.codigo : null;
 
   const k = atual.k;
   const conteudo = useMemo(() => (
@@ -495,12 +530,12 @@ function Historias({ p, onFechar, som }: { p: Props; onFechar: () => void; som: 
       {k === "numeros" && <Numeros p={p} />}
       {k === "carinho" && <Carinho p={p} />}
       {k === "podio" && <PodioTela p={p} />}
-      {k === "voce" && <Voce som={som} onPronto={setEu} onPular={() => setPulou(true)} />}
+      {k === "voce" && <Voce som={som} livre={livre} onPronto={setEu} onPular={() => setPulou(true)} onCardapio={() => onConcluir(null)} />}
       {k === "pedidos" && eu && <Pedidos x={eu} />}
       {k === "favorito" && eu && <Favorito x={eu} />}
       {k === "posicao" && eu && <Posicao x={eu} />}
-      {k === "presente" && eu && <PresenteTela x={eu} whats={p.whats} onSeguir={() => { setProg(0); setI((n) => n + 1); }} />}
-      {k === "fim" && <Fim som={som} cupom={eu?.presente && eu.presente.tipo === "pct" && eu.presente.liberado ? eu.presente.codigo : null} onDeNovo={() => { setProg(0); setI(0); som.silenciar(mudo); }} />}
+      {k === "presente" && eu && <PresenteTela x={eu} onUsar={() => onConcluir(codigoPresente)} onSeguir={() => { setProg(0); setI((n) => n + 1); }} />}
+      {k === "fim" && <Fim som={som} cupom={codigoPresente} onPedir={onConcluir} onDeNovo={() => { setProg(0); setI(0); som.silenciar(mudo); }} />}
     </div>
     // eslint-disable-next-line react-hooks/exhaustive-deps
   ), [k, eu, p, som]);
@@ -515,27 +550,35 @@ function Historias({ p, onFechar, som }: { p: Props; onFechar: () => void; som: 
         {lista.map((h, k) => <i key={h.k}><b style={{ width: `${k < i ? 100 : k === i ? (h.ms ? prog * 100 : 100) : 0}%` }} /></i>)}
       </div>
       <button type="button" className="rt-som" aria-label={mudo ? "Ligar o som" : "Desligar o som"} onClick={(e) => { e.stopPropagation(); som.silenciar(!mudo); setMudo(!mudo); }}>{mudo ? "🔇" : "🔊"}</button>
-      <button type="button" className="rt-x" aria-label="Fechar" onClick={(e) => { e.stopPropagation(); som.parar(400); onFechar(); }}>×</button>
+      {livre && <button type="button" className="rt-x" aria-label="Fechar" onClick={(e) => { e.stopPropagation(); som.parar(400); onFechar(); }}>×</button>}
       {conteudo}
     </div>
   );
 }
 
-export default function Retrospectiva(p: Props) {
+export default function Retrospectiva({ livre = true, onConcluir, onFechar, ...p }: Props & ControleRetro) {
   const [fase, setFase] = useState<"video" | "historias">("video");
   const som = useMemo(() => new Som(), []);
   useEffect(() => {
     const h = document.documentElement; const antes = h.style.overflow; h.style.overflow = "hidden";
     return () => { h.style.overflow = antes; som.parar(100); };
   }, [som]);
+  /** Foi fazer o pedido: guarda o presente (entra sozinho no carrinho) e libera o site. */
+  const concluir = (codigo: string | null) => {
+    marcarVisto();
+    if (codigo) guardarPresente(codigo);
+    som.parar(300);
+    if (onConcluir) onConcluir(codigo); else location.href = "/";
+  };
+  const fechar = onFechar ? () => { som.parar(300); onFechar(); } : undefined;
   return (
     <main className="rt">
       <div className="rt-veludo" />
       {fase === "historias" && <div className="rt-sanefa"><img src="/fotos/logo-panela-do-chef.png" alt="Panela do Chef" /></div>}
       {fase === "historias" && <Neve />}
       {fase === "video"
-        ? <Palco onAbrir={() => { som.destravar(); setFase("historias"); }} />
-        : <Historias p={p} som={som} onFechar={() => setFase("video")} />}
+        ? <Palco livre={livre} onFechar={fechar} onAbrir={() => { som.destravar(); setFase("historias"); }} />
+        : <Historias p={p} som={som} livre={livre} onConcluir={concluir} onFechar={fechar ?? (() => setFase("video"))} />}
     </main>
   );
 }

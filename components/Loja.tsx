@@ -2,6 +2,7 @@
 
 import AvisoAtualizado from "@/components/AvisoAtualizado";
 
+import { descontoPremio } from "@/lib/premioPodio";
 import { guardarMeuPedido } from "@/lib/meusPedidos";
 import AvisoFechando from "./AvisoFechando";
 
@@ -592,26 +593,31 @@ function FolhaCarrinho({
   const minimo = emPence(loja.pedidoMinimo);
   // Cupom de desconto (ex.: CHEFKAIO): conferido no servidor e de novo ao fazer o pedido.
   const [cupomTexto, setCupomTexto] = useState("");
-  const [cupom, setCupom] = useState<{ codigo: string; pct: number } | null>(null);
+  const [cupom, setCupom] = useState<{ codigo: string; pct: number; premio?: string | null } | null>(null);
   const [cupomErro, setCupomErro] = useState("");
   const [cupomAberto, setCupomAberto] = useState(false);
   async function aplicarCupom() {
     setCupomErro("");
     const r = await fetch(`/api/cupom?codigo=${encodeURIComponent(cupomTexto)}`).then((x) => x.json()).catch(() => null);
-    if (r?.ok) { setCupom({ codigo: r.codigo, pct: r.pct }); setCupomTexto(r.codigo); }
+    if (r?.ok) { setCupom({ codigo: r.codigo, pct: r.pct, premio: r.premio ?? null }); setCupomTexto(r.codigo); }
     else { setCupom(null); setCupomErro(r?.erro ?? "Não consegui conferir o cupom."); }
   }
-  // Presente da Retrospectiva 2026: o código chega preenchido (vem do botão "Usar agora").
+  // Presente da Retrospectiva 2026: o código entra sozinho (vem da retrospectiva e fica guardado neste aparelho até ser usado).
   useEffect(() => {
-    let c: string | null = null;
+    let c: string | null = null, guardado = false;
     try { c = sessionStorage.getItem("pdc-cupom"); sessionStorage.removeItem("pdc-cupom"); } catch {}
+    if (!c) { try { c = localStorage.getItem("pdc-presente"); guardado = !!c; } catch {} }
     if (!c) return;
-    setCupomTexto(c); setCupomAberto(true);
-    fetch(`/api/cupom?codigo=${encodeURIComponent(c)}`).then((x) => x.json()).then((r) => {
-      if (r?.ok) { setCupom({ codigo: r.codigo, pct: r.pct }); setCupomTexto(r.codigo); } else setCupomErro(r?.erro ?? "");
+    const codigo = c;
+    fetch(`/api/cupom?codigo=${encodeURIComponent(codigo)}`).then((x) => x.json()).then((r) => {
+      if (r?.ok) { setCupom({ codigo: r.codigo, pct: r.pct, premio: r.premio ?? null }); setCupomTexto(r.codigo); setCupomAberto(true); }
+      else if (guardado) { try { localStorage.removeItem("pdc-presente"); } catch {} } // já usado ou vencido: some sem incomodar
+      else { setCupomTexto(codigo); setCupomAberto(true); setCupomErro(r?.erro ?? ""); }
     }).catch(() => {});
   }, []);
-  const desconto = cupom ? Math.round((subtotal * cupom.pct) / 100) : 0;
+  // pódio: açaí 750ml + batata recheada por nossa conta (os dois no carrinho)
+  const premio = cupom?.premio ? descontoPremio(cardapio, carrinho) : null;
+  const desconto = cupom ? (premio ? Math.min(subtotal, premio.desconto) : Math.round((subtotal * cupom.pct) / 100)) : 0;
   const total = subtotal + (taxa ?? 0) - desconto;
   const foraDaArea = !coleta && !!cotacao && !cotacao.ok;
   const abaixoMinimo = !coleta && minimo > 0 && subtotal < minimo;
@@ -868,7 +874,14 @@ function FolhaCarrinho({
 
           <div className="cupom-caixa">
             {cupom ? (
-              <div className="cupom-ok">🎟️ Cupom <b>{cupom.codigo}</b> aplicado: <b>−{cupom.pct}%</b> <button type="button" onClick={() => { setCupom(null); setCupomTexto(""); }}>tirar</button></div>
+              cupom.premio ? (
+                <div className="cupom-ok">
+                  🎁 Presente do pódio <b>{cupom.codigo}</b>: {cupom.premio} por nossa conta <button type="button" onClick={() => { setCupom(null); setCupomTexto(""); }}>tirar</button>
+                  {premio?.falta.length ? <span className="cupom-falta">Falta no carrinho: {premio.falta.join(" e ")}</span> : null}
+                </div>
+              ) : (
+                <div className="cupom-ok">🎟️ Cupom <b>{cupom.codigo}</b> aplicado: <b>−{cupom.pct}%</b> <button type="button" onClick={() => { setCupom(null); setCupomTexto(""); }}>tirar</button></div>
+              )
             ) : cupomAberto ? (
               <div className="cupom-linha">
                 <input value={cupomTexto} onChange={(e) => setCupomTexto(e.target.value)} placeholder="Digite o cupom" autoCapitalize="characters" maxLength={30} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); aplicarCupom(); } }} />
@@ -879,7 +892,7 @@ function FolhaCarrinho({
             )}
             {cupomErro && <p className="erro">{cupomErro}</p>}
           </div>
-          <Totais subtotal={subtotal} taxa={taxa} total={total} coleta={coleta} desconto={desconto} cupom={cupom?.codigo} />
+          <Totais subtotal={subtotal} taxa={taxa} total={total} coleta={coleta} desconto={desconto} cupom={cupom ? `${cupom.premio ? "Presente" : "Cupom"} ${cupom.codigo}` : undefined} />
           <label className="salvar-dados">
             <input type="checkbox" checked={salvarDados} onChange={(e) => setSalvarDados(e.target.checked)} />
             <span>
@@ -923,7 +936,7 @@ function Totais({ subtotal, taxa, total, coleta, desconto, cupom }: { subtotal: 
   return (
     <div className="totais preco">
       <div><span>Subtotal</span><span>{formatar(subtotal)}</span></div>
-      {desconto ? <div className="desconto"><span>Cupom {cupom}</span><span>−{formatar(desconto)}</span></div> : null}
+      {desconto ? <div className="desconto"><span>{cupom}</span><span>−{formatar(desconto)}</span></div> : null}
       {coleta ? <div><span>Coleta na porta</span><span>Grátis</span></div> : <div><span>Entrega</span><span>{taxa == null ? "pelo postcode" : taxa ? formatar(taxa) : "Grátis"}</span></div>}
       <div className="total"><span>Total</span><span>{formatar(total)}</span></div>
     </div>
