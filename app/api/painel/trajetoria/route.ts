@@ -99,7 +99,7 @@ export async function GET(req: Request) {
         .map((x) => {
           const a = AJUSTES_TRAJETORIA.find((y) => y.numeros[0] === x.telefone);
           if (!a) return x;
-          const pedidos = Math.max(x.pedidos, a.pedidos ?? 0);
+          const pedidos = a.pedidos ?? x.pedidos; // o número do Chef manda (pódio definido por ele)
           const valor = a.ticket && pedidos > x.pedidos ? Math.max(x.valor, pedidos * a.ticket) : x.valor;
           return { ...x, nome: a.nome, cidade: a.cidade || x.cidade, pedidos, valor, posicao: a.posicao, ajustado: pedidos !== x.pedidos || valor !== x.valor };
         })

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCardapio } from "@/lib/dados";
 import { permitir, respostaLimite } from "@/lib/seguranca";
+import { AJUSTES_TRAJETORIA } from "@/lib/trajetoriaAjustes";
 import { chaveTel, hojeLondres, lerTrajetoria, lerVoucherCfg, montarPresente, primeiroNome, principalDe, registrarResgate, retrospectivaGeral } from "@/lib/retrospectiva";
 
 export const dynamic = "force-dynamic";
@@ -40,13 +41,23 @@ export async function POST(req: Request) {
   const rank = i + 1;
   const pct = Math.max(1, Math.ceil((rank / lista.length) * 100));
   // favorito com foto do cardápio (procura pelo nome)
-  let favorito: { nome: string; vezes: number; imagem: string | null } | null = null;
+  let favorito: { nome: string; vezes: number; imagem: string | null; batatas?: number; pasteis?: number } | null = null;
   const fav = c.favoritos?.[0];
-  if (fav && fav[0]) {
-    const alvoNome = sem(fav[0]);
-    const item = cardapio.itens.find((x) => sem(x.nome) === alvoNome)
+  const acharItem = (nome: string) => {
+    const alvoNome = sem(nome);
+    return cardapio.itens.find((x) => sem(x.nome) === alvoNome)
       ?? cardapio.itens.find((x) => alvoNome.includes(sem(x.nome)) || sem(x.nome).includes(alvoNome));
+  };
+  if (fav && fav[0]) {
+    const item = acharItem(fav[0]);
     favorito = { nome: item?.nome ?? fav[0], vezes: fav[1], imagem: item?.imagem ?? null };
+  }
+  // o que o Chef informou (pedidos por WhatsApp/dinheiro não ficaram no sistema): açaí, batatas e pastéis no ano
+  const aj = AJUSTES_TRAJETORIA.find((a) => a.numeros[0] === c.telefone);
+  if (aj?.acai) {
+    const fotoAcai = (fav && /a[çc]a[ií]/i.test(fav[0]) ? acharItem(fav[0])?.imagem : null)
+      ?? cardapio.itens.find((x) => x.id === "acai-500")?.imagem ?? null;
+    favorito = { nome: "Açaí", vezes: aj.acai, imagem: fotoAcai, batatas: aj.batatas ?? 0, pasteis: aj.pasteis ?? 0 };
   }
   // presente: só durante a campanha; o prazo do pódio (dias úteis) conta do primeiro desbloqueio; os 20% têm data fixa
   let presente = null;

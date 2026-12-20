@@ -7,7 +7,7 @@ type Av = { nome: string; local: string | null; nota: number; texto: string; ava
 type Presente = { codigo: string; tipo: "top" | "pct"; pct: number; premio: string; ate: string; final: string; liberado: boolean };
 type Pessoal = {
   nome: string; pedidos: number; desde: string; rank: number; total: number; topPct: number; podio: number | null;
-  favorito: { nome: string; vezes: number; imagem: string | null } | null; presente: Presente | null;
+  favorito: { nome: string; vezes: number; imagem: string | null; batatas?: number; pasteis?: number } | null; presente: Presente | null;
 };
 type Props = { podio: Podio[]; totalPedidos: number; totalClientes: number; clientesTxt: string; media: number; nAval: number; avaliacoes: Av[]; whats: string };
 export type DadosRetro = Props;
@@ -31,6 +31,9 @@ const dataFalada = (iso: string) => { const [, m, d] = iso.split("-").map(Number
 const VOL = 0.34, VOL_BAIXO = 0.1;
 class Som {
   musica: HTMLAudioElement | null = null;
+  /** falas gravadas pelo Chef (um elemento só: no iPhone ele fica liberado depois do primeiro toque) */
+  fala: HTMLAudioElement | null = null;
+  private falaT: number | null = null;
   voz: SpeechSynthesisVoice | null = null;
   falando = false;
   mudo = false;
@@ -40,6 +43,7 @@ class Som {
     if (typeof window === "undefined") return;
     this.musica = new Audio("/videos/retrospectiva-trilha.m4a");
     this.musica.loop = true; this.musica.preload = "auto"; this.musica.volume = 0;
+    this.fala = new Audio(); this.fala.preload = "auto";
     const s = window.speechSynthesis;
     if (s) {
       const escolher = () => {
@@ -55,6 +59,8 @@ class Som {
   /** Chamar dentro de um toque: libera música e voz no iPhone. */
   destravar() {
     this.musica?.play().then(() => this.volume(this.mudo ? 0 : VOL, 900)).catch(() => {});
+    const f = this.fala;
+    if (f && !f.src) { f.src = "/audios/retro/silencio.m4a"; f.play().then(() => f.pause()).catch(() => {}); }
     try { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; window.speechSynthesis?.speak(u); } catch {}
   }
   volume(v: number, ms = 400) {
@@ -68,7 +74,24 @@ class Som {
       if (x >= 1 && this.fadeT) { window.clearInterval(this.fadeT); this.fadeT = null; }
     }, 40);
   }
-  falar(texto: string) {
+  /** Fala da tela: a gravação do Chef; se não tocar, a voz do celular lê o texto. */
+  falar(texto: string, audio?: string) {
+    if (this.mudo || (!texto && !audio)) return;
+    const f = this.fala;
+    if (audio && f) {
+      this.calar();
+      const fim = () => { this.falando = false; if (this.falaT) { window.clearTimeout(this.falaT); this.falaT = null; } if (!this.mudo) this.volume(VOL, 700); };
+      const falhou = () => { fim(); this.falarSintetico(texto); };
+      this.falando = true; this.volume(VOL_BAIXO, 250);
+      f.onended = fim; f.onerror = falhou;
+      f.src = audio; f.currentTime = 0;
+      f.play().catch(falhou);
+      this.falaT = window.setTimeout(() => { if (this.falando) fim(); }, 30000);
+      return;
+    }
+    this.falarSintetico(texto);
+  }
+  falarSintetico(texto: string) {
     const s = typeof window !== "undefined" ? window.speechSynthesis : null;
     if (!s || this.mudo || !texto) return;
     s.cancel();
@@ -83,7 +106,12 @@ class Som {
     // segurança: se o aparelho não avisar o fim, libera depois de um tempo
     window.setTimeout(() => { if (this.falando) fim(); }, 2500 + texto.length * 85);
   }
-  calar() { try { window.speechSynthesis?.cancel(); } catch {} this.falando = false; }
+  calar() {
+    try { window.speechSynthesis?.cancel(); } catch {}
+    const f = this.fala; if (f) { f.onended = null; f.onerror = null; try { f.pause(); } catch {} }
+    if (this.falaT) { window.clearTimeout(this.falaT); this.falaT = null; }
+    this.falando = false;
+  }
   silenciar(m: boolean) {
     this.mudo = m;
     if (m) { this.calar(); this.volume(0, 300); } else { this.musica?.play().catch(() => {}); this.volume(VOL, 500); }
@@ -210,19 +238,20 @@ function Palco({ onAbrir, livre, onFechar }: { onAbrir: () => void; livre: boole
 
 /* ---------- telas ---------- */
 function Numeros({ p }: { p: Props }) {
-  const ped = useConta(arred(p.totalPedidos, 50), 1800, 400);
+  // no ritmo da fala: "mais de 900 pedidos" (~2,6 s) … "mais de mil clientes" (~6 s)
+  const ped = useConta(arred(p.totalPedidos, 50), 1800, 2100);
   const cliN = Number((p.clientesTxt || "").replace(/\D/g, "")) || arred(p.totalClientes, 10);
-  const cli = useConta(cliN, 1800, 1300);
-  const nota = useConta(Math.round(p.media * 100), 1600, 2200);
+  const cli = useConta(cliN, 1800, 5500);
+  const nota = useConta(Math.round(p.media * 100), 1600, 7300);
   return (
     <div className="rt-tela">
       <div className="rt-luz" />
       <span className="rt-kicker rt-sobe">Panela do Chef · 2026</span>
       <h2 className="rt-tit rt-sobe" style={{ animationDelay: "0.15s" }}>Um ano inteiro<br />de panela cheia</h2>
       <div className="rt-num">
-        <div className="rt-sobe" style={{ animationDelay: "0.4s" }}><strong className="ouro">{ped}+</strong><span>pedidos saíram da nossa cozinha em 2026</span></div>
-        <div className="rt-sobe" style={{ animationDelay: "1.3s" }}><strong className="ouro">+{cli.toLocaleString("pt-BR")}</strong><span>clientes satisfeitos que viraram família</span></div>
-        {p.nAval > 0 && <div className="rt-sobe" style={{ animationDelay: "2.2s" }}><strong className="ouro">{virgula(nota / 100)}<small className="rt-estrela">★</small></strong><span>de nota média em {p.nAval} avaliações reais</span></div>}
+        <div className="rt-sobe" style={{ animationDelay: "2.1s" }}><strong className="ouro">{ped}+</strong><span>pedidos saíram da nossa cozinha em 2026</span></div>
+        <div className="rt-sobe" style={{ animationDelay: "5.5s" }}><strong className="ouro">+{cli.toLocaleString("pt-BR")}</strong><span>clientes satisfeitos que viraram família</span></div>
+        {p.nAval > 0 && <div className="rt-sobe" style={{ animationDelay: "7.3s" }}><strong className="ouro">{virgula(nota / 100)}<small className="rt-estrela">★</small></strong><span>de nota média em {p.nAval} avaliações reais</span></div>}
       </div>
     </div>
   );
@@ -287,18 +316,19 @@ function PodioTela({ p }: { p: Props }) {
         <div className="rt-feixe" style={{ left: "calc(50% - 60px)", ["--a1" as string]: "-5deg", ["--a2" as string]: "5deg" }} />
         <div className="rt-feixe" style={{ right: "8%", ["--a1" as string]: "4deg", ["--a2" as string]: "14deg" }} />
         <div className="rt-chao" />
-        <Pos x={b} k={2} db="1.9s" dq="2.6s" />
-        <Pos x={a} k={1} db="3.4s" dq="4.1s" />
-        <Pos x={c} k={3} db="0.6s" dq="1.3s" />
+        {/* no ritmo da fala: "terceiro lugar… Stefany" (~6 s), "segundo… Thayná" (~10 s), "primeiro… Isabella" (~14 s) */}
+        <Pos x={b} k={2} db="9.2s" dq="9.9s" />
+        <Pos x={a} k={1} db="13.1s" dq="14.2s" />
+        <Pos x={c} k={3} db="5.0s" dq="6.1s" />
       </div>
       {(d || e) && (
         <div className="rt-honra">
-          {d && <div style={{ ["--dh" as string]: "5.2s" }}><b>4</b><span>{d.nome}{d.cidade ? ` · ${d.cidade}` : ""}</span><em>{d.pedidos} pedidos</em></div>}
-          {e && <div style={{ ["--dh" as string]: "5.5s" }}><b>5</b><span>{e.nome}{e.cidade ? ` · ${e.cidade}` : ""}</span><em>{e.pedidos} pedidos</em></div>}
+          {d && <div style={{ ["--dh" as string]: "15.4s" }}><b>4</b><span>{d.nome}{d.cidade ? ` · ${d.cidade}` : ""}</span><em>{d.pedidos} pedidos</em></div>}
+          {e && <div style={{ ["--dh" as string]: "15.7s" }}><b>5</b><span>{e.nome}{e.cidade ? ` · ${e.cidade}` : ""}</span><em>{e.pedidos} pedidos</em></div>}
         </div>
       )}
-      <p className="rt-nota rt-sobe" style={{ animationDelay: "5.8s", marginTop: 14, opacity: 0.9 }}>O pódio ganha prêmio especial 🏆</p>
-      <div className="rt-camada" style={{ animation: "rt-fade 0.1s 4.2s both" }}><Confete n={70} /></div>
+      <p className="rt-nota rt-sobe" style={{ animationDelay: "16.2s", marginTop: 14, opacity: 0.9 }}>O pódio ganha prêmio especial 🏆</p>
+      <div className="rt-camada" style={{ animation: "rt-fade 0.1s 14.3s both" }}><Confete n={70} /></div>
     </div>
   );
 }
@@ -361,6 +391,11 @@ function Favorito({ x }: { x: Pessoal }) {
       <div className="rt-fav">{f.imagem ? <img src={f.imagem} alt={f.nome} /> : <span className="emo">🍽️</span>}</div>
       <h2 className="rt-tit rt-sobe" style={{ animationDelay: "0.8s" }}>{f.nome}</h2>
       <p className="rt-sobe" style={{ animationDelay: "1.1s", opacity: 0.85 }}>{f.vezes > 1 ? `Pedido ${f.vezes} vezes 😋` : "Escolha de mestre 😋"}</p>
+      {(f.batatas || f.pasteis) ? (
+        <p className="rt-extra rt-sobe" style={{ animationDelay: "1.6s" }}>
+          e ainda {[f.batatas ? `${f.batatas} ${f.batatas === 1 ? "batata recheada" : "batatas recheadas"}` : null, f.pasteis ? `${f.pasteis} ${f.pasteis === 1 ? "pastel" : "pastéis"}` : null].filter(Boolean).join(" e ")} 🥔🥟
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -391,6 +426,89 @@ function Posicao({ x }: { x: Pessoal }) {
       <div className="rt-luz" />
       <h2 className="rt-tit rt-sobe">Cada pedido seu<br />deixou a nossa cozinha<br />mais feliz 🧡</h2>
       <p className="rt-sobe" style={{ animationDelay: "0.6s", marginTop: 14 }}>E em 2027 tem muito mais.</p>
+    </div>
+  );
+}
+
+/* ---------- compartilhar no Instagram (imagem de story gerada aqui no celular) ---------- */
+const PERFIL = "@ochefkaio";
+function carregarImg(src: string) {
+  return new Promise<HTMLImageElement | null>((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
+}
+async function imagemStory(x: Pessoal): Promise<File | null> {
+  try {
+    const W = 1080, H = 1920;
+    const c = document.createElement("canvas"); c.width = W; c.height = H;
+    const g = c.getContext("2d"); if (!g) return null;
+    await Promise.all(["600 120px RtSerif", "italic 500 90px RtSerifIt", "600 36px RtSans", "700 44px RtSans", "500 36px RtSans"].map((f) => document.fonts.load(f).catch(() => null)));
+    // veludo preto com luz de refletor
+    const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#0d0a08"); bg.addColorStop(0.6, "#070505"); bg.addColorStop(1, "#030202");
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    for (let px = 0; px < W; px += 76) {
+      const d = g.createLinearGradient(px, 0, px + 76, 0);
+      d.addColorStop(0, "rgba(0,0,0,0.55)"); d.addColorStop(0.35, "rgba(60,44,30,0.22)"); d.addColorStop(0.6, "rgba(0,0,0,0.6)"); d.addColorStop(1, "rgba(25,18,12,0.3)");
+      g.fillStyle = d; g.fillRect(px, 0, 76, H);
+    }
+    const luz = g.createRadialGradient(540, 820, 60, 540, 820, 820); luz.addColorStop(0, "rgba(255,196,120,0.30)"); luz.addColorStop(1, "rgba(255,196,120,0)");
+    g.fillStyle = luz; g.fillRect(0, 0, W, H);
+    // sanefa com franja dourada
+    g.fillStyle = "#0b0907"; g.fillRect(0, 0, W, 150);
+    g.fillStyle = "#b8892f"; g.fillRect(0, 150, W, 6);
+    for (let px = 0; px < W; px += 4) { g.fillStyle = "rgba(227,180,79,0.75)"; g.fillRect(px, 156, 2, 26); }
+    const centro = (t: string, y: number, fonte: string, cor: string | CanvasGradient, esp = 0) => {
+      g.font = fonte; g.fillStyle = cor; g.textAlign = "left"; g.textBaseline = "alphabetic";
+      const larg = [...t].reduce((s, ch) => s + g.measureText(ch).width + esp, -esp);
+      let px = (W - larg) / 2;
+      for (const ch of t) { g.fillText(ch, px, y); px += g.measureText(ch).width + esp; }
+    };
+    const ouro = (y0: number, y1: number) => { const o = g.createLinearGradient(0, y0, 0, y1); o.addColorStop(0, "#fff6d6"); o.addColorStop(0.25, "#f6e2a4"); o.addColorStop(0.6, "#e3b44f"); o.addColorStop(1, "#9c6b1f"); return o; };
+    centro("PANELA DO CHEF", 100, "600 44px RtSerif", "#e3b44f", 18);
+    const logo = await carregarImg("/fotos/logo-panela-do-chef.png");
+    if (logo) g.drawImage(logo, 540 - 170, 250, 340, 340 * logo.height / logo.width);
+    centro("MINHA RETROSPECTIVA 2026", 560, "600 34px RtSans", "#e3b44f", 10);
+    centro(x.nome || "Eu", 680, "italic 500 96px RtSerifIt", "#f3ece0");
+    centro(String(x.pedidos), 1000, "600 330px RtSerif", ouro(740, 1000));
+    centro(x.pedidos === 1 ? "pedido na Panela do Chef" : "pedidos na Panela do Chef", 1080, "500 40px RtSans", "#f3ece0");
+    // queridinho
+    const f = x.favorito;
+    if (f) {
+      centro("O MEU QUERIDINHO DO ANO", 1200, "600 30px RtSans", "#e3b44f", 8);
+      centro(`${f.nome}${f.vezes > 1 ? ` · ${f.vezes}x` : ""}`, 1280, "italic 500 72px RtSerifIt", "#f6e2a4");
+    }
+    // selo: pódio / top % / cliente desde
+    const selo = x.podio ? `🏆 Pódio 2026 · ${x.podio}º lugar` : x.topPct <= 30 ? `Entre os ${x.topPct}% clientes mais fiéis` : "Família Panela do Chef 🧡";
+    g.font = "700 40px RtSans"; const ls = g.measureText(selo).width + 80;
+    g.fillStyle = "rgba(227,180,79,0.16)"; g.strokeStyle = "rgba(227,180,79,0.8)"; g.lineWidth = 3;
+    g.beginPath(); g.roundRect?.(540 - ls / 2, 1370, ls, 90, 45); g.fill(); g.stroke();
+    centro(selo, 1430, "700 40px RtSans", "#f6e2a4");
+    // assinatura do perfil
+    centro(PERFIL, 1660, "700 64px RtSans", ouro(1610, 1670));
+    centro("paneladochef.co.uk", 1730, "500 34px RtSans", "rgba(243,236,224,0.8)");
+    const blob: Blob | null = await new Promise((ok) => c.toBlob(ok, "image/png"));
+    return blob ? new File([blob], "minha-retrospectiva-2026.png", { type: "image/png" }) : null;
+  } catch { return null; }
+}
+
+/** Botão "Compartilhar no Instagram": a imagem fica pronta antes do toque (o iPhone exige compartilhar na hora do toque). */
+function BotaoInstagram({ x, cheio = false }: { x: Pessoal; cheio?: boolean }) {
+  const [arq, setArq] = useState<File | null>(null);
+  const [dica, setDica] = useState(false);
+  useEffect(() => { let vivo = true; imagemStory(x).then((a) => { if (vivo) setArq(a); }); return () => { vivo = false; }; }, [x]);
+  const compartilhar = async () => {
+    try { navigator.clipboard?.writeText(PERFIL).catch(() => {}); } catch {}
+    setDica(true);
+    if (arq && navigator.canShare?.({ files: [arq] })) {
+      try { await navigator.share({ files: [arq], title: "Minha Retrospectiva 2026", text: `Minha Retrospectiva 2026 na ${PERFIL} 🧡` }); } catch {}
+      return;
+    }
+    // computador / sem compartilhar arquivo: baixa a imagem e abre o perfil
+    if (arq) { const a = document.createElement("a"); a.href = URL.createObjectURL(arq); a.download = arq.name; a.click(); }
+    window.open("https://www.instagram.com/ochefkaio/", "_blank", "noopener");
+  };
+  return (
+    <div className="rt-insta" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
+      <button type="button" className={`rt-bt rt-bt-insta${cheio ? " cheio" : ""}`} onClick={compartilhar} disabled={!arq}>📸 Compartilhar no Instagram</button>
+      {dica && <p className="rt-nota">No Instagram, escolha <b>Story</b> e cole <b>{PERFIL}</b> pra marcar a gente (o @ já está copiado) 💛</p>}
     </div>
   );
 }
@@ -427,6 +545,7 @@ function PresenteTela({ x, onUsar, onSeguir }: { x: Pessoal; onUsar: () => void;
         {!pr.liberado ? <button type="button" className="rt-bt" disabled>Liberado em breve</button>
           : <button type="button" className="rt-bt cheio" onClick={onUsar}>Fazer meu pedido com o presente →</button>}
       </div>
+      <BotaoInstagram x={x} />
       <div className="rt-links" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
         <button type="button" className="rt-link" onClick={() => { navigator.clipboard?.writeText(pr.codigo).then(() => setCopiado(true)).catch(() => {}); }}>{copiado ? "Código copiado ✓" : "Copiar código"}</button>
         <span aria-hidden="true">·</span>
@@ -437,7 +556,7 @@ function PresenteTela({ x, onUsar, onSeguir }: { x: Pessoal; onUsar: () => void;
   );
 }
 
-function Fim({ onDeNovo, som, cupom, onPedir }: { onDeNovo: () => void; som: Som; cupom: string | null; onPedir: (c: string | null) => void }) {
+function Fim({ onDeNovo, som, cupom, onPedir, eu }: { onDeNovo: () => void; som: Som; cupom: string | null; onPedir: (c: string | null) => void; eu: Pessoal | null }) {
   const v = useRef<HTMLVideoElement>(null);
   const [acabou, setAcabou] = useState(false);
   useEffect(() => {
@@ -448,7 +567,7 @@ function Fim({ onDeNovo, som, cupom, onPedir }: { onDeNovo: () => void; som: Som
   }, [som]);
   return (
     <div className="rt-tela rt-fim">
-      <video ref={v} className={`rt-kaio${acabou ? " sai" : ""}`} src="/videos/retrospectiva-kaio-final.mp4" playsInline preload="auto" onEnded={() => setAcabou(true)} />
+      <video ref={v} className={`rt-kaio${acabou ? " sai" : ""}`} src="/videos/retrospectiva-kaio-obrigado.mp4" playsInline preload="auto" onEnded={() => setAcabou(true)} />
       {acabou && (
         <div className="rt-fim-txt">
           <img src="/fotos/logo-panela-do-chef.png" alt="Panela do Chef" className="rt-logo-grande" />
@@ -459,8 +578,12 @@ function Fim({ onDeNovo, som, cupom, onPedir }: { onDeNovo: () => void; som: Som
           <div className="rt-botoes" style={{ marginTop: 22 }} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
             <button type="button" className="rt-bt cheio" onClick={() => onPedir(cupom)}>{cupom ? "Pedir com meu presente 🎁" : "Fazer um pedido"}</button>
             <button type="button" className="rt-bt" onClick={onDeNovo}>Ver de novo</button>
-            <button type="button" className="rt-bt" onClick={() => { const u = location.origin + "/retrospectiva"; if (navigator.share) navigator.share({ title: "Retrospectiva 2026 · Panela do Chef", url: u }).catch(() => {}); else navigator.clipboard?.writeText(u); }}>Compartilhar</button>
           </div>
+          {eu ? <BotaoInstagram x={eu} cheio /> : (
+            <div className="rt-botoes" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
+              <button type="button" className="rt-bt" onClick={() => { const u = location.origin + "/retrospectiva"; if (navigator.share) navigator.share({ title: "Retrospectiva 2026 · Panela do Chef", url: u }).catch(() => {}); else navigator.clipboard?.writeText(u); }}>Compartilhar</button>
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -468,7 +591,8 @@ function Fim({ onDeNovo, som, cupom, onPedir }: { onDeNovo: () => void; som: Som
 }
 
 /* ---------- histórias (estilo stories) ---------- */
-type Hist = { k: string; ms: number; fala?: string };
+type Hist = { k: string; ms: number; fala?: string; audio?: string };
+const AUD = (n: string) => `/audios/retro/${n}.m4a`;
 function Historias({ p, onFechar, som, livre, onConcluir }: { p: Props; onFechar: () => void; som: Som; livre: boolean; onConcluir: (c: string | null) => void }) {
   const [eu, setEu] = useState<Pessoal | null>(null);
   const [pulou, setPulou] = useState(false);
@@ -476,19 +600,21 @@ function Historias({ p, onFechar, som, livre, onConcluir }: { p: Props; onFechar
   const lista: Hist[] = useMemo(() => {
     const [a, b, c] = p.podio;
     const cliN = Number((p.clientesTxt || "").replace(/\D/g, "")) || arred(p.totalClientes, 10);
-    const l: Hist[] = [{ k: "numeros", ms: 7500, fala: `Em 2026, mais de ${arred(p.totalPedidos, 50)} pedidos saíram da nossa cozinha. São mais de ${cliN.toLocaleString("pt-BR")} clientes satisfeitos que viraram família!` }];
-    if (p.avaliacoes.length) l.push({ k: "carinho", ms: 11000, fala: `E o carinho de vocês? Nota ${virgula(p.media)}, em ${p.nAval} avaliações reais. Obrigado demais!` });
-    if (p.podio.length) l.push({ k: "podio", ms: 11000, fala: `Agora, o pódio do ano! ${c ? `Em terceiro lugar, ${c.primeiro}. ` : ""}${b ? `Em segundo, ${b.primeiro}. ` : ""}${a ? `E o primeiro lugar vai para... ${a.primeiro}!` : ""}` });
-    l.push({ k: "voce", ms: 0, fala: "E você? Digita o seu telefone e descobre a sua retrospectiva!" });
+    const l: Hist[] = [{ k: "numeros", ms: 9000, audio: AUD("numeros"), fala: `Em 2026, mais de ${arred(p.totalPedidos, 50)} pedidos saíram da nossa cozinha. São mais de ${cliN.toLocaleString("pt-BR")} clientes satisfeitos que viraram família!` }];
+    if (p.avaliacoes.length) l.push({ k: "carinho", ms: 11000, audio: AUD("carinho"), fala: `E o carinho de vocês? Nota ${virgula(p.media)}, em ${p.nAval} avaliações reais. Obrigado demais!` });
+    if (p.podio.length) l.push({ k: "podio", ms: 19000, audio: AUD("podio"), fala: `Agora, o pódio do ano! ${c ? `Em terceiro lugar, ${c.primeiro}. ` : ""}${b ? `Em segundo, ${b.primeiro}. ` : ""}${a ? `E o primeiro lugar vai para... ${a.primeiro}!` : ""}` });
+    l.push({ k: "voce", ms: 0, audio: AUD("voce"), fala: "E você? Digita o seu telefone e descobre a sua retrospectiva!" });
     if (eu) {
-      l.push({ k: "pedidos", ms: 7000, fala: `${eu.nome}, em 2026 você fez ${eu.pedidos} ${eu.pedidos === 1 ? "pedido" : "pedidos"} com a gente! ${seloFala(eu.pedidos)}` });
-      if (eu.favorito) l.push({ k: "favorito", ms: 6500, fala: `O seu queridinho do ano foi: ${eu.favorito.nome}!` });
+      l.push({ k: "pedidos", ms: 7000, audio: AUD("pedidos"), fala: `${eu.nome}, em 2026 você fez ${eu.pedidos} ${eu.pedidos === 1 ? "pedido" : "pedidos"} com a gente! ${seloFala(eu.pedidos)}` });
+      if (eu.favorito) l.push({ k: "favorito", ms: 6500, audio: AUD("favorito"), fala: `O seu queridinho do ano foi: ${eu.favorito.nome}!` });
       l.push({
         k: "posicao", ms: 6500,
+        audio: AUD(eu.podio ? "posicao-podio" : eu.topPct <= 30 ? "posicao-top" : "posicao-todos"),
         fala: eu.podio ? `Segura essa: você está no pódio! Número ${eu.podio}!` : eu.topPct <= 30 ? `Você está entre os ${eu.topPct} por cento clientes mais fiéis da Panela!` : "Cada pedido seu deixou a nossa cozinha mais feliz!",
       });
       if (eu.presente) l.push({
         k: "presente", ms: 0,
+        audio: AUD(eu.presente.tipo === "top" ? "presente-top" : "presente-pct"),
         fala: eu.presente.tipo === "top"
           ? `E como você está no pódio, ganhou um presente especial: ${eu.presente.premio.replace("+", "e").replace(/750ml/i, "de 750")}! O seu código já está confirmado: é só fazer o pedido aqui no site.`
           : `E tem presente pra você: ${eu.presente.pct} por cento de desconto no seu próximo pedido! O código já está confirmado e vale até ${dataFalada(eu.presente.ate)}.`,
@@ -502,11 +628,13 @@ function Historias({ p, onFechar, som, livre, onConcluir }: { p: Props; onFechar
   const pausa = useRef(false);
   const atual = lista[Math.min(i, lista.length - 1)];
   const ir = useCallback((d: number) => { setProg(0); setI((x) => Math.max(0, Math.min(lista.length - 1, x + d))); }, [lista.length]);
-  // narração de cada tela
+  // as falas gravadas já vêm do servidor enquanto o vídeo toca
+  useEffect(() => { for (const n of ["numeros", "carinho", "podio", "voce", "pedidos", "favorito"]) fetch(AUD(n)).catch(() => {}); }, []);
+  // narração de cada tela (voz do Chef)
   useEffect(() => {
-    if (atual.fala) { const t = setTimeout(() => som.falar(atual.fala!), 450); return () => { clearTimeout(t); }; }
+    if (atual.fala || atual.audio) { const t = setTimeout(() => som.falar(atual.fala ?? "", atual.audio), 450); return () => { clearTimeout(t); }; }
     som.calar();
-  }, [atual.k, atual.fala, som]);
+  }, [atual.k, atual.fala, atual.audio, som]);
   // tempo da tela (espera a narração terminar)
   useEffect(() => {
     if (!atual.ms) { setProg(0); return; }
@@ -538,7 +666,7 @@ function Historias({ p, onFechar, som, livre, onConcluir }: { p: Props; onFechar
       {k === "favorito" && eu && <Favorito x={eu} />}
       {k === "posicao" && eu && <Posicao x={eu} />}
       {k === "presente" && eu && <PresenteTela x={eu} onUsar={() => onConcluir(codigoPresente)} onSeguir={() => { setProg(0); setI((n) => n + 1); }} />}
-      {k === "fim" && <Fim som={som} cupom={codigoPresente} onPedir={onConcluir} onDeNovo={() => { setProg(0); setI(0); som.silenciar(mudo); }} />}
+      {k === "fim" && <Fim som={som} eu={eu} cupom={codigoPresente} onPedir={onConcluir} onDeNovo={() => { setProg(0); setI(0); som.silenciar(mudo); }} />}
     </div>
     // eslint-disable-next-line react-hooks/exhaustive-deps
   ), [k, eu, p, som]);
