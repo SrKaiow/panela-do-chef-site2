@@ -400,7 +400,7 @@ function PresenteTela({ x, onUsar, onSeguir }: { x: Pessoal; onUsar: () => void;
   const [copiado, setCopiado] = useState(false);
   const top = pr.tipo === "top";
   return (
-    <div className="rt-tela">
+    <div className="rt-tela rt-presente">
       <span className="rt-ok rt-sobe">✓ Código confirmado</span>
       <h2 className="rt-tit rt-sobe" style={{ animationDelay: "0.2s" }}>um presente pra você 🎁</h2>
       <div className={`rt-ingresso${top ? " vip" : ""}`}>
@@ -426,9 +426,12 @@ function PresenteTela({ x, onUsar, onSeguir }: { x: Pessoal; onUsar: () => void;
       <div className="rt-botoes" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
         {!pr.liberado ? <button type="button" className="rt-bt" disabled>Liberado em breve</button>
           : <button type="button" className="rt-bt cheio" onClick={onUsar}>Fazer meu pedido com o presente →</button>}
-        <button type="button" className="rt-bt" onClick={() => { navigator.clipboard?.writeText(pr.codigo).then(() => setCopiado(true)).catch(() => {}); }}>{copiado ? "Copiado ✓" : "Copiar código"}</button>
       </div>
-      <button type="button" className="rt-link" style={{ marginTop: 16 }} onClick={(e) => { e.stopPropagation(); onSeguir(); }}>Ver o recado final do Chef ›</button>
+      <div className="rt-links" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
+        <button type="button" className="rt-link" onClick={() => { navigator.clipboard?.writeText(pr.codigo).then(() => setCopiado(true)).catch(() => {}); }}>{copiado ? "Código copiado ✓" : "Copiar código"}</button>
+        <span aria-hidden="true">·</span>
+        <button type="button" className="rt-link" onClick={onSeguir}>Ver o recado final do Chef ›</button>
+      </div>
       <Confete n={110} />
     </div>
   );

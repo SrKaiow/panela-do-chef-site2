@@ -233,3 +233,19 @@
   color: #c9f5d6; background: rgba(46,160,90,0.22); border: 1px solid rgba(80,200,120,0.6); box-shadow: 0 0 22px rgba(46,160,90,0.25); }
 .rt-como { max-width: 330px; margin: 14px auto 0; font-size: 14.5px; line-height: 1.45; color: var(--creme); opacity: 0.95; }
 .rt-como b { color: var(--ouro2); font-weight: 700; }
+
+/* tela do presente: nunca corta o ingresso (em celular baixinho, rola) */
+.rt-presente { justify-content: flex-start; overflow-y: auto; padding-top: calc(env(safe-area-inset-top) + 74px); }
+.rt-presente > * { flex-shrink: 0; }
+.rt-presente .rt-ingresso { margin-top: 12px; }
+.rt-presente .rt-tit { font-size: clamp(30px, 8.6vw, 40px); }
+.rt-presente .rt-botoes { margin-top: 14px; }
+.rt-links { display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; margin-top: 14px; opacity: 0.9; }
+.rt-links span { opacity: 0.5; }
+@media (max-height: 720px) {
+  .rt-presente .rt-ingresso .valor { font-size: 52px; }
+  .rt-presente .rt-ingresso .valor.premio { font-size: 26px; }
+  .rt-presente .rt-ingresso .top { padding: 14px 16px 10px; }
+  .rt-presente .rt-ingresso .stub { padding: 10px 16px 12px; }
+  .rt-presente .rt-como { margin-top: 10px; font-size: 13.5px; }
+}
