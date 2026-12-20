@@ -14,7 +14,7 @@ export type AjusteCliente = {
 
 export const AJUSTES_TRAJETORIA: AjusteCliente[] = [
   { nome: "Isabella Antonia", cidade: "Epsom", numeros: ["7308407288"], pedidos: 202, ticket: 800 },
-  { nome: "Thales", cidade: "Epsom", numeros: ["7479419441"], pedidos: 65, ticket: 1000 },
+  { nome: "Thales", cidade: "Epsom", numeros: ["7479419441"], pedidos: 55, ticket: 1000 },
   { nome: "Thayná Tamanini", cidade: "Epsom", numeros: ["7842555664", "7749752055"], pedidos: 48 },
   { nome: "José Júnior", cidade: "Mitcham", numeros: ["7561499025"], pedidos: 42 },
   { nome: "Stefany", cidade: "Chessington", numeros: ["7759096383"], posicao: 5 },
