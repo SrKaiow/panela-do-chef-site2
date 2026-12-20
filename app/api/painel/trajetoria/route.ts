@@ -3,7 +3,7 @@ import { logado } from "@/lib/auth";
 import { historicoPedidosSquare } from "@/lib/square";
 import { exec, lerConfig, salvarConfig } from "@/lib/db";
 import { AJUSTES_TRAJETORIA } from "@/lib/trajetoriaAjustes";
-import { gerarCodigo, lerVoucherCfg, type ClienteTrajetoria } from "@/lib/retrospectiva";
+import { gerarCodigo, lerResgates, lerVoucherCfg, type ClienteTrajetoria } from "@/lib/retrospectiva";
 
 export const dynamic = "force-dynamic";
 
@@ -156,5 +156,11 @@ export async function POST(req: Request) {
   await salvarConfig("retrospectiva-voucher", novo);
   // testes: apaga os desbloqueios (o prazo do pódio, em dias úteis, volta a contar quando a pessoa abrir)
   if (b.limparResgates === true) await salvarConfig("retrospectiva-resgates", {});
+  // ou só alguns telefones (testes), sem mexer no de mais ninguém
+  if (Array.isArray(b.limparResgates)) {
+    const r = await lerResgates();
+    for (const t of b.limparResgates) delete r[String(t).replace(/\D/g, "").slice(-10)];
+    await salvarConfig("retrospectiva-resgates", r);
+  }
   return NextResponse.json({ ok: true, voucher: novo });
 }
