@@ -160,7 +160,7 @@ export default function Natal({
           </div>
           {esgotada ? (
             <>
-              <span className="natal-sobre"><span aria-hidden="true">🎄</span> {L("Ceia de Natal 2026 · Panela do Chef", "Christmas Feast 2026 · Panela do Chef")}</span>
+              <span className="natal-sobre"><span aria-hidden="true">🎄</span> {L("Ceia de Natal 2026", "Christmas Feast 2026")}</span>
               <span className="natal-esgotou">{L("Esgotado", "Sold out")}</span>
               <h1>{L("Ceia de Natal esgotada!", "Christmas Feast sold out!")}</h1>
               <p>{L("As encomendas estão encerradas: esgotamos e batemos o nosso recorde de vendas. Obrigado a todos que fizeram o seu pedido! 🙏", "Orders are now closed: we sold out and broke our sales record. Thank you to everyone who placed an order! 🙏")}</p>
