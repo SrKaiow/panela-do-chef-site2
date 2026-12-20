@@ -230,9 +230,9 @@ function Carinho({ p }: { p: Props }) {
   );
 }
 
-function PodioTela({ p }: { p: Props }) {
-  const [a, b, c, d, e] = p.podio;
-  const Pos = ({ x, k, db, dq }: { x?: Podio; k: 1 | 2 | 3; db: string; dq: string }) => x ? (
+function Pos({ x, k, db, dq }: { x?: Podio; k: 1 | 2 | 3; db: string; dq: string }) {
+  if (!x) return null;
+  return (
     <div className={`rt-pos p${k}`}>
       <div className="quem" style={{ ["--dq" as string]: dq }}>
         <div className="rt-med" style={{ position: "relative" }}>{x.nome.charAt(0)}{k === 1 && <span className="rt-coroa">👑</span>}</div>
@@ -242,7 +242,11 @@ function PodioTela({ p }: { p: Props }) {
       </div>
       <div className="rt-bloco" style={{ ["--db" as string]: db }}>{k}</div>
     </div>
-  ) : null;
+  );
+}
+
+function PodioTela({ p }: { p: Props }) {
+  const [a, b, c, d, e] = p.podio;
   return (
     <div className="rt-tela" style={{ justifyContent: "flex-start" }}>
       <span className="rt-kicker rt-sobe">Pódio 2026</span>
@@ -482,6 +486,22 @@ function Historias({ p, onFechar, som }: { p: Props; onFechar: () => void; som: 
   }, [i, atual.ms, atual.k, ir, lista.length, som]);
   useEffect(() => { if (eu || pulou) { setProg(0); setI((x) => x + 1); } }, [eu, pulou]);
 
+  const k = atual.k;
+  const conteudo = useMemo(() => (
+    <div key={k} style={{ position: "absolute", inset: 0 }}>
+      {k === "numeros" && <Numeros p={p} />}
+      {k === "carinho" && <Carinho p={p} />}
+      {k === "podio" && <PodioTela p={p} />}
+      {k === "voce" && <Voce som={som} onPronto={setEu} onPular={() => setPulou(true)} />}
+      {k === "pedidos" && eu && <Pedidos x={eu} />}
+      {k === "favorito" && eu && <Favorito x={eu} />}
+      {k === "posicao" && eu && <Posicao x={eu} />}
+      {k === "presente" && eu && <PresenteTela x={eu} whats={p.whats} />}
+      {k === "fim" && <Fim som={som} onDeNovo={() => { setProg(0); setI(0); som.silenciar(mudo); }} />}
+    </div>
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  ), [k, eu, p, som]);
+
   const toque = (e: React.MouseEvent) => {
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
     if (e.clientX - r.left < r.width * 0.3) ir(-1); else if (atual.ms) { som.calar(); ir(1); }
@@ -493,17 +513,7 @@ function Historias({ p, onFechar, som }: { p: Props; onFechar: () => void; som: 
       </div>
       <button type="button" className="rt-som" aria-label={mudo ? "Ligar o som" : "Desligar o som"} onClick={(e) => { e.stopPropagation(); som.silenciar(!mudo); setMudo(!mudo); }}>{mudo ? "🔇" : "🔊"}</button>
       <button type="button" className="rt-x" aria-label="Fechar" onClick={(e) => { e.stopPropagation(); som.parar(400); onFechar(); }}>×</button>
-      <div key={atual.k} style={{ position: "absolute", inset: 0 }}>
-        {atual.k === "numeros" && <Numeros p={p} />}
-        {atual.k === "carinho" && <Carinho p={p} />}
-        {atual.k === "podio" && <PodioTela p={p} />}
-        {atual.k === "voce" && <Voce som={som} onPronto={setEu} onPular={() => setPulou(true)} />}
-        {atual.k === "pedidos" && eu && <Pedidos x={eu} />}
-        {atual.k === "favorito" && eu && <Favorito x={eu} />}
-        {atual.k === "posicao" && eu && <Posicao x={eu} />}
-        {atual.k === "presente" && eu && <PresenteTela x={eu} whats={p.whats} />}
-        {atual.k === "fim" && <Fim som={som} onDeNovo={() => { setProg(0); setI(0); som.silenciar(mudo); }} />}
-      </div>
+      {conteudo}
     </div>
   );
 }
