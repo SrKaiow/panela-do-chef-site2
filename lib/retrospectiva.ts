@@ -177,7 +177,7 @@ export async function retrospectivaGeral() {
   const { listarAvaliacoes } = await import("./db");
   const { getAjustes } = await import("./dados");
   const { whatsappInternacional } = await import("./ajustes");
-  const [dados, avs, ajustes] = await Promise.all([lerTrajetoria().catch(() => null), listarAvaliacoes(true).catch(() => []), getAjustes()]);
+  const [dados, avs, ajustes, cfg] = await Promise.all([lerTrajetoria().catch(() => null), listarAvaliacoes(true).catch(() => []), getAjustes(), lerVoucherCfg()]);
   const cl = dados?.clientes ?? [];
   const podio = cl.slice(0, 5).map((c) => ({ nome: nomePodio(c.nome), primeiro: primeiroNome(c.nome), cidade: c.cidade || null, pedidos: c.pedidos }));
   const notas = avs.map((a) => a.nota);
@@ -190,5 +190,7 @@ export async function retrospectivaGeral() {
     nAval: notas.length,
     avaliacoes: avs.filter((a) => a.texto && a.texto.trim().length >= 2).map((a) => ({ nome: a.nome, local: a.local, nota: a.nota, texto: a.texto, avatar: a.avatar })),
     whats: whatsappInternacional(ajustes.telefone),
+    /** o presente da campanha (para chamar a pessoa na tela do telefone) */
+    presente: cfg.ativo ? { pct: cfg.pct, premio: cfg.premioTop, topN: cfg.topN } : null,
   };
 }

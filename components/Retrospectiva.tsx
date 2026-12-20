@@ -11,7 +11,9 @@ type Pessoal = {
   /** números passados à mão pelo Chef (já contam WhatsApp e dinheiro) */
   ajustado?: boolean;
 };
-type Props = { podio: Podio[]; totalPedidos: number; totalClientes: number; clientesTxt: string; media: number; nAval: number; avaliacoes: Av[]; whats: string };
+type Props = { podio: Podio[]; totalPedidos: number; totalClientes: number; clientesTxt: string; media: number; nAval: number; avaliacoes: Av[]; whats: string;
+  /** o presente da campanha (painel): % para todo cliente do site e o prêmio do Top N */
+  presente?: { pct: number; premio: string; topN: number } | null };
 export type DadosRetro = Props;
 /**
  * livre = já viu tudo e abriu de novo pelo cartão ("Ver depois" no lugar de "Ainda não pedi").
@@ -242,7 +244,7 @@ function Palco({ onAbrir, onPular, livre }: { onAbrir: () => void; onPular: () =
       {estado === "fim" && (
         <div className="rt-fim-video">
           <img src="/fotos/logo-panela-do-chef.png" alt="Panela do Chef" className="rt-logo-grande" />
-          <button type="button" className="rt-cta" onClick={() => { v.current?.pause(); onAbrir(); }}>✨ Veja sua Retrospectiva 2026</button>
+          <button type="button" className="rt-cta rt-cta-2l" onClick={() => { v.current?.pause(); onAbrir(); }}>✨ Veja sua Retrospectiva 2026<small>🎁 Tem presente pra você!</small></button>
           <button type="button" className="rt-link" onClick={tocar}>Assistir de novo</button>
         </div>
       )}
@@ -341,13 +343,13 @@ function PodioTela({ p }: { p: Props }) {
           {e && <div style={{ ["--dh" as string]: "15.7s" }}><b>5</b><span>{e.nome}{e.cidade ? ` · ${e.cidade}` : ""}</span><em>{e.pedidos} pedidos</em></div>}
         </div>
       )}
-      <p className="rt-nota rt-sobe" style={{ animationDelay: "16.2s", marginTop: 14, opacity: 0.9 }}>O pódio ganha prêmio especial 🏆</p>
+      <p className="rt-nota rt-sobe rt-nota-presente" style={{ animationDelay: "16.2s", marginTop: 14 }}>O pódio ganha prêmio especial 🏆 <b>e você também tem presente! 🎁</b></p>
       <div className="rt-camada" style={{ animation: "rt-fade 0.1s 14.3s both" }}><Confete n={70} /></div>
     </div>
   );
 }
 
-function Voce({ onPronto, onPular, onCardapio, livre, som }: { onPronto: (x: Pessoal) => void; onPular: () => void; onCardapio: () => void; livre: boolean; som: Som }) {
+function Voce({ onPronto, onPular, onCardapio, livre, som, presente }: { onPronto: (x: Pessoal) => void; onPular: () => void; onCardapio: () => void; livre: boolean; som: Som; presente: Props["presente"] }) {
   const [tel, setTel] = useState("");
   const [porPc, setPorPc] = useState(false);
   const [pc, setPc] = useState("");
@@ -368,9 +370,16 @@ function Voce({ onPronto, onPular, onCardapio, livre, som }: { onPronto: (x: Pes
   return (
     <div className="rt-tela rt-voce">
       <div className="rt-luz" />
-      <span className="rt-kicker rt-sobe">Agora é com você</span>
-      <h2 className="rt-tit rt-sobe" style={{ fontSize: "clamp(40px,11vw,56px)" }}>E a sua<br />retrospectiva? 👀</h2>
-      <p className="rt-sobe" style={{ animationDelay: "0.3s", opacity: 0.9, marginTop: 12 }}>{porPc ? "Digita o postcode de entrega e o seu primeiro nome." : "Digita o telefone que você usa nos pedidos."}</p>
+      <div className="rt-sobe rt-voce-ico" aria-hidden="true"><span>🎁</span></div>
+      <span className="rt-kicker rt-sobe" style={{ animationDelay: "0.1s" }}>Seu presente está aqui</span>
+      <h2 className="rt-tit rt-sobe" style={{ fontSize: "clamp(31px,8.6vw,48px)", animationDelay: "0.2s" }}>Coloque seu número<br />e ganhe seu presente</h2>
+      {presente && (
+        <p className="rt-voce-oferta rt-sobe" style={{ animationDelay: "0.35s" }}>
+          Todo cliente que já pediu pelo site ganha <b>{presente.pct}% OFF</b> no próximo pedido.
+          {presente.premio ? <> O Top {presente.topN} ganha <b>{presente.premio}</b> 🏆</> : null}
+        </p>
+      )}
+      <p className="rt-sobe" style={{ animationDelay: "0.45s", opacity: 0.9, marginTop: 10 }}>{porPc ? "Digita o postcode de entrega e o seu primeiro nome." : "Digita o telefone que você usa nos pedidos."}</p>
       <form className="rt-form rt-sobe" style={{ animationDelay: "0.5s" }} onSubmit={ver} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
         {porPc ? (
           <>
@@ -380,7 +389,7 @@ function Voce({ onPronto, onPular, onCardapio, livre, som }: { onPronto: (x: Pes
         ) : (
           <input type="tel" inputMode="tel" autoComplete="tel" placeholder="07123 456789" value={tel} onChange={(e) => setTel(e.target.value)} maxLength={20} aria-label="Seu telefone" />
         )}
-        {busca ? <div className="rt-carrega" /> : <button type="submit" className="rt-cta" disabled={!pode}>Ver minha retrospectiva ✨</button>}
+        {busca ? <div className="rt-carrega" /> : <button type="submit" className="rt-cta rt-cta-presente" disabled={!pode}>🎁 Ver meu presente</button>}
         {erro && <p className="rt-erro">{erro}</p>}
         {erro && <p className="rt-aviso-site">ℹ️ {SO_SITE}</p>}
         <button type="button" className="rt-link" onClick={() => { setPorPc(!porPc); setErro(""); }}>
@@ -698,7 +707,7 @@ function Historias({ p, som, livre, onConcluir }: { p: Props; som: Som; livre: b
       {k === "numeros" && <Numeros p={p} />}
       {k === "carinho" && <Carinho p={p} />}
       {k === "podio" && <PodioTela p={p} />}
-      {k === "voce" && <Voce som={som} livre={livre} onPronto={setEu} onPular={() => setPulou(true)} onCardapio={() => onConcluir(null)} />}
+      {k === "voce" && <Voce som={som} livre={livre} presente={p.presente} onPronto={setEu} onPular={() => setPulou(true)} onCardapio={() => onConcluir(null)} />}
       {k === "pedidos" && eu && <Pedidos x={eu} />}
       {k === "favorito" && eu && <Favorito x={eu} />}
       {k === "posicao" && eu && <Posicao x={eu} />}
@@ -708,6 +717,9 @@ function Historias({ p, som, livre, onConcluir }: { p: Props; som: Som; livre: b
     // eslint-disable-next-line react-hooks/exhaustive-deps
   ), [k, eu, p, som]);
 
+  // quem está com pressa vai direto ao telefone (e não sai achando que não ganhou nada)
+  const iVoce = lista.findIndex((h) => h.k === "voce");
+  const atalho = !eu && iVoce > i && ["numeros", "carinho", "podio"].includes(atual.k);
   const toque = (e: React.MouseEvent) => {
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
     if (e.clientX - r.left < r.width * 0.3) ir(-1); else if (atual.ms) { som.calar(); ir(1); }
@@ -719,6 +731,11 @@ function Historias({ p, som, livre, onConcluir }: { p: Props; som: Som; livre: b
       </div>
       <button type="button" className="rt-som" aria-label={mudo ? "Ligar o som" : "Desligar o som"} onClick={(e) => { e.stopPropagation(); som.silenciar(!mudo); setMudo(!mudo); }}>{mudo ? "🔇" : "🔊"}</button>
       {conteudo}
+      {atalho && (
+        <button type="button" className="rt-ir-presente" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); som.calar(); setProg(0); setI(iVoce); }}>
+          🎁 Pegar meu presente ›
+        </button>
+      )}
     </div>
   );
 }

@@ -282,3 +282,21 @@
   background: rgba(0,0,0,0.5); color: var(--creme); border: 1px solid rgba(243,236,224,0.4); border-radius: 999px; padding: 10px 18px; font: 600 13px "RtSans"; letter-spacing: 0.01em; cursor: pointer;
   backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
 .rt-pular-inicio:hover { background: rgba(0,0,0,0.7); border-color: rgba(227,180,79,0.7); }
+
+/* presente em destaque: tela do telefone, atalho nas histórias e botão depois do vídeo */
+.rt-voce-ico { margin-bottom: 4px; }
+.rt-voce-ico span { display: inline-block; font-size: clamp(52px, 15vw, 70px); line-height: 1; filter: drop-shadow(0 10px 26px rgba(227,180,79,0.55)); animation: rt-presente-pula 1.6s ease-in-out infinite; }
+@keyframes rt-presente-pula { 0%, 100% { transform: translateY(0) rotate(-5deg); } 50% { transform: translateY(-10px) rotate(5deg); } }
+.rt-voce .rt-kicker { color: var(--ouro2); font-size: 12.5px; }
+.rt-voce-oferta { max-width: 340px; margin: 12px auto 0; padding: 11px 14px; border-radius: 14px; font-size: 13.5px; line-height: 1.45; color: var(--creme);
+  background: rgba(227,180,79,0.12); border: 1px solid rgba(227,180,79,0.45); }
+.rt-voce-oferta b { color: #f6d98d; }
+.rt-cta-presente { font-size: 18px; animation: rt-pulso 1.8s ease-in-out infinite; box-shadow: 0 10px 30px rgba(227,180,79,0.35); }
+.rt-cta-2l { line-height: 1.2; }
+.rt-cta-2l small { display: block; margin-top: 5px; font: 600 12.5px "RtSans"; letter-spacing: 0.01em; opacity: 0.85; }
+.rt-nota-presente { opacity: 1 !important; }
+.rt-nota-presente b { color: #f6d98d; }
+.rt-ir-presente { position: absolute; z-index: 12; left: 0; right: 0; margin: 0 auto; width: max-content; max-width: calc(100% - 32px); bottom: calc(env(safe-area-inset-bottom) + 14px);
+  border: 0; border-radius: 999px; padding: 12px 22px; font: 700 14.5px "RtSans"; color: #1d1305; cursor: pointer;
+  background: linear-gradient(145deg, #fff2c4, #e3b44f 55%, #b07a26); box-shadow: 0 10px 28px rgba(0,0,0,0.5), 0 0 0 3px rgba(227,180,79,0.25);
+  animation: rt-fade 0.5s 1.2s both, rt-pulso 1.8s 1.7s ease-in-out infinite; }
