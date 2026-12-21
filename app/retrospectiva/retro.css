@@ -307,3 +307,6 @@
 @media (max-height: 720px) { .rt-hist.com-atalho .rt-podio, .rt-hist.com-atalho .rt-honra { zoom: 0.84; } }
 @media (max-height: 620px) { .rt-hist.com-atalho .rt-podio, .rt-hist.com-atalho .rt-honra { zoom: 0.72; } .rt-hist.com-atalho .rt-honra { margin-top: 14px; } }
 .rt-voce .rt-kicker { letter-spacing: 0.2em; }
+
+/* números: os pedidos são só os do site (a fala do Chef explica) */
+.rt-num-nota { display: block; margin-top: 4px; font-style: italic; font-size: 12.5px; line-height: 1.35; color: var(--creme); opacity: 0.78; }

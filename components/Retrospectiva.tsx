@@ -254,20 +254,22 @@ function Palco({ onAbrir, onPular }: { onAbrir: () => void; onPular: () => void 
 
 /* ---------- telas ---------- */
 function Numeros({ p }: { p: Props }) {
-  // no ritmo da fala: "mais de 900 pedidos" (~2,6 s) … "mais de mil clientes" (~6 s)
+  // no ritmo da fala do Chef: "mais de 900 pedidos através do nosso site" (~2 s) … "sem levar em consideração…" (~6,5 s)
+  // … "os clientes" (~7,4 s) … "entre outros" (~13 s)
   const ped = useConta(arred(p.totalPedidos, 50), 1800, 2100);
   const cliN = Number((p.clientesTxt || "").replace(/\D/g, "")) || arred(p.totalClientes, 10);
-  const cli = useConta(cliN, 1800, 5500);
-  const nota = useConta(Math.round(p.media * 100), 1600, 7300);
+  const cli = useConta(cliN, 1800, 7400);
+  const nota = useConta(Math.round(p.media * 100), 1600, 13000);
   return (
     <div className="rt-tela">
       <div className="rt-luz" />
       <span className="rt-kicker rt-sobe">Panela do Chef · 2026</span>
       <h2 className="rt-tit rt-sobe" style={{ animationDelay: "0.15s" }}>Um ano inteiro<br />de panela cheia</h2>
       <div className="rt-num">
-        <div className="rt-sobe" style={{ animationDelay: "2.1s" }}><strong className="ouro">{ped}+</strong><span>pedidos saíram da nossa cozinha em 2026</span></div>
-        <div className="rt-sobe" style={{ animationDelay: "5.5s" }}><strong className="ouro">+{cli.toLocaleString("pt-BR")}</strong><span>clientes satisfeitos que viraram família</span></div>
-        {p.nAval > 0 && <div className="rt-sobe" style={{ animationDelay: "7.3s" }}><strong className="ouro">{virgula(nota / 100)}<small className="rt-estrela">★</small></strong><span>de nota média em {p.nAval} avaliações reais</span></div>}
+        <div className="rt-sobe" style={{ animationDelay: "2.1s" }}><strong className="ouro">{ped}+</strong><span>pedidos só pelo nosso site em 2026</span>
+          <em className="rt-num-nota rt-sobe" style={{ animationDelay: "6.5s" }}>sem contar os pedidos pelo WhatsApp, na porta e outros</em></div>
+        <div className="rt-sobe" style={{ animationDelay: "7.4s" }}><strong className="ouro">+{cli.toLocaleString("pt-BR")}</strong><span>clientes satisfeitos que viraram família</span></div>
+        {p.nAval > 0 && <div className="rt-sobe" style={{ animationDelay: "13s" }}><strong className="ouro">{virgula(nota / 100)}<small className="rt-estrela">★</small></strong><span>de nota média em {p.nAval} avaliações reais</span></div>}
       </div>
     </div>
   );
@@ -645,7 +647,7 @@ function Historias({ p, som, livre, onConcluir }: { p: Props; som: Som; livre: b
   const lista: Hist[] = useMemo(() => {
     const [a, b, c] = p.podio;
     const cliN = Number((p.clientesTxt || "").replace(/\D/g, "")) || arred(p.totalClientes, 10);
-    const l: Hist[] = [{ k: "numeros", ms: 9000, audio: AUD("numeros"), fala: `Em 2026, mais de ${arred(p.totalPedidos, 50)} pedidos saíram da nossa cozinha. São mais de ${cliN.toLocaleString("pt-BR")} clientes satisfeitos que viraram família!` }];
+    const l: Hist[] = [{ k: "numeros", ms: 15500, audio: AUD("numeros-site"), fala: `Em 2026 saíram mais de ${arred(p.totalPedidos, 50)} pedidos através do nosso site, sem levar em consideração os clientes que fizeram o pedido pelo WhatsApp, que vieram buscar na nossa porta, entre outros.` }];
     if (p.avaliacoes.length) l.push({ k: "carinho", ms: 11000, audio: AUD("carinho"), fala: `E o carinho de vocês? Nota ${virgula(p.media)}, em ${p.nAval} avaliações reais. Obrigado demais!` });
     if (p.podio.length) l.push({ k: "podio", ms: 19000, audio: AUD("podio"), fala: `Agora, o pódio do ano! ${c ? `Em terceiro lugar, ${c.primeiro}. ` : ""}${b ? `Em segundo, ${b.primeiro}. ` : ""}${a ? `E o primeiro lugar vai para... ${a.primeiro}!` : ""}` });
     l.push({ k: "voce", ms: 0, audio: AUD("voce"), fala: "E você? Digita o seu telefone e descobre a sua retrospectiva!" });
@@ -675,7 +677,7 @@ function Historias({ p, som, livre, onConcluir }: { p: Props; som: Som; livre: b
   const atual = lista[Math.min(i, lista.length - 1)];
   const ir = useCallback((d: number) => { setProg(0); setI((x) => Math.max(0, Math.min(lista.length - 1, x + d))); }, [lista.length]);
   // as falas gravadas já vêm do servidor enquanto o vídeo toca
-  useEffect(() => { for (const n of ["numeros", "carinho", "podio", "voce", "pedidos", "favorito"]) fetch(AUD(n)).catch(() => {}); }, []);
+  useEffect(() => { for (const n of ["numeros-site", "carinho", "podio", "voce", "pedidos", "favorito"]) fetch(AUD(n)).catch(() => {}); }, []);
   // narração de cada tela (voz do Chef)
   useEffect(() => {
     if (atual.fala || atual.audio) { const t = setTimeout(() => som.falar(atual.fala ?? "", atual.audio), 450); return () => { clearTimeout(t); }; }
