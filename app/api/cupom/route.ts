@@ -12,7 +12,7 @@ export async function GET(req: Request) {
   if (!c) {
     const v = await acharVoucher(codigo, null);
     if (v && "erro" in v) return NextResponse.json({ ok: false, erro: v.erro });
-    if (v) return NextResponse.json({ ok: true, codigo: v.codigo, pct: v.pct, presente: true, premio: v.premio ?? null });
+    if (v) return NextResponse.json({ ok: true, codigo: v.codigo, pct: v.pct, presente: true, premio: v.premio ?? null, umItem: !!v.umItem });
   }
   if (!c) return NextResponse.json({ ok: false, erro: normalizarCupom(codigo) ? "Cupom inválido ou expirado." : "Digite o cupom." });
   return NextResponse.json({ ok: true, codigo: normalizarCupom(c.codigo), pct: c.pct });

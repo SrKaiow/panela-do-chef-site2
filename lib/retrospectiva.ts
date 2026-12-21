@@ -149,7 +149,7 @@ export function montarPresente(c: ClienteTrajetoria, posicao: number, cfg: Vouch
  * telefone null = só confere o código (carrinho); com telefone = exige que seja o da pessoa (na hora do pedido).
  */
 /** Golden Ticket: 1 uso por código e só para quem nunca pediu (site ou histórico do ano, que inclui a Square). */
-async function acharGolden(c: string, telefone: string | null): Promise<{ codigo: string; pct: number } | { erro: string }> {
+async function acharGolden(c: string, telefone: string | null): Promise<{ codigo: string; pct: number; umItem: true } | { erro: string }> {
   if (await presenteUsado(c)) return { erro: "Esse Golden Ticket já foi usado. 🧡" };
   if (telefone !== null) {
     const t10 = chaveTel(telefone);
@@ -162,10 +162,10 @@ async function acharGolden(c: string, telefone: string | null): Promise<{ codigo
     const jaCliente = r.rows.length > 0 || !!d?.clientes.some((x) => x.telefone === principalDe(t10) || !!x.outrosTelefones?.includes(t10));
     if (jaCliente) return { erro: "O Golden Ticket vale só no primeiro pedido. Você já é de casa! 🧡" };
   }
-  return { codigo: c, pct: GOLDEN.pct };
+  return { codigo: c, pct: GOLDEN.pct, umItem: true };
 }
 
-export async function acharVoucher(codigo: unknown, telefone: string | null, postcode: string | null = null): Promise<{ codigo: string; pct: number; premio?: string } | { erro: string } | null> {
+export async function acharVoucher(codigo: unknown, telefone: string | null, postcode: string | null = null): Promise<{ codigo: string; pct: number; premio?: string; umItem?: boolean } | { erro: string } | null> {
   const c = normalizarCupom(codigo);
   if (ehGolden(c)) return acharGolden(c, telefone);
   if (!/^PDC[A-Z0-9]{6}$/.test(c)) return null;
