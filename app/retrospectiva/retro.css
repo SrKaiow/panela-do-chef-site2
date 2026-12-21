@@ -310,3 +310,6 @@
 
 /* números: os pedidos são só os do site (a fala do Chef explica) */
 .rt-num-nota { display: block; margin-top: 4px; font-style: italic; font-size: 12.5px; line-height: 1.35; color: var(--creme); opacity: 0.78; }
+/* com o botão do presente embaixo, as telas sobem um pouco (e encolhem em celular baixinho) para ele não cobrir o texto */
+.rt-hist.com-atalho .rt-tela { padding-bottom: calc(env(safe-area-inset-bottom) + 78px); }
+@media (max-height: 620px) { .rt-hist.com-atalho .rt-num { zoom: 0.8; } .rt-hist.com-atalho .rt-tela > .rt-tit { zoom: 0.85; } .rt-hist.com-atalho .rt-tela > .rt-kicker { margin-bottom: 0; } }
