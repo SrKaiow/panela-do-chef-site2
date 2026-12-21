@@ -1,5 +1,6 @@
 /** Retrospectiva 2026: dados de cada cliente (gerados no painel) e os presentes. */
 import { exec, lerConfig, salvarConfig } from "./db";
+import { GOLDEN, ehGolden } from "./goldenTicket";
 import { AJUSTES_TRAJETORIA } from "./trajetoriaAjustes";
 import { normalizarCupom } from "./cupons";
 
@@ -147,8 +148,26 @@ export function montarPresente(c: ClienteTrajetoria, posicao: number, cfg: Vouch
  * Confere um presente no carrinho/pedido. null = não é um código de presente.
  * telefone null = só confere o código (carrinho); com telefone = exige que seja o da pessoa (na hora do pedido).
  */
+/** Golden Ticket: 1 uso por código e só para quem nunca pediu (site ou histórico do ano, que inclui a Square). */
+async function acharGolden(c: string, telefone: string | null): Promise<{ codigo: string; pct: number } | { erro: string }> {
+  if (await presenteUsado(c)) return { erro: "Esse Golden Ticket já foi usado. 🧡" };
+  if (telefone !== null) {
+    const t10 = chaveTel(telefone);
+    if (t10.length < 10) return { erro: "Confira o seu telefone para usar o Golden Ticket." };
+    const r = await exec(
+      "SELECT 1 FROM pedidos WHERE status NOT IN ('cancelado', 'aguardando_pagamento') AND replace(replace(replace(replace(telefone, ' ', ''), '+', ''), '-', ''), '(', '') LIKE ? LIMIT 1",
+      ["%" + t10],
+    );
+    const d = r.rows.length ? null : await lerTrajetoria().catch(() => null);
+    const jaCliente = r.rows.length > 0 || !!d?.clientes.some((x) => x.telefone === principalDe(t10) || !!x.outrosTelefones?.includes(t10));
+    if (jaCliente) return { erro: "O Golden Ticket vale só no primeiro pedido. Você já é de casa! 🧡" };
+  }
+  return { codigo: c, pct: GOLDEN.pct };
+}
+
 export async function acharVoucher(codigo: unknown, telefone: string | null, postcode: string | null = null): Promise<{ codigo: string; pct: number; premio?: string } | { erro: string } | null> {
   const c = normalizarCupom(codigo);
+  if (ehGolden(c)) return acharGolden(c, telefone);
   if (!/^PDC[A-Z0-9]{6}$/.test(c)) return null;
   const [cfg, d, resg] = await Promise.all([lerVoucherCfg(), lerTrajetoria(), lerResgates()]);
   const lista = d?.clientes ?? [];
