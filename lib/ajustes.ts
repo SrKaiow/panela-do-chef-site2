@@ -1,5 +1,7 @@
 /** Ajustes da loja editados no painel (horários, entrega, contato). Valores iniciais em data/loja.json. */
 
+import { emLondres } from "./horario";
+
 export type Faixa = { ateMilhas: number; taxa: number; gratisAcima: number | null };
 
 export type Ajustes = {
@@ -15,6 +17,8 @@ export type Ajustes = {
   pausado: boolean;
   /** Fechado com aviso na tela (ex.: evento) até um horário; depois reabre sozinho. */
   aviso?: AvisoFechado | null;
+  /** Dias inteiros fechados ("AAAA-MM-DD", hora de Londres), ex.: Natal. Não abre nem aceita reserva nesses dias. */
+  diasFechados?: string[];
   /** Dia só de coleta: entrega desligada nesse intervalo (ISO). */
   soColeta?: { de: string; ate: string } | null;
   /** Cupons de desconto (ex.: CHEFKAIO 5%). */
@@ -36,6 +40,13 @@ export type Ajustes = {
 };
 
 export type AvisoFechado = { titulo: string; texto: string; ate: string };
+
+/** Dias inteiros fechados de hoje em diante ("AAAA-MM-DD", Londres), em ordem. */
+export function diasFechadosFuturos(a: { diasFechados?: string[] | null }, agora = new Date()) {
+  const l = emLondres(agora);
+  const hoje = `${l.ano}-${String(l.mes).padStart(2, "0")}-${String(l.dia).padStart(2, "0")}`;
+  return [...new Set((a.diasFechados ?? []).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= hoje))].sort();
+}
 
 /** O aviso de fechado ainda vale agora? */
 export function avisoAtivo(a: { aviso?: AvisoFechado | null }, agora = new Date()): AvisoFechado | null {
@@ -70,7 +81,7 @@ export function telefoneBonito(tel: string) {
 /** Dados que o navegador pode ver (sem nada sensível). */
 export type AjustesPublicos = Pick<
   Ajustes,
-  "nome" | "slogan" | "falaDoChef" | "clientesSatisfeitos" | "telefone" | "email" | "instagram" | "grupoVip" | "pagamentos" | "horarios" | "preparoMin" | "aviso"
+  "nome" | "slogan" | "falaDoChef" | "clientesSatisfeitos" | "telefone" | "email" | "instagram" | "grupoVip" | "pagamentos" | "horarios" | "preparoMin" | "aviso" | "diasFechados"
 > & { soColeta: boolean; regiao: string; raioMilhas: number; faixas: Faixa[]; pedidoMinimo: number; provedorCartao: "square" | "stripe" | null };
 
 export function publicos(a: Ajustes, provedor: "square" | "stripe" | null): AjustesPublicos {
@@ -78,6 +89,7 @@ export function publicos(a: Ajustes, provedor: "square" | "stripe" | null): Ajus
   return {
     nome: a.nome,
     aviso: avisoAtivo(a),
+    diasFechados: diasFechadosFuturos(a),
     soColeta: soColetaAtiva(a),
     slogan: a.slogan,
     falaDoChef: a.falaDoChef,

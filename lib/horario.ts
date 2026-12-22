@@ -32,6 +32,15 @@ export function instanteLondres(ano: number, mes: number, dia: number, minutoDoD
   return new Date(chute - (localComoUtc - chute));
 }
 
+/** Data local como "AAAA-MM-DD". */
+const chaveDia = (d: { ano: number; mes: number; dia: number }) => `${d.ano}-${String(d.mes).padStart(2, "0")}-${String(d.dia).padStart(2, "0")}`;
+
+/** Horário de um dia; null se fecha nesse dia da semana ou se a data está nos dias fechados (ex.: Natal). */
+function horarioDoDia(horarios: Horarios, d: { ano: number; mes: number; dia: number; dow: number }, fechados?: string[] | null) {
+  if (fechados?.includes(chaveDia(d))) return null;
+  return horarios[d.dow];
+}
+
 /** Soma dias a uma data local (ano/mês/dia) sem depender de fuso. */
 function somarDias(ano: number, mes: number, dia: number, n: number) {
   const d = new Date(Date.UTC(ano, mes - 1, dia + n));
@@ -48,12 +57,12 @@ export type Estado = {
 };
 
 /** Primeira abertura a partir de um instante (fim de um aviso de fechado). */
-function proximaDepois(horarios: Horarios, ate: Date, agora: Date): Estado["proxima"] {
+function proximaDepois(horarios: Horarios, ate: Date, agora: Date, fechados?: string[] | null): Estado["proxima"] {
   const a = emLondres(agora);
   const l = emLondres(ate);
   for (let n = 0; n <= 7; n++) {
     const d = somarDias(l.ano, l.mes, l.dia, n);
-    const h = horarios[d.dow];
+    const h = horarioDoDia(horarios, d, fechados);
     if (!h) continue;
     let ini = minutos(h[0]);
     if (n === 0) {
@@ -67,14 +76,17 @@ function proximaDepois(horarios: Horarios, ate: Date, agora: Date): Estado["prox
   return null;
 }
 
-/** `fechadoAte`: fim de um aviso de fechado (evento etc.); até lá a loja fica fechada e reabre nesse horário. */
-export function estadoLoja(horarios: Horarios, pausado: boolean, agora = new Date(), fechadoAte?: string | null): Estado {
+/**
+ * `fechadoAte`: fim de um aviso de fechado (evento etc.); até lá a loja fica fechada e reabre nesse horário.
+ * `fechados`: dias inteiros fechados ("AAAA-MM-DD", ex.: Natal), sem mexer no horário da semana.
+ */
+export function estadoLoja(horarios: Horarios, pausado: boolean, agora = new Date(), fechadoAte?: string | null, fechados?: string[] | null): Estado {
   if (fechadoAte && agora.getTime() < new Date(fechadoAte).getTime()) {
-    return { aberto: false, pausado: true, fechaAs: null, proxima: proximaDepois(horarios, new Date(fechadoAte), agora) };
+    return { aberto: false, pausado: true, fechaAs: null, proxima: proximaDepois(horarios, new Date(fechadoAte), agora, fechados) };
   }
   const l = emLondres(agora);
   const agoraMin = l.hora * 60 + l.minuto;
-  const hoje = horarios[l.dow];
+  const hoje = horarioDoDia(horarios, l, fechados);
   const dentro = !!hoje && agoraMin >= minutos(hoje[0]) && agoraMin < minutos(hoje[1]);
 
   if (dentro && !pausado) return { aberto: true, pausado: false, fechaAs: hoje![1], proxima: null };
@@ -82,7 +94,7 @@ export function estadoLoja(horarios: Horarios, pausado: boolean, agora = new Dat
   // Próxima abertura: ainda hoje (se não abriu) ou nos próximos 7 dias.
   for (let n = 0; n <= 7; n++) {
     const d = somarDias(l.ano, l.mes, l.dia, n);
-    const h = horarios[d.dow];
+    const h = horarioDoDia(horarios, d, fechados);
     if (!h) continue;
     if (n === 0 && (agoraMin >= minutos(h[0]) || pausado)) continue;
     const quando = n === 0 ? "hoje" : n === 1 ? "amanhã" : ROTULO_DIA[d.dow];
@@ -102,14 +114,14 @@ export type Horario = { valor: string; rotulo: string };
  * Horários para agendar um pedido: de 30 em 30 minutos, a partir de 30 minutos depois de abrir,
  * nos próximos dois dias de funcionamento.
  */
-export function horariosParaAgendar(horarios: Horarios, agora = new Date(), dias = 2, fechadoAte?: string | null): Horario[] {
+export function horariosParaAgendar(horarios: Horarios, agora = new Date(), dias = 2, fechadoAte?: string | null, fechados?: string[] | null): Horario[] {
   const minimo = fechadoAte ? new Date(fechadoAte).getTime() : 0;
   const l = emLondres(agora);
   const lista: Horario[] = [];
   let achados = 0;
   for (let n = 0; n <= 7 && achados < dias; n++) {
     const d = somarDias(l.ano, l.mes, l.dia, n);
-    const h = horarios[d.dow];
+    const h = horarioDoDia(horarios, d, fechados);
     if (!h) continue;
     const ini = minutos(h[0]) + 30;
     const fim = minutos(h[1]);

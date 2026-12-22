@@ -46,7 +46,7 @@ export async function POST(req: Request) {
     }
 
     // Reserva de horário é só para coleta na porta; entrega é sempre "agora", com a cozinha aberta.
-    const estado = estadoLoja(ajustes.horarios, pausaEfetiva(ajustes));
+    const estado = estadoLoja(ajustes.horarios, pausaEfetiva(ajustes), new Date(), null, ajustes.diasFechados);
     let agendadoPara: string | null = natal ? b.agendadoPara : null;
     if (natal) {
       // encomenda: não depende da cozinha estar aberta agora
@@ -54,7 +54,7 @@ export async function POST(req: Request) {
       if (soColetaAtiva(ajustes)) throw new Error("Hoje estamos funcionando somente com coleta. Escolha \"Coletar\" e retire o seu pedido na porta.");
       if (!estado.aberto) throw new Error("A entrega é só com a cozinha aberta. Para deixar reservado para mais tarde, escolha \"Coletar\".");
     } else if (typeof b.agendadoPara === "string" && b.agendadoPara) {
-      const valido = horariosParaAgendar(ajustes.horarios, new Date(), 2, avisoAtivo(ajustes)?.ate).some((h) => h.valor === b.agendadoPara);
+      const valido = horariosParaAgendar(ajustes.horarios, new Date(), 2, avisoAtivo(ajustes)?.ate, ajustes.diasFechados).some((h) => h.valor === b.agendadoPara);
       if (!valido) throw new Error("Esse horário não está mais disponível. Escolha outro.");
       agendadoPara = b.agendadoPara;
     } else if (!estado.aberto) {

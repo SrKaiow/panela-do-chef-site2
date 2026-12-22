@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { Cardapio } from "@/lib/cardapio";
-import { DIAS, avisoAtivo, pausaEfetiva, soColetaAtiva, type Ajustes } from "@/lib/ajustes";
+import { DIAS, avisoAtivo, diasFechadosFuturos, pausaEfetiva, soColetaAtiva, type Ajustes } from "@/lib/ajustes";
 import { emLondres, estadoLoja } from "@/lib/horario";
 import type { Pedido } from "@/lib/db";
 import type { Salvar } from "./Admin";
@@ -29,7 +29,8 @@ export default function Inicio({ cardapio, ajustes, salvarAjustes, ir }: { carda
 
   const aviso = avisoAtivo(ajustes);
   const fechadaPorVoce = pausaEfetiva(ajustes);
-  const estado = estadoLoja(ajustes.horarios, fechadaPorVoce, new Date(), aviso?.ate);
+  const estado = estadoLoja(ajustes.horarios, fechadaPorVoce, new Date(), aviso?.ate, ajustes.diasFechados);
+  const diasFechados = diasFechadosFuturos(ajustes);
   const hoje = diaLondres(new Date());
   const validos = pedidos.filter((p) => p.status !== "cancelado" && p.status !== "aguardando_pagamento");
   const deHoje = validos.filter((p) => diaLondres(new Date(p.criadoEm)) === hoje);
@@ -80,6 +81,7 @@ export default function Inicio({ cardapio, ajustes, salvarAjustes, ir }: { carda
           <span className="sq-rotulo">Loja online</span>
           <strong>{estado.aberto ? "Aberta, recebendo pedidos" : aviso ? "Fechada com aviso na tela" : fechadaPorVoce ? "Fechada por você" : "Fechada (fora do horário)"}</strong>
           {aviso && <span className="sq-sub">Aviso: “{aviso.titulo}” · sai sozinho {new Date(aviso.ate).toLocaleString("pt-BR", { weekday: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" })}</span>}
+          {diasFechados.length > 0 && <span className="sq-sub">Dia inteiro fechado: {diasFechados.map((d) => new Date(d + "T12:00:00Z").toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit", timeZone: "UTC" })).join(", ")}</span>}
           <span className="sq-sub">
             {estado.aberto
               ? `Fecha sozinha às ${estado.fechaAs}. Depois disso o site mostra "Cozinha fechada" e aceita reservas.`

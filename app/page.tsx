@@ -37,8 +37,8 @@ export default async function Home() {
   const [lista, ajustes, cardapio] = await Promise.all([depoimentos(), getAjustes(), getCardapio()]);
   const loja = publicos(ajustes, provedorCartao());
   const agora = new Date();
-  const estado = estadoLoja(ajustes.horarios, pausaEfetiva(ajustes, agora), agora, avisoAtivo(ajustes, agora)?.ate);
-  const horarios = horariosParaAgendar(ajustes.horarios, agora, 2, avisoAtivo(ajustes, agora)?.ate);
+  const estado = estadoLoja(ajustes.horarios, pausaEfetiva(ajustes, agora), agora, avisoAtivo(ajustes, agora)?.ate, ajustes.diasFechados);
+  const horarios = horariosParaAgendar(ajustes.horarios, agora, 2, avisoAtivo(ajustes, agora)?.ate, ajustes.diasFechados);
   // A Ceia de Natal tem página própria (/natal): fica fora do cardápio do dia.
   const cardapioDoDia = { ...cardapio, categorias: cardapio.categorias.filter((c) => !ehItemNatal(c.id)), itens: cardapio.itens.filter((i) => !ehItemNatal(i.categoria)) };
 
