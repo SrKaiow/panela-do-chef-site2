@@ -1,6 +1,6 @@
 /** Ajustes da loja editados no painel (horários, entrega, contato). Valores iniciais em data/loja.json. */
 
-import { emLondres } from "./horario";
+import { emLondres, type HorariosEspeciais } from "./horario";
 
 export type Faixa = { ateMilhas: number; taxa: number; gratisAcima: number | null };
 
@@ -17,7 +17,9 @@ export type Ajustes = {
   pausado: boolean;
   /** Fechado com aviso na tela (ex.: evento) até um horário; depois reabre sozinho. */
   aviso?: AvisoFechado | null;
-  /** Dias inteiros fechados ("AAAA-MM-DD", hora de Londres), ex.: Natal. Não abre nem aceita reserva nesses dias. */
+  /** Horário especial por data ("AAAA-MM-DD", Londres): ["17:00","22:00"] ou null = fechado o dia todo (ex.: Natal). */
+  horariosEspeciais?: HorariosEspeciais;
+  /** (antigo) Dias inteiros fechados; hoje vale o mesmo que null em horariosEspeciais. */
   diasFechados?: string[];
   /** Dia só de coleta: entrega desligada nesse intervalo (ISO). */
   soColeta?: { de: string; ate: string } | null;
@@ -39,18 +41,30 @@ export type Ajustes = {
   };
 };
 
-export type AvisoFechado = { titulo: string; texto: string; ate: string };
+/** `de` (opcional): o aviso só entra nesse horário (ex.: fechar a partir de hoje à noite). */
+export type AvisoFechado = { titulo: string; texto: string; ate: string; de?: string };
 
-/** Dias inteiros fechados de hoje em diante ("AAAA-MM-DD", Londres), em ordem. */
-export function diasFechadosFuturos(a: { diasFechados?: string[] | null }, agora = new Date()) {
+const DATA = /^\d{4}-\d{2}-\d{2}$/;
+const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+/** Um horário especial válido: null (fechado) ou ["12:00","22:00"] abrindo antes de fechar. */
+export const horarioEspecialValido = (h: unknown): h is [string, string] | null =>
+  h === null || (Array.isArray(h) && h.length === 2 && HHMM.test(h[0]) && HHMM.test(h[1]) && h[0] < h[1]);
+
+/** Horários especiais de hoje em diante (datas em ordem). Os "dias fechados" antigos entram como fechado. */
+export function especiaisFuturos(a: { horariosEspeciais?: HorariosEspeciais | null; diasFechados?: string[] | null }, agora = new Date()): HorariosEspeciais {
   const l = emLondres(agora);
   const hoje = `${l.ano}-${String(l.mes).padStart(2, "0")}-${String(l.dia).padStart(2, "0")}`;
-  return [...new Set((a.diasFechados ?? []).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= hoje))].sort();
+  const todos: HorariosEspeciais = {};
+  for (const d of a.diasFechados ?? []) todos[d] = null;
+  for (const [d, h] of Object.entries(a.horariosEspeciais ?? {})) todos[d] = h;
+  const r: HorariosEspeciais = {};
+  for (const d of Object.keys(todos).sort()) if (DATA.test(d) && d >= hoje && horarioEspecialValido(todos[d])) r[d] = todos[d];
+  return r;
 }
 
 /** O aviso de fechado ainda vale agora? */
 export function avisoAtivo(a: { aviso?: AvisoFechado | null }, agora = new Date()): AvisoFechado | null {
-  return a.aviso && agora.getTime() < new Date(a.aviso.ate).getTime() ? a.aviso : null;
+  return a.aviso && agora.getTime() < new Date(a.aviso.ate).getTime() && (!a.aviso.de || agora.getTime() >= new Date(a.aviso.de).getTime()) ? a.aviso : null;
 }
 /** O modo "só coleta" vale agora? */
 export function soColetaAtiva(a: { soColeta?: { de: string; ate: string } | null }, agora = new Date()) {
@@ -81,7 +95,7 @@ export function telefoneBonito(tel: string) {
 /** Dados que o navegador pode ver (sem nada sensível). */
 export type AjustesPublicos = Pick<
   Ajustes,
-  "nome" | "slogan" | "falaDoChef" | "clientesSatisfeitos" | "telefone" | "email" | "instagram" | "grupoVip" | "pagamentos" | "horarios" | "preparoMin" | "aviso" | "diasFechados"
+  "nome" | "slogan" | "falaDoChef" | "clientesSatisfeitos" | "telefone" | "email" | "instagram" | "grupoVip" | "pagamentos" | "horarios" | "preparoMin" | "aviso" | "horariosEspeciais"
 > & { soColeta: boolean; regiao: string; raioMilhas: number; faixas: Faixa[]; pedidoMinimo: number; provedorCartao: "square" | "stripe" | null };
 
 export function publicos(a: Ajustes, provedor: "square" | "stripe" | null): AjustesPublicos {
@@ -89,7 +103,7 @@ export function publicos(a: Ajustes, provedor: "square" | "stripe" | null): Ajus
   return {
     nome: a.nome,
     aviso: avisoAtivo(a),
-    diasFechados: diasFechadosFuturos(a),
+    horariosEspeciais: especiaisFuturos(a),
     soColeta: soColetaAtiva(a),
     slogan: a.slogan,
     falaDoChef: a.falaDoChef,

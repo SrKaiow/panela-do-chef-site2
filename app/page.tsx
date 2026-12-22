@@ -6,7 +6,7 @@ import PessoasOnline from "@/components/PessoasOnline";
 import PedidoAndamento from "@/components/PedidoAndamento";
 import { NaCozinha, SobreChef } from "@/components/Historia";
 import { getAjustes, getCardapio, provedorCartao } from "@/lib/dados";
-import { avisoAtivo, pausaEfetiva, publicos, telefoneBonito, whatsappInternacional } from "@/lib/ajustes";
+import { avisoAtivo, especiaisFuturos, pausaEfetiva, publicos, telefoneBonito, whatsappInternacional } from "@/lib/ajustes";
 import AvisoFechadoHoje from "@/components/AvisoFechadoHoje";
 import DadosGoogle from "@/components/DadosGoogle";
 import SoColeta from "@/components/SoColeta";
@@ -37,8 +37,8 @@ export default async function Home() {
   const [lista, ajustes, cardapio] = await Promise.all([depoimentos(), getAjustes(), getCardapio()]);
   const loja = publicos(ajustes, provedorCartao());
   const agora = new Date();
-  const estado = estadoLoja(ajustes.horarios, pausaEfetiva(ajustes, agora), agora, avisoAtivo(ajustes, agora)?.ate, ajustes.diasFechados);
-  const horarios = horariosParaAgendar(ajustes.horarios, agora, 2, avisoAtivo(ajustes, agora)?.ate, ajustes.diasFechados);
+  const estado = estadoLoja(ajustes.horarios, pausaEfetiva(ajustes, agora), agora, avisoAtivo(ajustes, agora)?.ate, especiaisFuturos(ajustes, agora));
+  const horarios = horariosParaAgendar(ajustes.horarios, agora, 2, avisoAtivo(ajustes, agora)?.ate, especiaisFuturos(ajustes, agora));
   // A Ceia de Natal tem página própria (/natal): fica fora do cardápio do dia.
   const cardapioDoDia = { ...cardapio, categorias: cardapio.categorias.filter((c) => !ehItemNatal(c.id)), itens: cardapio.itens.filter((i) => !ehItemNatal(i.categoria)) };
 

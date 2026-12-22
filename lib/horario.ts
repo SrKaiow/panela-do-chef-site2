@@ -6,6 +6,8 @@ const FUSO = "Europe/London";
 const ROTULO_DIA = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
 
 type Horarios = ([string, string] | null)[];
+/** Horário especial por data ("AAAA-MM-DD", Londres), no lugar do horário da semana; null = fechado o dia todo. */
+export type HorariosEspeciais = Record<string, [string, string] | null>;
 
 /** Data e hora em Londres para um instante. */
 export function emLondres(d: Date) {
@@ -35,9 +37,10 @@ export function instanteLondres(ano: number, mes: number, dia: number, minutoDoD
 /** Data local como "AAAA-MM-DD". */
 const chaveDia = (d: { ano: number; mes: number; dia: number }) => `${d.ano}-${String(d.mes).padStart(2, "0")}-${String(d.dia).padStart(2, "0")}`;
 
-/** Horário de um dia; null se fecha nesse dia da semana ou se a data está nos dias fechados (ex.: Natal). */
-function horarioDoDia(horarios: Horarios, d: { ano: number; mes: number; dia: number; dow: number }, fechados?: string[] | null) {
-  if (fechados?.includes(chaveDia(d))) return null;
+/** Horário de um dia: o especial da data (ex.: Natal fechado, véspera mais curta) ou o da semana; null = fechado. */
+function horarioDoDia(horarios: Horarios, d: { ano: number; mes: number; dia: number; dow: number }, especiais?: HorariosEspeciais | null) {
+  const k = chaveDia(d);
+  if (especiais && Object.prototype.hasOwnProperty.call(especiais, k)) return especiais[k];
   return horarios[d.dow];
 }
 
@@ -57,12 +60,12 @@ export type Estado = {
 };
 
 /** Primeira abertura a partir de um instante (fim de um aviso de fechado). */
-function proximaDepois(horarios: Horarios, ate: Date, agora: Date, fechados?: string[] | null): Estado["proxima"] {
+function proximaDepois(horarios: Horarios, ate: Date, agora: Date, especiais?: HorariosEspeciais | null): Estado["proxima"] {
   const a = emLondres(agora);
   const l = emLondres(ate);
   for (let n = 0; n <= 7; n++) {
     const d = somarDias(l.ano, l.mes, l.dia, n);
-    const h = horarioDoDia(horarios, d, fechados);
+    const h = horarioDoDia(horarios, d, especiais);
     if (!h) continue;
     let ini = minutos(h[0]);
     if (n === 0) {
@@ -78,15 +81,15 @@ function proximaDepois(horarios: Horarios, ate: Date, agora: Date, fechados?: st
 
 /**
  * `fechadoAte`: fim de um aviso de fechado (evento etc.); até lá a loja fica fechada e reabre nesse horário.
- * `fechados`: dias inteiros fechados ("AAAA-MM-DD", ex.: Natal), sem mexer no horário da semana.
+ * `especiais`: horário especial por data (ex.: Natal fechado), sem mexer no horário da semana.
  */
-export function estadoLoja(horarios: Horarios, pausado: boolean, agora = new Date(), fechadoAte?: string | null, fechados?: string[] | null): Estado {
+export function estadoLoja(horarios: Horarios, pausado: boolean, agora = new Date(), fechadoAte?: string | null, especiais?: HorariosEspeciais | null): Estado {
   if (fechadoAte && agora.getTime() < new Date(fechadoAte).getTime()) {
-    return { aberto: false, pausado: true, fechaAs: null, proxima: proximaDepois(horarios, new Date(fechadoAte), agora, fechados) };
+    return { aberto: false, pausado: true, fechaAs: null, proxima: proximaDepois(horarios, new Date(fechadoAte), agora, especiais) };
   }
   const l = emLondres(agora);
   const agoraMin = l.hora * 60 + l.minuto;
-  const hoje = horarioDoDia(horarios, l, fechados);
+  const hoje = horarioDoDia(horarios, l, especiais);
   const dentro = !!hoje && agoraMin >= minutos(hoje[0]) && agoraMin < minutos(hoje[1]);
 
   if (dentro && !pausado) return { aberto: true, pausado: false, fechaAs: hoje![1], proxima: null };
@@ -94,7 +97,7 @@ export function estadoLoja(horarios: Horarios, pausado: boolean, agora = new Dat
   // Próxima abertura: ainda hoje (se não abriu) ou nos próximos 7 dias.
   for (let n = 0; n <= 7; n++) {
     const d = somarDias(l.ano, l.mes, l.dia, n);
-    const h = horarioDoDia(horarios, d, fechados);
+    const h = horarioDoDia(horarios, d, especiais);
     if (!h) continue;
     if (n === 0 && (agoraMin >= minutos(h[0]) || pausado)) continue;
     const quando = n === 0 ? "hoje" : n === 1 ? "amanhã" : ROTULO_DIA[d.dow];
@@ -114,14 +117,14 @@ export type Horario = { valor: string; rotulo: string };
  * Horários para agendar um pedido: de 30 em 30 minutos, a partir de 30 minutos depois de abrir,
  * nos próximos dois dias de funcionamento.
  */
-export function horariosParaAgendar(horarios: Horarios, agora = new Date(), dias = 2, fechadoAte?: string | null, fechados?: string[] | null): Horario[] {
+export function horariosParaAgendar(horarios: Horarios, agora = new Date(), dias = 2, fechadoAte?: string | null, especiais?: HorariosEspeciais | null): Horario[] {
   const minimo = fechadoAte ? new Date(fechadoAte).getTime() : 0;
   const l = emLondres(agora);
   const lista: Horario[] = [];
   let achados = 0;
   for (let n = 0; n <= 7 && achados < dias; n++) {
     const d = somarDias(l.ano, l.mes, l.dia, n);
-    const h = horarioDoDia(horarios, d, fechados);
+    const h = horarioDoDia(horarios, d, especiais);
     if (!h) continue;
     const ini = minutos(h[0]) + 30;
     const fim = minutos(h[1]);

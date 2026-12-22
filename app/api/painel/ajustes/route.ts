@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { logado } from "@/lib/auth";
 import { getAjustes, salvarAjustes } from "@/lib/dados";
-import type { Ajustes } from "@/lib/ajustes";
+import { horarioEspecialValido, type Ajustes } from "@/lib/ajustes";
 import { coordenadasDoPostcode } from "@/lib/entrega";
 
 export const dynamic = "force-dynamic";
@@ -23,6 +23,13 @@ export async function PUT(req: Request) {
     if (h === null) continue;
     if (!HORA.test(h[0]) || !HORA.test(h[1]) || h[0] >= h[1]) return NextResponse.json({ erro: "Cada dia precisa abrir antes de fechar (ex.: 12:00 às 22:00)." }, { status: 400 });
   }
+  if (novo.horariosEspeciais != null) {
+    if (typeof novo.horariosEspeciais !== "object" || Array.isArray(novo.horariosEspeciais)) return NextResponse.json({ erro: "Horários especiais inválidos." }, { status: 400 });
+    for (const [d, h] of Object.entries(novo.horariosEspeciais)) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || !horarioEspecialValido(h)) return NextResponse.json({ erro: `Horário especial inválido em ${d}.` }, { status: 400 });
+    }
+  }
+  if (novo.aviso && (!novo.aviso.ate || isNaN(Date.parse(novo.aviso.ate)) || (novo.aviso.de && isNaN(Date.parse(novo.aviso.de))))) return NextResponse.json({ erro: "Datas do aviso inválidas." }, { status: 400 });
   const faixas = [...(novo.entrega?.faixas ?? [])].sort((a, b) => a.ateMilhas - b.ateMilhas);
   if (!faixas.length || faixas.some((f) => !(f.ateMilhas > 0) || !(f.taxa >= 0))) return NextResponse.json({ erro: "Confira as faixas de entrega." }, { status: 400 });
 

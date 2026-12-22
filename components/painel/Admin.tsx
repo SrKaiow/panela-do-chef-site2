@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { Cardapio } from "@/lib/cardapio";
-import { pausaEfetiva, type Ajustes } from "@/lib/ajustes";
+import { especiaisFuturos, pausaEfetiva, type Ajustes } from "@/lib/ajustes";
 import Painel from "../Painel";
 import Inicio from "./Inicio";
 import Itens from "./Itens";
@@ -206,7 +206,7 @@ export default function Admin() {
 function EstadoLoja({ ajustes }: { ajustes: Ajustes }) {
   const [, tique] = useState(0);
   useEffect(() => { const t = setInterval(() => tique((n) => n + 1), 30000); return () => clearInterval(t); }, []);
-  const e = estadoLoja(ajustes.horarios, pausaEfetiva(ajustes), new Date(), ajustes.aviso?.ate, ajustes.diasFechados);
+  const e = estadoLoja(ajustes.horarios, pausaEfetiva(ajustes), new Date(), ajustes.aviso?.ate, especiaisFuturos(ajustes));
   return (
     <a href="#inicio" className={"sq-estado " + (e.aberto ? "aberta" : "fechada")}>
       <span className="ponto" aria-hidden="true" />

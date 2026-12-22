@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { Cardapio } from "@/lib/cardapio";
-import { DIAS, avisoAtivo, diasFechadosFuturos, pausaEfetiva, soColetaAtiva, type Ajustes } from "@/lib/ajustes";
+import { DIAS, avisoAtivo, especiaisFuturos, pausaEfetiva, soColetaAtiva, type Ajustes } from "@/lib/ajustes";
 import { emLondres, estadoLoja } from "@/lib/horario";
 import type { Pedido } from "@/lib/db";
 import type { Salvar } from "./Admin";
@@ -29,8 +29,10 @@ export default function Inicio({ cardapio, ajustes, salvarAjustes, ir }: { carda
 
   const aviso = avisoAtivo(ajustes);
   const fechadaPorVoce = pausaEfetiva(ajustes);
-  const estado = estadoLoja(ajustes.horarios, fechadaPorVoce, new Date(), aviso?.ate, ajustes.diasFechados);
-  const diasFechados = diasFechadosFuturos(ajustes);
+  const especiais = especiaisFuturos(ajustes);
+  const estado = estadoLoja(ajustes.horarios, fechadaPorVoce, new Date(), aviso?.ate, especiais);
+  const avisoAgendado = !aviso && ajustes.aviso?.de && Date.now() < new Date(ajustes.aviso.de).getTime() ? ajustes.aviso : null;
+  const quandoAviso = (iso: string) => new Date(iso).toLocaleString("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
   const hoje = diaLondres(new Date());
   const validos = pedidos.filter((p) => p.status !== "cancelado" && p.status !== "aguardando_pagamento");
   const deHoje = validos.filter((p) => diaLondres(new Date(p.criadoEm)) === hoje);
@@ -48,7 +50,7 @@ export default function Inicio({ cardapio, ajustes, salvarAjustes, ir }: { carda
 
   async function alternarPausa() {
     setSalvando(true);
-    await salvarAjustes(fechadaPorVoce ? { ...ajustes, pausado: false, aviso: null } : { ...ajustes, pausado: true });
+    await salvarAjustes(fechadaPorVoce ? { ...ajustes, pausado: false, aviso: aviso ? null : ajustes.aviso } : { ...ajustes, pausado: true });
     setSalvando(false);
   }
 
@@ -81,7 +83,12 @@ export default function Inicio({ cardapio, ajustes, salvarAjustes, ir }: { carda
           <span className="sq-rotulo">Loja online</span>
           <strong>{estado.aberto ? "Aberta, recebendo pedidos" : aviso ? "Fechada com aviso na tela" : fechadaPorVoce ? "Fechada por você" : "Fechada (fora do horário)"}</strong>
           {aviso && <span className="sq-sub">Aviso: “{aviso.titulo}” · sai sozinho {new Date(aviso.ate).toLocaleString("pt-BR", { weekday: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" })}</span>}
-          {diasFechados.length > 0 && <span className="sq-sub">Dia inteiro fechado: {diasFechados.map((d) => new Date(d + "T12:00:00Z").toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit", timeZone: "UTC" })).join(", ")}</span>}
+          {avisoAgendado && <span className="sq-sub">Aviso agendado: “{avisoAgendado.titulo}” · entra {quandoAviso(avisoAgendado.de!)} · sai {quandoAviso(avisoAgendado.ate)}</span>}
+          {Object.keys(especiais).length > 0 && (
+            <span className="sq-sub">
+              Horário especial: {Object.entries(especiais).map(([d, h]) => `${new Date(d + "T12:00:00Z").toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit", timeZone: "UTC" })} ${h ? `${h[0]}–${h[1]}` : "fechado"}`).join(" · ")}
+            </span>
+          )}
           <span className="sq-sub">
             {estado.aberto
               ? `Fecha sozinha às ${estado.fechaAs}. Depois disso o site mostra "Cozinha fechada" e aceita reservas.`
