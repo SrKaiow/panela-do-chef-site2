@@ -45,7 +45,7 @@ export default async function Home() {
   return (
     <>
       <DadosGoogle ajustes={ajustes} />
-      {loja.soColeta && <SoColeta />}
+      {loja.soColeta && <SoColeta fechaAs={estado.aberto ? estado.fechaAs : null} />}
       <ContarVisita />
       <AvisoRetrospectiva />
       <PessoasOnline />
