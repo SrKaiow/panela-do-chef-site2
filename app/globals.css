@@ -975,6 +975,9 @@ img.avatar { object-fit: cover; border: 2px solid var(--ouro); padding: 0; }
 .natal-cartao { text-align: left; color: inherit; font: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 10px; padding: 16px 16px 14px; border-radius: 18px; background: rgba(246, 238, 223, 0.06); border: 1px solid rgba(217, 178, 106, 0.45); transition: transform 0.15s, border-color 0.15s; }
 .natal-cartao:hover { transform: translateY(-2px); border-color: #d9b26a; }
 .natal-cartao:disabled { cursor: not-allowed; opacity: 0.6; transform: none; }
+/* Vitrine (encomendas encerradas, cardápio só para consulta): cartões normais, sem o botão de adicionar. */
+.natal.vitrine .natal-cartao:disabled:not(.esgotado) { opacity: 1; cursor: default; }
+.natal.vitrine .natal-mais { display: none; }
 .natal-cartao.premium { background: linear-gradient(160deg, rgba(217, 178, 106, 0.22), rgba(217, 178, 106, 0.05) 60%); border: 2px solid #d9b26a; box-shadow: 0 0 30px rgba(217, 178, 106, 0.18); }
 .natal-cartao-topo { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .natal-cartao-topo strong { font-size: 1.05rem; }

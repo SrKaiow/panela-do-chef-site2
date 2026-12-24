@@ -12,8 +12,10 @@ export const CEIA = {
   /** Fecha às 17:00 de Londres do último dia (em dezembro Londres = UTC). Depois disso some o banner e a página /natal volta para o site. */
   encerraEm: "2026-12-20T17:00:00.000Z", // era 22h; antecipado em 19/12
   raioMilhas: 5, // era 7: reduzido em 19/12 pela quantidade de encomendas
-  /** Esgotou (20/12, de manhã): encomendas encerradas antes da hora. A página /natal continua no ar com o agradecimento do Chef. */
-  esgotada: true as boolean,
+  /** Esgotou (20/12, de manhã): encomendas encerradas antes da hora. Em 24/12 o Chef pediu a página de volta só como vitrine (ver `vitrine`). */
+  esgotada: false as boolean,
+  /** Vitrine (24/12, a pedido do Chef): depois do prazo, a página /natal mostra o cardápio e o aviso do peso, sem aceitar pedido (o /api/pedidos recusa porque encomendaAberta() é falso). */
+  vitrine: true as boolean,
   /** Até quando o banner "ceia esgotada" aparece na página inicial (em dezembro Londres = UTC). */
   bannerEsgotadaAte: "2026-12-26T00:00:00.000Z",
   /** Dias/horários de entrega que o cliente pode escolher (valor = início da janela, ISO; usado no pedido). */

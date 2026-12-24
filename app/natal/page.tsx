@@ -20,8 +20,10 @@ export const metadata: Metadata = CEIA.esgotada
 export default async function PaginaNatal() {
   // Esgotada: a página fica no ar com o agradecimento e todos os itens aparecem como esgotados.
   // Se só passou do horário (sem esgotar), volta para o cardápio do dia.
+  // Vitrine: passou do prazo, mas a página continua mostrando o cardápio (sem aceitar pedido).
   const esgotada = CEIA.esgotada;
-  if (!esgotada && !encomendaAberta()) redirect("/");
+  const aberta = encomendaAberta();
+  if (!esgotada && !aberta && !CEIA.vitrine) redirect("/");
   const [ajustes, cardapio] = await Promise.all([getAjustes(), getCardapio()]);
   const loja = publicos(ajustes, provedorCartao());
   const soNatal = {
@@ -31,11 +33,11 @@ export default async function PaginaNatal() {
   };
   return (
     <>
-    {!esgotada && <PessoasOnline />}
+    {aberta && <PessoasOnline />}
     <Natal
       cardapio={soNatal}
       datas={CEIA.datas}
-      aberta={!esgotada}
+      aberta={aberta}
       esgotada={esgotada}
       raioMilhas={CEIA.raioMilhas}
       ultimoDia={CEIA.ultimoDia}

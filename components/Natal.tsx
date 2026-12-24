@@ -146,7 +146,7 @@ export default function Natal({
   const dataFim = en ? `${Number(ultimoDia.split("-")[2])}th December` : ultimoDia.split("-").reverse().slice(0, 2).join("/");
 
   return (
-    <div className="natal">
+    <div className={"natal" + (!aberta && !esgotada ? " vitrine" : "")}>
       <AvisoAtualizado en={en} />
       <header className={"natal-hero" + (esgotada ? " esgotada" : "")}>
         <span className="natal-hero-foto" aria-hidden="true" />
@@ -192,7 +192,9 @@ export default function Natal({
               </span>
             </div>
           )}
-          <a href="#natal-quiz" className="principal natal-cta"><span>{L("Montar minha ceia agora", "Build my feast now")}</span><span aria-hidden="true">↓</span></a>
+          {aberta
+            ? <a href="#natal-quiz" className="principal natal-cta"><span>{L("Montar minha ceia agora", "Build my feast now")}</span><span aria-hidden="true">↓</span></a>
+            : <a href="#natal-kits" className="principal natal-cta"><span>{L("Ver o cardápio da ceia", "See the feast menu")}</span><span aria-hidden="true">↓</span></a>}
           </>
           )}
         </div>
@@ -228,7 +230,7 @@ export default function Natal({
       )}
 
       {!aberta && !esgotada && (
-        <p className="miolo natal-aviso">{L(`As encomendas da Ceia de Natal fecharam em ${dataFim}. Fale com a gente no WhatsApp para ver se ainda dá.`, `Christmas Feast orders closed on ${dataFim}. Message us on WhatsApp to check if we can still help.`)}</p>
+        <p className="miolo natal-aviso">{L(`As encomendas da Ceia de Natal 2026 fecharam em ${dataFim}. O cardápio fica aqui só para consulta.`, `Christmas Feast 2026 orders closed on ${dataFim}. The menu stays here for reference only.`)}</p>
       )}
 
       <main className="miolo natal-cardapio">
