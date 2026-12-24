@@ -146,7 +146,7 @@ export default function Natal({
   const dataFim = en ? `${Number(ultimoDia.split("-")[2])}th December` : ultimoDia.split("-").reverse().slice(0, 2).join("/");
 
   return (
-    <div className={"natal" + (!aberta && !esgotada ? " vitrine" : "")}>
+    <div className={"natal" + (!aberta && !esgotada ? " natal-consulta" : "")}>
       <AvisoAtualizado en={en} />
       <header className={"natal-hero" + (esgotada ? " esgotada" : "")}>
         <span className="natal-hero-foto" aria-hidden="true" />
